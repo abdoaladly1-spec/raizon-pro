@@ -232,11 +232,8 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
               <div className="relative w-36 h-36 flex items-center justify-center">
                 <div className="absolute inset-0 bg-blue-900/20 rounded-full blur-2xl"></div>
                 <img 
-                  src="/public/img/pos-bg.jpg" 
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/img/logo-transparent.png';
-                  }}
-                  alt="Flare One Art" 
+                  src={RAIZON_LOGO_URI} 
+                  alt="Flare One" 
                   className="relative z-10 w-32 h-32 object-contain rounded-2xl drop-shadow-[0_0_20px_rgba(147,51,244,0.6)]"
                 />
               </div>
@@ -256,7 +253,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
                   <span>{releaseTitle}</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-wide">
-                  {isReadyToInstall ? 'تحديث جديد جاهز للتثبيت الفوري' : 'يتوفر إصدار جديد لـ RIZON PRO'}
+                  {isReadyToInstall ? 'تحديث جديد جاهز للتثبيت الفوري' : 'يتوفر إصدار جديد لـ فلير وان (Flare One)'}
                 </h1>
                 
                 {/* شارة الإصدارات */}

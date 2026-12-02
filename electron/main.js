@@ -1124,7 +1124,7 @@ ipcMain.handle('updater:check', async (event, opts = {}) => {
       releaseName: targetRelease.name || targetRelease.tag_name || 'تحديث جديد',
       releaseNotes: combinedNotes,
       publishedAt: targetRelease.published_at,
-      downloadUrl: installerAsset ? (installerAsset.url || installerAsset.browser_download_url) : targetRelease.html_url,
+      downloadUrl: installerAsset ? (installerAsset.browser_download_url || installerAsset.url) : targetRelease.html_url,
       installerAsset: installerAsset ? {
         name: installerAsset.name,
         size: installerAsset.size,
@@ -1180,10 +1180,12 @@ ipcMain.handle('updater:download', async (event, opts = {}) => {
 
   try {
     const token = (opts.token || process.env.GITHUB_TOKEN || '').trim();
-    const fetchHeaders = { 'User-Agent': 'RaiZonPro-Desktop-App' };
+    const fetchHeaders = {
+      'User-Agent': 'FlareOne-Desktop-App',
+      'Accept': 'application/octet-stream'
+    };
     if (token) {
       fetchHeaders['Authorization'] = 'token ' + token;
-      fetchHeaders['Accept'] = 'application/octet-stream';
     }
 
     const res = await fetch(downloadUrl, { 
@@ -1216,7 +1218,11 @@ ipcMain.handle('updater:download', async (event, opts = {}) => {
       }
     }
 
-    fileStream.end();
+    await new Promise((resolve, reject) => {
+      fileStream.on('finish', resolve);
+      fileStream.on('error', reject);
+      fileStream.end();
+    });
 
     // التحقق الصارم من سلامة الملف بعد اكتمال التنزيل عبر SHA-256 والـ PE Header
     const verification = verifyDownloadedFile(destPath);
