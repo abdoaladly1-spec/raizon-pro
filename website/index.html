@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (function () {
+        try {
+          var d = Object.getOwnPropertyDescriptor(window, 'fetch');
+          if (d && d.get && !d.set && d.configurable) {
+            Object.defineProperty(window, 'fetch', {
+              get: d.get,
+              set: function () {},
+              configurable: true,
+              enumerable: Boolean(d.enumerable),
+            });
+          }
+        } catch (_) {}
+        var isExt = function (str) {
+          return typeof str === 'string' && /^(chrome|moz|safari)-extension:\/\//i.test(str);
+        };
+        window.addEventListener(
+          'error',
+          function (e) {
+            var stack = e && e.error && e.error.stack ? String(e.error.stack) : '';
+            if (isExt(e && e.filename) || /(chrome|moz|safari)-extension:\/\//i.test(stack)) {
+              e.stopImmediatePropagation();
+              e.preventDefault();
+            }
+          },
+          true
+        );
+        window.addEventListener(
+          'unhandledrejection',
+          function (e) {
+            var reason = e && e.reason;
+            var stack = reason && reason.stack ? String(reason.stack) : String(reason || '');
+            if (/(chrome|moz|safari)-extension:\/\//i.test(stack)) {
+              e.stopImmediatePropagation();
+              e.preventDefault();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <title>Flare One | منصة خدمة صالونات الحلاقة وإدارة نقاط البيع</title>
+    <meta name="description" content="منصة Flare One لخدمة صالونات الحلاقة وحجز المواعيد وإدارة نقاط البيع والمبيعات والمخزون." />
+    <meta name="author" content="م / عبد الرحمن فتحي العادلي" />
+    <meta property="og:title" content="Flare One | منصة خدمة صالونات الحلاقة وإدارة نقاط البيع" />
+    <meta property="og:description" content="احجز موعدك أونلاين بسهولة في الصالون المسجّل، وتابع إدارة نقاط البيع والمخزون من خلال منصة Flare One." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ar_EG" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#050608" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Flare One" />
+    <link rel="icon" type="image/png" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=Readex+Pro:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#FAFAFB] dark:bg-[#050608] text-zinc-950 dark:text-[#F8F9FA] antialiased selection:bg-[#FF5A1F]/20 selection:text-[#FF5A1F]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -67,13 +67,10 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
 
         .rz-bg-plane {
           position: absolute;
-          inset: -20%;
-          width: 140%;
-          height: 140%;
-          filter: blur(75px);
-          transform-origin: center center;
-          will-change: transform;
-          backface-visibility: hidden;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          pointer-events: none;
         }
 
         /* ─── 1. EMERALD MESH (الزمردي الكلاسيكي) ─── */
@@ -86,15 +83,13 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
             radial-gradient(ellipse 70% 60% at 82% 18%, rgba(13, 148, 136, 0.18) 0%, transparent 65%),
             radial-gradient(ellipse 60% 60% at 50% 85%, rgba(16, 185, 129, 0.16) 0%, transparent 70%),
             radial-gradient(ellipse 55% 50% at 20% 80%, rgba(30, 58, 138, 0.22) 0%, transparent 60%);
-          animation: rzMotionA 42s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+          animation: none;
         }
         .rz-bg-emerald-dark .plane-2 {
           background: 
             radial-gradient(ellipse 60% 60% at 75% 80%, rgba(5, 150, 105, 0.15) 0%, transparent 65%),
             radial-gradient(ellipse 65% 55% at 25% 30%, rgba(20, 184, 166, 0.14) 0%, transparent 60%),
             radial-gradient(ellipse 55% 65% at 85% 45%, rgba(15, 30, 66, 0.35) 0%, transparent 65%);
-          animation: rzMotionB 52s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate-reverse;
-          mix-blend-mode: screen;
         }
 
         /* ─── 2. AURORA CYBER (الشفق الكوني الأزرق والبنفسجي) ─── */
@@ -107,15 +102,12 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
             radial-gradient(ellipse 65% 60% at 80% 20%, rgba(124, 58, 237, 0.18) 0%, transparent 65%),
             radial-gradient(ellipse 75% 55% at 50% 85%, rgba(6, 182, 212, 0.18) 0%, transparent 70%),
             radial-gradient(ellipse 50% 50% at 15% 85%, rgba(30, 27, 75, 0.4) 0%, transparent 60%);
-          animation: rzMotionA 38s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
         }
         .rz-bg-aurora-dark .plane-2 {
           background: 
             radial-gradient(ellipse 60% 60% at 75% 75%, rgba(147, 51, 234, 0.16) 0%, transparent 65%),
             radial-gradient(ellipse 65% 55% at 25% 40%, rgba(14, 165, 233, 0.15) 0%, transparent 60%),
             radial-gradient(ellipse 50% 60% at 85% 50%, rgba(16, 185, 129, 0.1) 0%, transparent 65%);
-          animation: rzMotionB 48s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate-reverse;
-          mix-blend-mode: screen;
         }
 
         /* ─── 3. SUNSET GLOW (الغروب الدافئ والعنبر) ─── */
@@ -128,15 +120,12 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
             radial-gradient(ellipse 70% 60% at 75% 25%, rgba(234, 88, 12, 0.18) 0%, transparent 65%),
             radial-gradient(ellipse 60% 60% at 50% 85%, rgba(225, 29, 72, 0.18) 0%, transparent 70%),
             radial-gradient(ellipse 55% 50% at 15% 80%, rgba(69, 26, 3, 0.45) 0%, transparent 60%);
-          animation: rzMotionA 44s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
         }
         .rz-bg-sunset-dark .plane-2 {
           background: 
             radial-gradient(ellipse 60% 60% at 75% 80%, rgba(245, 158, 11, 0.16) 0%, transparent 65%),
             radial-gradient(ellipse 65% 55% at 30% 40%, rgba(190, 24, 93, 0.14) 0%, transparent 60%),
             radial-gradient(ellipse 55% 65% at 80% 50%, rgba(120, 53, 15, 0.35) 0%, transparent 65%);
-          animation: rzMotionB 54s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate-reverse;
-          mix-blend-mode: screen;
         }
 
         /* ─── 4. TECH GRID (الشبكة الهندسية المعمارية) ─── */
@@ -147,13 +136,10 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
           background: 
             radial-gradient(ellipse 75% 65% at 50% 45%, rgba(16, 185, 129, 0.14) 0%, transparent 70%),
             radial-gradient(ellipse 60% 60% at 85% 15%, rgba(6, 182, 212, 0.14) 0%, transparent 60%);
-          animation: rzMotionA 46s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
         }
         .rz-bg-tech_grid-dark .plane-2 {
           background: 
             radial-gradient(ellipse 60% 60% at 20% 85%, rgba(13, 148, 136, 0.12) 0%, transparent 65%);
-          animation: rzMotionB 56s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate-reverse;
-          mix-blend-mode: screen;
         }
         .rz-tech-dots {
           position: absolute;

@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { Customer, Invoice } from '../types';
 import { X, Eye, DollarSign, StatementIcon, WhatsAppIcon, Check } from './Icons';
@@ -107,7 +108,7 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
                 type: 'payment',
                 typeLabelAr: `سند قبض / سداد دفعة (${t(p.paymentMethod)})`,
                 typeLabelEn: `Payment (${p.paymentMethod})`,
-                ref: `سداد #${p.id.slice(0, 6)}`,
+                ref: `سداد #${String(p.id || '').slice(0, 6)}`,
                 debit: 0,
                 credit: p.amount,
                 user: p.recordedBy || 'كاشير',
@@ -203,9 +204,9 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
 
     const isAr = language === 'ar';
 
-    return (
+    const modalNode = (
         <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/75 backdrop-blur-sm animate-fade-in" 
+            className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md animate-fade-in" 
             onClick={onClose}
         >
             <div 
@@ -216,17 +217,12 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
                 {/* 1. الترويسة الرئيسية لملف العميل */}
                 <div className="flex justify-between items-start mb-5 pb-4 border-b border-slate-200 dark:border-slate-800">
                     <div className="flex gap-4 items-center">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary-600 to-indigo-600 text-white flex items-center justify-center text-2xl font-black shadow-md">
+                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary-600 to-blue-600 text-white flex items-center justify-center text-2xl font-black shadow-md">
                             {customer.name.charAt(0)}
                         </div>
                         <div>
                             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
                                 <span>{customer.name}</span>
-                                {customer.isVip && (
-                                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                                        VIP
-                                    </span>
-                                )}
                             </h3>
                             <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400 text-xs mt-1">
                                 <span className="font-mono">ID: #{customer.id}</span>
@@ -356,7 +352,7 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
                                             </div>
                                         </td>
                                         <td className="py-2.5 px-3">
-                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${inv.paymentMethod === 'credit' ? 'bg-amber-500/20 text-amber-500 dark:text-amber-300' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}`}>
+                                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${inv.paymentMethod === 'credit' ? 'bg-rose-500/20 text-rose-500 dark:text-rose-300' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'}`}>
                                                 {inv.paymentMethod === 'credit' ? (isAr ? 'آجل / على الحساب' : 'Credit') : t(inv.paymentMethod)}
                                             </span>
                                         </td>
@@ -517,4 +513,9 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
             )}
         </div>
     );
+
+    if (typeof document !== 'undefined') {
+        return createPortal(modalNode, document.body);
+    }
+    return modalNode;
 };

@@ -1,16 +1,19 @@
-/* تم تطوير هذا الملف لنظام ProCashier — واجهة الحجز السريعة والذكية بمراحل خطوة بخطوة وتقويم وساعة احترافية */
+﻿/* تم تطوير هذا الملف لنظام ProCashier — واجهة الحجز السريعة والذكية بمراحل خطوة بخطوة وتقويم وساعة احترافية */
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { 
     Calendar, Users, Clock, Plus, Trash2, FileText, Search, 
-    Filter, X, Scissors, User, Check, Sparkles, AlertCircle, Phone, Tag,
-    ChevronRight, ArrowLeft, MessageSquare, Printer
+    Filter, X, Scissors, User, Check, Info, AlertCircle, Phone, Tag,
+    ChevronRight, ArrowLeft, MessageSquare, Printer, RefreshCw, ClipboardPaste, Eye
 } from '../components/Icons';
-import { Reservation, Staff, Item } from '../types';
+import { Reservation, Staff, Item, Invoice } from '../types';
 import { Card, Button, ModalShell } from '../components/ui';
 import { FilterModal } from '../components/FilterModal';
-import { localIsoToday, toIsoDate } from '../lib/dates';
+import { localIsoToday, toIsoDate, timeStringToMinutes, normalizeStaffName } from '../lib/dates';
 import { pushBookingSettingsToSupabase, pullBookingSettingsFromSupabase, pushCustomerNotificationToSupabase } from '../lib/supabaseSync';
+import { InvoiceReceipt } from '../components/InvoiceReceipt';
+import { PrintActions } from '../components/PrintActions';
 
 // أسماء الأشهر العربية
 const ARABIC_MONTHS = [
@@ -36,6 +39,16 @@ const QUICK_TIME_SLOTS = [
     { labelAr: '08:00 م', labelEn: '08:00 PM', value: '08:00 PM' },
     { labelAr: '09:00 م', labelEn: '09:00 PM', value: '09:00 PM' },
     { labelAr: '10:00 م', labelEn: '10:00 PM', value: '10:00 PM' },
+];
+
+// أسباب رفض الحجز الجاهزة والسريعة
+const QUICK_REJECT_REASONS = [
+    'الحلاق غير متاح في هذا التوقيت',
+    'اكتمال جدول المواعيد لهذا اليوم بالكامل',
+    'بناءً على طلب ورغبة العميل',
+    'عطلة رسمية أو أعمال صيانة بالصالون',
+    'عدم الرد على الهاتف لتأكيد الحجز',
+    'سبب آخر'
 ];
 
 /**
@@ -211,7 +224,7 @@ const ArabicCalendarPicker = ({
                 {WEEKDAYS_AR.map((w, idx) => (
                     <div 
                         key={w} 
-                        className={`text-[11px] font-bold py-1 ${idx === 6 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-500 dark:text-slate-400'}`}
+                        className={`text-[11px] font-bold py-1 ${idx === 6 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}
                     >
                         {w}
                     </div>
@@ -238,7 +251,7 @@ const ArabicCalendarPicker = ({
                             onClick={() => selectDay(dayNum)}
                             className={`h-9 rounded-xl text-xs font-bold flex flex-col items-center justify-center transition-all cursor-pointer relative ${
                                 isSelected
-                                    ? 'bg-gradient-to-r from-primary-600 to-indigo-600 text-white shadow-md shadow-primary-500/30 scale-105 z-10 font-bold'
+                                    ? 'bg-primary-600 text-white shadow-sm scale-105 z-10 font-bold'
                                     : isToday
                                     ? 'bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-300 border border-primary-300 dark:border-primary-700 font-bold'
                                     : isPast
@@ -316,7 +329,7 @@ const VisualClockPicker = ({
             {/* شريط العرض الرقمي والصباح والمساء */}
             <div className="flex items-center justify-between bg-white dark:bg-slate-800 p-2.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs">
                 <div className="flex items-center gap-2">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-primary-600 text-white flex items-center justify-center shadow-xs">
+                    <div className="w-10 h-10 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs">
                         <Clock size={20} />
                     </div>
                     <div>
@@ -334,7 +347,7 @@ const VisualClockPicker = ({
                         onClick={() => togglePeriod('AM')}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             period === 'AM'
-                                ? 'bg-amber-500 text-white shadow-xs'
+                                ? 'bg-rose-500 text-white shadow-xs'
                                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-800'
                         }`}
                     >
@@ -345,7 +358,7 @@ const VisualClockPicker = ({
                         onClick={() => togglePeriod('PM')}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                             period === 'PM'
-                                ? 'bg-indigo-600 text-white shadow-xs'
+                                ? 'bg-blue-600 text-white shadow-xs'
                                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-800'
                         }`}
                     >
@@ -362,7 +375,7 @@ const VisualClockPicker = ({
                     
                     {/* العقرب المتحرك */}
                     <div 
-                        className="absolute w-1 bg-gradient-to-t from-primary-600 to-indigo-500 rounded-full origin-bottom z-10 transition-transform duration-300 pointer-events-none"
+                        className="absolute w-1 bg-primary-600 rounded-full origin-bottom z-10 transition-transform duration-300 pointer-events-none"
                         style={{
                             height: '62px',
                             bottom: '50%',
@@ -391,7 +404,7 @@ const VisualClockPicker = ({
                                 }}
                                 className={`absolute w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
                                     isSelected
-                                        ? 'bg-gradient-to-r from-primary-600 to-indigo-600 text-white shadow-md shadow-primary-500/40 scale-110 font-bold z-20'
+                                        ? 'bg-primary-600 text-white shadow-sm scale-110 font-bold z-20'
                                         : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                                 }`}
                             >
@@ -463,7 +476,7 @@ const VisualClockPicker = ({
 };
 
 export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) => void }) => {
-    const { state, t, language, addReservation, updateReservation, deleteReservation, addCustomer, addToast } = useApp();
+    const { state, t, language, addReservation, updateReservation, deleteReservation, addCustomer, updateCustomer, addToast } = useApp();
     const rtl = language === 'ar';
 
     const todayIso = useMemo(() => localIsoToday(), []);
@@ -496,10 +509,41 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
     const [notes, setNotes] = useState('');
     const [showModal, setShowModal] = useState(false);
 
-    // النمط الإبداعي للعرض: جدول تقليدي أو مخطط كراسي ومقاعد الصالون التفاعلي
-    const [viewMode, setViewMode] = useState<'table' | 'chairs'>('table');
-    const [chairsDate, setChairsDate] = useState<string>(() => localIsoToday());
+    // حالة نافذة الاستيراد الذكي للحجز من واتساب (Smart Paste)
+    const [showSmartPasteModal, setShowSmartPasteModal] = useState(false);
+    const [autoSendWhatsAppReply, setAutoSendWhatsAppReply] = useState(true);
+    const [smartPasteText, setSmartPasteText] = useState('');
+    const [smartParsedData, setSmartParsedData] = useState<{
+        name: string;
+        phone: string;
+        staffId: string;
+        staffName: string;
+        date: string;
+        time: string;
+        serviceName: string;
+        notes: string;
+        code: string;
+        status: 'confirmed' | 'pending';
+    }>({
+        name: '',
+        phone: '',
+        staffId: '',
+        staffName: '',
+        date: todayIso,
+        time: '12:00 PM',
+        serviceName: '',
+        notes: '',
+        code: '',
+        status: 'confirmed',
+    });
+
     const [vipPassRes, setVipPassRes] = useState<Reservation | null>(null);
+
+    // حالة نافذة تأكيد رفض الحجز وسبب الرفض
+    const [rejectingRes, setRejectingRes] = useState<Reservation | null>(null);
+    const [rejectReason, setRejectReason] = useState<string>('الحلاق غير متاح في هذا التوقيت');
+    const [customRejectReason, setCustomRejectReason] = useState<string>('');
+    const [previewInvoiceModal, setPreviewInvoiceModal] = useState<{ res: Reservation; invoice: Invoice | null } | null>(null);
 
     // حالة نافذة إعدادات مواعيد الحجز والعطلات وإجازات الحلاقين
     const [showAdminSettings, setShowAdminSettings] = useState(false);
@@ -617,7 +661,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         try {
             localStorage.setItem('salon_booking_settings', JSON.stringify(bookingConfig));
             await pushBookingSettingsToSupabase(bookingConfig, state.settings.supabaseUrl, state.settings.supabaseKey);
-            addToast(rtl ? '✅ تم حفظ وتعميم إعدادات الحجز والإجازات سحابياً بنجاح!' : 'Booking settings saved & synced to cloud!', 'success');
+            addToast(rtl ? 'تم حفظ وتعميم إعدادات الحجز والإجازات سحابياً بنجاح' : 'Booking settings saved & synced to cloud', 'success');
             setShowAdminSettings(false);
         } catch(e: any) {
             addToast(rtl ? 'فشل حفظ الإعدادات سحابياً' : 'Failed to save settings', 'error');
@@ -673,6 +717,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
 
     const [showFilterModal, setShowFilterModal] = useState(false);
     const [activeFilters, setActiveFilters] = useState({ search: '', startDate: '', endDate: '', staffId: '' });
+    const [cardFilter, setCardFilter] = useState<'all' | 'pending' | 'today' | 'confirmed' | 'completed'>('all');
 
     const resetForm = () => {
         setName('');
@@ -749,17 +794,53 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
             }
         }
 
+        const staffName = selectedStaffId ? getStaffName(selectedStaffId) : '';
+        const currentBranch = state.branches?.find(b => b.id === state.settings.currentLocationId) || state.branches?.[0];
+        const branchName = currentBranch ? currentBranch.name : 'الفرع الرئيسي';
+
+        // التحقق من تداخل المواعيد لنفس المتخصص والحلاق لمنع الحجز المزدوج
+        const targetMins = timeStringToMinutes(time);
+        if (targetMins !== null) {
+            const hasConflict = state.reservations.some(r => {
+                if (r.status !== 'pending' && r.status !== 'confirmed') return false;
+                if (r.date !== date) return false;
+                const rMins = timeStringToMinutes(r.time);
+                if (rMins === null || rMins !== targetMins) return false;
+                
+                // مطابقة الحلاق بالـ ID أو بالاسم المعالج
+                if (selectedStaffId && r.staffId && r.staffId === selectedStaffId) return true;
+                const rStaffName = (r as any).staffName || (r as any).staff_name || (r.staffId ? getStaffName(r.staffId) : '');
+                if (staffName && rStaffName && normalizeStaffName(staffName) === normalizeStaffName(rStaffName)) return true;
+                return false;
+            });
+
+            if (hasConflict) {
+                addToast(
+                    rtl 
+                        ? `تنبيه: الساعة (${time}) محجوزة مسبقاً للمتخصص (${staffName || 'المحدد'}) يوم ${date}، يرجى اختيار موعد آخر منعاً لتداخل المواعيد!` 
+                        : `Conflict: slot (${time}) is already booked for (${staffName}) on ${date}.`,
+                    'error'
+                );
+                return;
+            }
+        }
+
         const newRes: Reservation = {
             id: crypto.randomUUID(),
-            locationId: state.settings.currentLocationId || '',
+            locationId: state.settings.currentLocationId || '1',
             customerId: custId,
             customerName: customerPhone ? `${finalName} (${customerPhone})` : finalName,
+            phone: customerPhone ? customerPhone.trim() : '0000',
             date,
             time,
-            serviceName: selectedService,
+            serviceName: selectedService || 'حجز معاد في الصالون',
             notes: notes.trim(),
             status: reservationStatus,
             staffId: selectedStaffId || undefined,
+            staffName: staffName,
+            staff_name: staffName,
+            branchName: branchName,
+            branch_name: branchName,
         };
 
         addReservation(newRes);
@@ -767,6 +848,198 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         resetForm();
         setShowModal(false);
     };
+
+    // معالج تحليل واستخراج بيانات الحجز من رسائل واتساب الذكية (Smart WhatsApp Parser)
+    const parseWhatsAppReservation = (rawText: string) => {
+        if (!rawText || !rawText.trim()) return;
+        const clean = rawText.replace(/[\u200e\u200f]/gi, '');
+
+        // 1. استخراج الاسم
+        const mName = clean.match(/[*▪-]*\s*(?:الاسم|العميل|اسم العميل|باسم|Name|Customer)\s*[:：*▪-]*\s*([^\n\r▪*0-9]+)/i);
+        let extractedName = mName ? mName[1].trim() : '';
+        extractedName = extractedName.replace(/\s+(?:رقم|هاتف|موبايل|فرع|حلاق|كابتن).*$/u, '').trim();
+
+        // 2. استخراج رقم الهاتف
+        const mPhone = clean.match(/(?:01|٠١)[0-9\u0660-\u0669]{9}/);
+        let extractedPhone = mPhone ? mPhone[0].trim() : '';
+        if (extractedPhone) {
+            extractedPhone = extractedPhone.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d).toString());
+        }
+
+        // 3. استخراج الحلاق ومطابقته بقائمة موظفي الصالون
+        const mStaff = clean.match(/[*▪-]*\s*(?:الحلاق|المصفف|حلاق|كابتن|الكابتن|Barber|Stylist)\s*[:：*▪-]*\s*([^\n\r▪*]+)/i);
+        let extractedStaffText = mStaff ? mStaff[1].trim() : '';
+        extractedStaffText = extractedStaffText.replace(/\s+(?:يوم|تاريخ|الساعة|الساعه|معاد).*$/u, '').trim();
+
+        let matchedStaffId = '';
+        let matchedStaffName = '';
+        if (extractedStaffText && state.staff && state.staff.length > 0) {
+            const cleanStaffQuery = extractedStaffText
+                .replace(/^(?:حلاق|كابتن|المصفف|الكابتن)\s+/u, '')
+                .trim()
+                .toLowerCase();
+            const found = state.staff.find(st => {
+                const sName = (st.name || '').toLowerCase();
+                return sName.includes(cleanStaffQuery) || cleanStaffQuery.includes(sName);
+            });
+            if (found) {
+                matchedStaffId = found.id;
+                matchedStaffName = found.name;
+            }
+        }
+        if (!matchedStaffId && state.staff && state.staff.length > 0) {
+            matchedStaffId = state.staff[0].id;
+            matchedStaffName = state.staff[0].name;
+        }
+
+        // 4. استخراج التاريخ
+        const mDate = clean.match(/(\d{4}[/-]\d{1,2}[/-]\d{1,2}|\d{1,2}[/-]\d{1,2}[/-]\d{4})/);
+        let extractedDate = todayIso;
+        if (mDate) {
+            const parts = mDate[1].split(/[/-]/);
+            if (parts.length === 3) {
+                if (parts[0].length === 4) {
+                    extractedDate = `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+                } else {
+                    extractedDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                }
+            }
+        }
+
+        // 5. استخراج الوقت وتنسيقه
+        const mTime = clean.match(/[*▪-]*\s*(?:الساعة|الساعه|الوقت|الموعد|Time)\s*[:：*▪-]*\s*([^\n\r▪*]+)/i);
+        let extractedTime = mTime ? mTime[1].trim() : '';
+        if (!extractedTime) {
+            const tMatch = clean.match(/(\d{1,2}:\d{2}\s*(?:\|\s*)?(?:AM|PM|am|pm|مساءً|صباحاً|م|ص)?)/i);
+            if (tMatch) extractedTime = tMatch[1].trim();
+        }
+        if (!extractedTime) extractedTime = '12:00 PM';
+        extractedTime = extractedTime.replace(/\s*\|\s*/g, ' ').trim();
+
+        // 6. استخراج الملاحظات والخدمة
+        const mNotes = clean.match(/[*▪-]*\s*(?:ملاحظات|الخدمة|الخدمات|طلب|Notes|Service)\s*[:：*▪-]*\s*([^\n\r▪*]+)/i);
+        const extractedNotes = mNotes ? mNotes[1].trim() : '';
+
+        // 7. استخراج كود الحجز إن وجد
+        const mCode = clean.match(/[*▪-]*\s*(?:كود الحجز|كود|الكود|Code)\s*[:：*▪-]*\s*#?([A-Za-z0-9_-]+)/i);
+        const extractedCode = mCode ? mCode[1].trim() : '';
+
+        setSmartParsedData({
+            name: extractedName,
+            phone: extractedPhone,
+            staffId: matchedStaffId,
+            staffName: matchedStaffName,
+            date: extractedDate,
+            time: extractedTime,
+            serviceName: extractedNotes || (rtl ? 'حلاقة وعناية' : 'Haircut & Styling'),
+            notes: extractedNotes,
+            code: extractedCode,
+            status: 'confirmed',
+        });
+    };
+
+    const handleSmartPasteFromClipboard = async () => {
+        try {
+            const text = await navigator.clipboard.readText();
+            if (!text || !text.trim()) {
+                addToast(rtl ? 'الحافظة فارغة، يرجى نسخ رسالة الحجز أولاً' : 'Clipboard is empty', 'warning');
+                return;
+            }
+            setSmartPasteText(text);
+            parseWhatsAppReservation(text);
+            addToast(rtl ? 'تم قراءة الرسالة واستخراج البيانات تلقائياً!' : 'Parsed from clipboard!', 'success');
+        } catch {
+            addToast(rtl ? 'يرجى لصق الرسالة يدوياً في المربع أدناه' : 'Please paste text manually', 'info');
+        }
+    };
+
+    const handleSaveSmartReservation = (goToInvoice: boolean = false) => {
+        const finalName = (smartParsedData.name || '').trim();
+        if (!finalName) {
+            addToast(rtl ? 'يرجى إدخال اسم العميل أولاً' : 'Please enter customer name', 'error');
+            return;
+        }
+
+        const cleanP = (smartParsedData.phone || '').trim();
+        let custId = 0;
+        const existing = state.customers.find(c =>
+            (cleanP && c.phone && c.phone.trim() === cleanP) ||
+            c.name.trim().toLowerCase() === finalName.toLowerCase()
+        );
+
+        if (existing) {
+            custId = existing.id;
+            if (cleanP && existing.phone && existing.phone.trim() === cleanP && existing.name.trim().toLowerCase() !== finalName.toLowerCase()) {
+                updateCustomer({ ...existing, name: finalName });
+            }
+        } else {
+            const newId = addCustomer({
+                name: finalName,
+                phone: cleanP,
+                creditLimit: 2000,
+                balance: 0,
+                locationId: state.settings.currentLocationId || '',
+                notes: 'تم تسجيله تلقائياً عبر استيراد حجز واتساب'
+            } as any);
+            custId = typeof newId === 'number' ? newId : 0;
+        }
+
+        const resId = crypto.randomUUID();
+        const newRes: Reservation = {
+            id: resId,
+            locationId: state.settings.currentLocationId || '',
+            customerId: custId,
+            customerName: cleanP ? `${finalName} (${cleanP})` : finalName,
+            date: smartParsedData.date,
+            time: smartParsedData.time,
+            serviceName: smartParsedData.serviceName || (rtl ? 'حلاقة وعناية' : 'Haircut & Styling'),
+            notes: smartParsedData.code ? `كود الحجز: #${smartParsedData.code}${smartParsedData.notes ? ` · ${smartParsedData.notes}` : ''}` : smartParsedData.notes,
+            status: smartParsedData.status,
+            staffId: smartParsedData.staffId || undefined,
+        };
+
+        addReservation(newRes);
+        addToast(rtl ? `تم إدراج وتأكيد موعد ${finalName} بنجاح!` : 'Smart reservation saved successfully!', 'success');
+        
+        if (autoSendWhatsAppReply && cleanP) {
+            try {
+                handleSendWhatsAppMessage(newRes);
+            } catch {
+                // Ignore popup blocker errors
+            }
+        }
+
+        if (goToInvoice) {
+            sessionStorage.setItem('pending_pos_reservation', JSON.stringify({
+                customerName: finalName,
+                phone: cleanP,
+                staffId: newRes.staffId,
+                serviceName: newRes.serviceName,
+                notes: `حجز موعد ${newRes.date} ${newRes.time}`
+            }));
+            if (onNavigate) {
+                onNavigate('create_invoice');
+            } else {
+                window.location.hash = '#/create_invoice';
+            }
+        }
+
+        setShowSmartPasteModal(false);
+        setSmartPasteText('');
+    };
+
+    // اختصار لوحة المفاتيح لفتح نافذة اللصق الذكي مباشرة (Alt+V أو Ctrl+Shift+V)
+    useEffect(() => {
+        const handleSmartKeyShortcut = (e: KeyboardEvent) => {
+            if ((e.altKey && e.key.toLowerCase() === 'v') || ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'v')) {
+                e.preventDefault();
+                setShowSmartPasteModal(true);
+                handleSmartPasteFromClipboard();
+            }
+        };
+        window.addEventListener('keydown', handleSmartKeyShortcut);
+        return () => window.removeEventListener('keydown', handleSmartKeyShortcut);
+    }, [state.staff, state.settings.currentLocationId]);
 
     // تنسيق التاريخ للعرض باللغة العربية
     const formatDateDisplay = (isoDate: string) => {
@@ -831,17 +1104,75 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         return { rawName, cleanCustomerName, rawPhone, cleanPhone };
     };
 
+    const getStaffName = (id?: string | number, fallbackName?: string) => {
+        const direct = (fallbackName || '').trim();
+
+        // 1. محاولة إيجاد الحلاق بواسطة معرف الـ id في قائمة موظفي الصالون
+        if (id && String(id).trim() !== '' && String(id).trim() !== '0') {
+            const found = state.staff.find(s => 
+                String(s.id).trim() === String(id).trim() || 
+                s.name.trim().toLowerCase() === String(id).trim().toLowerCase()
+            );
+            if (found?.name) return found.name;
+        }
+
+        // 2. إذا توفر اسم الحلاق المباشر من الحجز (مثل staffName أو staff_name)
+        if (direct && direct !== 'any' && direct !== 'any_available' && direct !== 'أي متخصص' && direct !== 'أي متخصص متاح') {
+            const foundByName = state.staff.find(s => 
+                s.name.trim().toLowerCase() === direct.toLowerCase() ||
+                s.name.replace(/^(حلاق|مصفف|كوافير)\s+/, '').trim().toLowerCase() === direct.replace(/^(حلاق|مصفف|كوافير)\s+/, '').trim().toLowerCase()
+            );
+            if (foundByName?.name) return foundByName.name;
+            return direct;
+        }
+
+        // 3. إذا كان الـ id نفسه يحمل اسم الحلاق كنص وليس رقماً أو معرفاً تقنياً
+        const rawId = String(id || '').trim();
+        const looksLikeUuidOrTechId = /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(rawId) || /^(staff_|emp_|user_|id_)/i.test(rawId) || (rawId.length > 16 && /[0-9]/.test(rawId) && !/\s/.test(rawId));
+        if (id && isNaN(Number(id)) && rawId !== 'any' && rawId !== 'undefined' && rawId !== 'null' && !looksLikeUuidOrTechId) {
+            return rawId;
+        }
+
+        return rtl ? 'حلاق غير محدد' : 'Unassigned';
+    };
+
     const filteredReservations = state.reservations.filter(r => {
         if (r.locationId && String(r.locationId) !== activeLocationId) return false;
+        
+        // تصفية حسب البطاقة الإحصائية المحددة
+        if (cardFilter !== 'all') {
+            if (cardFilter === 'pending' && r.status !== 'pending') return false;
+            if (cardFilter === 'confirmed' && r.status !== 'confirmed') return false;
+            if (cardFilter === 'completed' && r.status !== 'completed') return false;
+            if (cardFilter === 'today' && r.date !== todayIso) return false;
+        }
+
         const query = (activeFilters.search || '').toLowerCase().trim();
         let matchesSearch = true;
         if (query) {
-            const { rawName, cleanCustomerName, rawPhone } = extractCustomerInfo(r);
+            const { rawName, cleanCustomerName, rawPhone, cleanPhone } = extractCustomerInfo(r);
+            const barberName = getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name).toLowerCase();
+            const notes = (r.notes || '').toLowerCase();
+            const dateStr = String(r.date || '');
+            const timeStr = String(r.time || '').toLowerCase();
+            const serviceStr = String(r.service || (r as any).serviceName || '').toLowerCase();
+            const idStr = String(r.id || '').toLowerCase();
+            const parts = dateStr.split(/[-/]/);
+            const altDate1 = parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : '';
+            const altDate2 = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : '';
+
             matchesSearch = rawName.toLowerCase().includes(query) || 
                             cleanCustomerName.toLowerCase().includes(query) ||
                             rawPhone.toLowerCase().includes(query) || 
-                            (r.time || '').toLowerCase().includes(query) || 
-                            (r.date || '').includes(query);
+                            cleanPhone.toLowerCase().includes(query) ||
+                            barberName.includes(query) ||
+                            notes.includes(query) ||
+                            serviceStr.includes(query) ||
+                            idStr.includes(query) ||
+                            timeStr.includes(query) || 
+                            dateStr.includes(query) ||
+                            altDate1.includes(query) ||
+                            altDate2.includes(query);
         }
         let matchesDate = true;
         if (activeFilters.startDate && r.date < activeFilters.startDate) matchesDate = false;
@@ -850,10 +1181,78 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         return matchesSearch && matchesDate && matchesStaff;
     });
 
-    const getStaffName = (id?: string) => {
-        if (!id) return rtl ? 'أي متخصص' : 'Any Staff';
-        return state.staff.find(s => s.id === id)?.name || '-';
-    };
+    // ترتيب الحجوزات: الطلبات الجديدة والواردة أولاً في الأعلى، والقديمة بالأسفل
+    const sortedReservations = useMemo(() => {
+        const getReservationOrderTime = (r: Reservation): number => {
+            // 1. وقت الإنشاء الصريح
+            const rawCreated = (r as any).created_at || (r as any).createdAt || (r as any).payload?.created_at || (r as any).payload?.createdAt || (r as any).updated_at;
+            if (rawCreated) {
+                const t = new Date(rawCreated).getTime();
+                if (!isNaN(t) && t > 0) return t;
+            }
+
+            // 2. الطابع الزمني المضمن في المعرف (ID) مثل res_1795941197413_6751
+            const idStr = String(r.id || '');
+            const idMatch = idStr.match(/(\d{10,13})/);
+            if (idMatch) {
+                const num = Number(idMatch[1]);
+                if (!isNaN(num) && num > 1000000000) {
+                    return num < 10000000000 ? num * 1000 : num;
+                }
+            }
+
+            // 3. موعد الحجز وتوقيته (تاريخ ووقت الموعد)
+            if (r.date) {
+                const cleanDate = String(r.date).replace(/\//g, '-');
+                const parts = cleanDate.split('-');
+                let isoDate = cleanDate;
+                if (parts.length === 3) {
+                    if (parts[0].length === 4) {
+                        isoDate = `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+                    } else if (parts[2].length === 4) {
+                        isoDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+                    }
+                }
+                const d = new Date(isoDate);
+                if (!isNaN(d.getTime())) {
+                    const timeMatch = String(r.time || '').match(/(\d{1,2}):(\d{2})/);
+                    if (timeMatch) {
+                        let h = parseInt(timeMatch[1], 10);
+                        const m = parseInt(timeMatch[2], 10);
+                        const isPm = /pm|م|مساء/i.test(String(r.time));
+                        const isAm = /am|ص|صباح/i.test(String(r.time));
+                        if (isPm && h < 12) h += 12;
+                        if (isAm && h === 12) h = 0;
+                        d.setHours(h, m, 0, 0);
+                    }
+                    return d.getTime();
+                }
+            }
+
+            return 0;
+        };
+
+        return [...filteredReservations].sort((a, b) => {
+            // الطلبات قيد الانتظار (الطلبات الجديدة الواردة من العملاء) تتصدر القائمة أولاً
+            const aPending = a.status === 'pending' ? 1 : 0;
+            const bPending = b.status === 'pending' ? 1 : 0;
+            if (aPending !== bPending) {
+                return bPending - aPending;
+            }
+
+            // ثم الترتيب تنازلياً من الأحدث إلى الأقدم (الجديدة فوق والقديمة تحت)
+            const timeA = getReservationOrderTime(a);
+            const timeB = getReservationOrderTime(b);
+            if (timeA !== timeB) {
+                return timeB - timeA;
+            }
+
+            // في حال تساوي التوقيت، نرتب حسب التاريخ والوقت تنازلياً
+            const dateA = `${a.date || ''} ${a.time || ''}`;
+            const dateB = `${b.date || ''} ${b.time || ''}`;
+            return dateB.localeCompare(dateA);
+        });
+    }, [filteredReservations]);
 
     const activeBranch = useMemo(() => {
         return state.locations.find(l => String(l.id) === activeLocationId) || state.locations[0];
@@ -874,7 +1273,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
     }, [todayBookingsCount, activeStaffCount]);
 
     const handleSendWhatsAppMessage = (res: Reservation) => {
-        const barberName = getStaffName(res.staffId);
+        const barberName = getStaffName(res.staffId, res.staffName || (res as any).staff_name || (res.payload as any)?.staff_name);
         const { cleanCustomerName: cleanName, cleanPhone } = extractCustomerInfo(res);
         if (!cleanPhone) {
             addToast(rtl ? 'رقم هاتف العميل غير متوفر للمراسلة' : 'Customer phone not available', 'error');
@@ -885,7 +1284,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         const dateFormatted = formatAppointmentDate(res.date);
         const branchName = activeBranch?.name || 'Flare One Barbershop';
 
-        const msg = `أهلاً بك أستاذ ${cleanName} في صالون Flare One ✂️✨\n\nيسعدنا تأكيد تفاصيل موعدك المحجوز لدينا:\n💈 المصفف: ${barberName}\n⏰ الوقت: ${timeFormatted}\n📅 التاريخ: ${dateFormatted}\n📍 الفرع: ${branchName}\n\nنتشرف بحضورك ونتمنى لك تجربة استثنائية! 🙏`;
+        const msg = `أهلاً بك أستاذ ${cleanName} في صالون Flare One\n\nيسعدنا تأكيد تفاصيل موعدك المحجوز لدينا:\n- المصفف: ${barberName}\n- الوقت: ${timeFormatted}\n- التاريخ: ${dateFormatted}\n- الفرع: ${branchName}\n\nنتشرف بحضورك ونتمنى لك تجربة استثنائية.`;
 
         const waPhone = cleanPhone.startsWith('0') ? '2' + cleanPhone : cleanPhone;
         const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
@@ -897,7 +1296,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         const printWindow = window.open('', '', 'width=450,height=600');
         if (!printWindow) return;
 
-        const barberName = getStaffName(res.staffId);
+        const barberName = getStaffName(res.staffId, res.staffName || (res as any).staff_name || (res.payload as any)?.staff_name);
         const { cleanCustomerName: cleanName, rawPhone: pPhone } = extractCustomerInfo(res);
         const timeFormatted = formatAppointmentTime(res.time);
         const dateFormatted = formatAppointmentDate(res.date);
@@ -984,6 +1383,38 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         };
     };
 
+    const handleConfirmReject = () => {
+        if (!rejectingRes) return;
+        const { cleanCustomerName: cName, cleanPhone: pPhone } = extractCustomerInfo(rejectingRes);
+        const chosenReason = rejectReason === 'سبب آخر'
+            ? (customRejectReason.trim() || 'بناءً على ظروف الصالون')
+            : (rejectReason || customRejectReason.trim() || 'بناءً على ظروف الصالون');
+
+        const updatedNotes = rejectingRes.notes
+            ? `${rejectingRes.notes} [سبب الرفض: ${chosenReason}]`
+            : `[سبب الرفض: ${chosenReason}]`;
+
+        updateReservation({
+            ...rejectingRes,
+            status: 'cancelled',
+            notes: updatedNotes
+        });
+
+        addToast(rtl ? `تم رفض حجز ${cName} وتسجيل السبب` : 'Booking rejected', 'info');
+
+        if (pPhone) {
+            pushCustomerNotificationToSupabase({
+                phone: pPhone,
+                title: 'إشعار بخصوص حجزك في Flare One',
+                body: `نعتذر منك، تم رفض / إلغاء موعدك بتاريخ ${rejectingRes.date} الساعة ${rejectingRes.time}. سبب الرفض: ${chosenReason}. يمكنك حجز موعد جديد في أي وقت يناسبك.`
+            }, state.settings.supabaseUrl, state.settings.supabaseKey).catch(() => {});
+        }
+
+        setRejectingRes(null);
+        setRejectReason('الحلاق غير متاح في هذا التوقيت');
+        setCustomRejectReason('');
+    };
+
     const handleExportPDF = () => {
         const printWindow = window.open('', '', 'width=800,height=600');
         if (!printWindow) return;
@@ -1032,90 +1463,92 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             {/* الترويسة الرئيسية مع شريط البحث والفلترة والزر البارز */}
-            <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4 bg-white dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm backdrop-blur-sm">
-                <div>
-                    <h2 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                        <Calendar className="text-primary-600 dark:text-primary-400" size={26} />
-                        <span>{t('reservations_list')}</span>
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                        {rtl ? 'إدارة مواعيد وحجوزات العملاء بسهولة وسرعة' : 'Manage customer appointments quickly and easily'}
-                    </p>
+            {/* Header Toolbar: المنظم والمتناسق بدقة بدون انكسار الأزرار */}
+            <div className="bg-white dark:bg-slate-800/80 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-xs backdrop-blur-sm space-y-3">
+                {/* الصف الأول: العنوان والأزرار الإجرائية الرئيسية */}
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2.5">
+                    <div>
+                        <h2 className="text-lg md:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                            <Calendar className="text-primary-600 dark:text-primary-400" size={22} />
+                            <span>{t('reservations_list')}</span>
+                        </h2>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                        {/* زر أوقات الحجز والإجازات */}
+                        <button
+                            type="button"
+                            onClick={() => setShowAdminSettings(true)}
+                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95 border border-slate-300 dark:border-slate-600"
+                            title={rtl ? 'إعداد ساعات عمل الحجز والعطلات وإجازات الحلاقين' : 'Booking Hours & Leaves Settings'}
+                        >
+                            <Clock size={15} className="text-primary-600 dark:text-primary-400" />
+                            <span>{rtl ? 'أوقات الحجز والإجازات' : 'Hours & Leaves'}</span>
+                        </button>
+
+                        {/* زر حجز جديد البارز */}
+                        <button 
+                            type="button"
+                            onClick={() => { resetForm(); setShowModal(true); }}
+                            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95 shrink-0"
+                        >
+                            <Plus size={18} />
+                            <span>{t('new_reservation')}</span>
+                        </button>
+                    </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    {/* زر التبديل الإبداعي بين جدول المواعيد ومخطط مقاعد الصالون */}
-                    <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700/80 shrink-0">
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('table')}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                                viewMode === 'table'
-                                    ? 'bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                            }`}
-                        >
-                            <FileText size={14} />
-                            <span>{rtl ? 'جدول المواعيد' : 'Table View'}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setViewMode('chairs')}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                                viewMode === 'chairs'
-                                    ? 'bg-emerald-600 text-white shadow-xs'
-                                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                            }`}
-                        >
-                            <Scissors size={14} />
-                            <span>{rtl ? 'مخطط كراسي الصالون' : 'Chairs Grid'}</span>
-                        </button>
-                    </div>
-
-                    <Button variant="secondary" onClick={handleExportPDF} className="px-3 hidden md:flex items-center gap-1.5" title={t('export_pdf')}>
-                        <Printer size={18} />
-                        <span>{rtl ? 'طباعة' : 'Print'}</span>
-                    </Button>
-
-                    <div className="relative flex-1 md:w-64">
-                        <Search className="absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                {/* الصف الثاني: شريط البحث والأدوات المساعدة */}
+                <div className="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-700/60">
+                    <div className="relative flex-1 min-w-[240px]">
+                        <Search className="absolute left-3.5 rtl:left-auto rtl:right-3.5 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" size={17} />
                         <input 
                             type="text" 
-                            placeholder={rtl ? 'بحث باسم العميل...' : t('search_placeholder')} 
+                            placeholder={rtl ? 'بحث عن حجز قديم أو حالي (الاسم، الهاتف، التاريخ، الحلاق...)' : 'Search past & current reservations...'} 
                             value={activeFilters.search}
                             onChange={(e) => setActiveFilters({ ...activeFilters, search: e.target.value })}
-                            className="pl-9 pr-4 rtl:pr-9 rtl:pl-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all text-xs font-medium shadow-inner"
+                            className="pl-9 pr-9 rtl:pr-10 rtl:pl-9 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 w-full outline-none focus:ring-2 focus:ring-emerald-500 transition-all text-xs font-bold shadow-xs placeholder:text-slate-400 dark:placeholder:text-slate-500"
                         />
+                        {activeFilters.search && (
+                            <button
+                                type="button"
+                                onClick={() => setActiveFilters({ ...activeFilters, search: '' })}
+                                className="absolute right-2.5 rtl:right-auto rtl:left-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                title={rtl ? 'مسح البحث' : 'Clear search'}
+                            >
+                                <X size={14} />
+                            </button>
+                        )}
                     </div>
 
-                    <Button variant="secondary" onClick={() => setShowFilterModal(true)} className="px-3">
-                        <Filter size={18} className="mr-1.5 rtl:mr-0 rtl:ml-1.5" />
+                    {cardFilter !== 'all' && (
+                        <button
+                            type="button"
+                            onClick={() => setCardFilter('all')}
+                            className="px-2.5 py-1.5 rounded-xl bg-primary-50 dark:bg-primary-950/60 border border-primary-300 dark:border-primary-700 text-primary-700 dark:text-primary-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shadow-xs animate-fade-in hover:bg-primary-100"
+                            title={rtl ? 'إلغاء تصفية البطاقة وعرض الكل' : 'Clear card filter'}
+                        >
+                            <span>
+                                {cardFilter === 'pending' ? (rtl ? 'قيد الانتظار' : 'Pending') : cardFilter === 'today' ? (rtl ? 'حجوزات اليوم' : 'Today') : cardFilter === 'confirmed' ? (rtl ? 'مؤكدة' : 'Confirmed') : (rtl ? 'مكتملة' : 'Completed')}
+                            </span>
+                            <X size={12} />
+                        </button>
+                    )}
+
+                    <Button variant="secondary" onClick={() => setShowFilterModal(true)} className="px-3 py-2 text-xs font-bold">
+                        <Filter size={16} className="mr-1.5 rtl:mr-0 rtl:ml-1.5" />
                         <span>{t('filter')}</span>
                         {(activeFilters.startDate || activeFilters.endDate || activeFilters.staffId) && (
                             <span className="w-2 h-2 bg-red-500 rounded-full inline-block mr-1"></span>
                         )}
                     </Button>
 
-                    <button
-                        type="button"
-                        onClick={() => setShowAdminSettings(true)}
-                        className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-95 border border-slate-300 dark:border-slate-600"
-                        title={rtl ? 'إعداد ساعات عمل الحجز والعطلات وإجازات الحلاقين' : 'Booking Hours & Leaves Settings'}
-                    >
-                        <Clock size={16} className="text-primary-600 dark:text-primary-400" />
-                        <span>{rtl ? 'أوقات الحجز والإجازات' : 'Hours & Leaves'}</span>
-                    </button>
-
-                    <button 
-                        type="button"
-                        onClick={() => { resetForm(); setShowModal(true); }}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-md transition-all cursor-pointer active:scale-95"
-                    >
-                        <Plus size={20} />
-                        <span>{t('new_reservation')}</span>
-                    </button>
+                    <Button variant="secondary" onClick={handleExportPDF} className="px-3 py-2 text-xs font-bold hidden sm:flex items-center gap-1.5" title={t('export_pdf')}>
+                        <Printer size={16} />
+                        <span>{rtl ? 'طباعة' : 'Print'}</span>
+                    </Button>
                 </div>
             </div>
             
@@ -1128,292 +1561,341 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                 staffList={state.staff}
             />
 
-                        {/* بطاقات إحصائيات الحجوزات */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                        <span>{rtl ? 'إجمالي الحجوزات' : 'Total Bookings'}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold border border-indigo-200 dark:border-indigo-800/40">الكل</span>
+            {/* بطاقات إحصائيات الحجوزات الخمس الشاملة - قابلة للضغط والفلترة الفورية */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                {/* 1. إجمالي الحجوزات (الكل) */}
+                <button
+                    type="button"
+                    onClick={() => setCardFilter('all')}
+                    className={`relative overflow-hidden rounded-2xl p-4 text-right transition-all cursor-pointer select-none border active:scale-95 text-inherit ${
+                        cardFilter === 'all'
+                            ? 'bg-primary-50/70 dark:bg-primary-950/40 border-primary-500 shadow-md ring-2 ring-primary-500/50 scale-[1.02]'
+                            : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 shadow-sm hover:shadow-md hover:-translate-y-0.5'
+                    }`}
+                    title={rtl ? 'عرض كل الحجوزات' : 'Show all reservations'}
+                >
+                    <div className="flex items-center justify-between text-xs font-bold mb-1">
+                        <span className="text-slate-500 dark:text-slate-400">{rtl ? 'إجمالي الحجوزات' : 'Total Bookings'}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border transition-colors ${
+                            cardFilter === 'all'
+                                ? 'bg-primary-500 text-white border-primary-500'
+                                : 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800/40'
+                        }`}>
+                            {cardFilter === 'all' ? (rtl ? 'مفلتر ✓' : 'Active') : 'الكل'}
+                        </span>
                     </div>
                     <div className="text-2xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tracking-tight">
                         {resStats.total} <span className="text-xs font-bold text-slate-400">{rtl ? 'موعد' : 'res'}</span>
                     </div>
-                </div>
+                </button>
 
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                        <span>{rtl ? 'حجوزات اليوم' : 'Today'}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 font-bold border border-amber-200 dark:border-amber-800/40">اليوم</span>
+                {/* 2. قيد الانتظار (جديد) */}
+                <button
+                    type="button"
+                    onClick={() => setCardFilter(prev => prev === 'pending' ? 'all' : 'pending')}
+                    className={`relative overflow-hidden rounded-2xl p-4 text-right transition-all cursor-pointer select-none border active:scale-95 text-inherit ${
+                        cardFilter === 'pending'
+                            ? 'bg-rose-500/15 dark:bg-rose-950/50 border-rose-500 shadow-md ring-2 ring-rose-500/70 scale-[1.02]'
+                            : 'bg-white dark:bg-slate-800/90 border-rose-500/30 dark:border-rose-500/30 bg-rose-500/[0.02] shadow-sm hover:shadow-md hover:-translate-y-0.5'
+                    }`}
+                    title={rtl ? 'فلترة: الحجوزات قيد الانتظار فقط' : 'Filter pending reservations'}
+                >
+                    <div className="flex items-center justify-between text-xs font-bold mb-1">
+                        <span className="text-rose-600 dark:text-rose-400">{rtl ? 'قيد الانتظار' : 'Pending'}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border transition-colors ${
+                            cardFilter === 'pending'
+                                ? 'bg-rose-500 text-white border-rose-500'
+                                : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                        }`}>
+                            {cardFilter === 'pending' ? (rtl ? 'مفلتر ✓' : 'Active') : 'جديد'}
+                        </span>
                     </div>
-                    <div className="text-2xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tracking-tight">
+                    <div className="text-2xl font-extrabold text-rose-500 font-mono tracking-tight">
+                        {resStats.pending} <span className="text-xs font-bold text-slate-400">{rtl ? 'موعد' : 'res'}</span>
+                    </div>
+                </button>
+
+                {/* 3. حجوزات اليوم (اليوم) */}
+                <button
+                    type="button"
+                    onClick={() => setCardFilter(prev => prev === 'today' ? 'all' : 'today')}
+                    className={`relative overflow-hidden rounded-2xl p-4 text-right transition-all cursor-pointer select-none border active:scale-95 text-inherit ${
+                        cardFilter === 'today'
+                            ? 'bg-slate-200/80 dark:bg-slate-700/80 border-slate-500 shadow-md ring-2 ring-slate-400 dark:ring-slate-500 scale-[1.02]'
+                            : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 shadow-sm hover:shadow-md hover:-translate-y-0.5'
+                    }`}
+                    title={rtl ? 'فلترة: حجوزات اليوم فقط' : 'Filter today reservations'}
+                >
+                    <div className="flex items-center justify-between text-xs font-bold mb-1">
+                        <span className="text-slate-700 dark:text-slate-300">{rtl ? 'حجوزات اليوم' : 'Today'}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border transition-colors ${
+                            cardFilter === 'today'
+                                ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900 border-slate-800'
+                                : 'bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                        }`}>
+                            {cardFilter === 'today' ? (rtl ? 'مفلتر ✓' : 'Active') : 'اليوم'}
+                        </span>
+                    </div>
+                    <div className="text-2xl font-extrabold text-slate-800 dark:text-slate-100 font-mono tracking-tight">
                         {resStats.today} <span className="text-xs font-bold text-slate-400">{rtl ? 'موعد' : 'res'}</span>
                     </div>
-                </div>
+                </button>
 
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                        <span>{rtl ? 'مؤكدة' : 'Confirmed'}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-200 dark:border-emerald-800/40">مؤكد</span>
+                {/* 4. مؤكدة (مؤكد) */}
+                <button
+                    type="button"
+                    onClick={() => setCardFilter(prev => prev === 'confirmed' ? 'all' : 'confirmed')}
+                    className={`relative overflow-hidden rounded-2xl p-4 text-right transition-all cursor-pointer select-none border active:scale-95 text-inherit ${
+                        cardFilter === 'confirmed'
+                            ? 'bg-emerald-500/15 dark:bg-emerald-950/50 border-emerald-500 shadow-md ring-2 ring-emerald-500/70 scale-[1.02]'
+                            : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 shadow-sm hover:shadow-md hover:-translate-y-0.5'
+                    }`}
+                    title={rtl ? 'فلترة: الحجوزات المؤكدة فقط' : 'Filter confirmed reservations'}
+                >
+                    <div className="flex items-center justify-between text-xs font-bold mb-1">
+                        <span className="text-emerald-600 dark:text-emerald-400">{rtl ? 'مؤكدة' : 'Confirmed'}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border transition-colors ${
+                            cardFilter === 'confirmed'
+                                ? 'bg-emerald-500 text-white border-emerald-500'
+                                : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800/40'
+                        }`}>
+                            {cardFilter === 'confirmed' ? (rtl ? 'مفلتر ✓' : 'Active') : 'مؤكد'}
+                        </span>
                     </div>
                     <div className="text-2xl font-extrabold text-emerald-500 font-mono tracking-tight">
                         {resStats.confirmed} <span className="text-xs font-bold text-slate-400">{rtl ? 'موعد' : 'res'}</span>
                     </div>
-                </div>
+                </button>
 
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                        <span>{rtl ? 'مكتملة' : 'Completed'}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold border border-blue-200 dark:border-blue-800/40">مكتمل</span>
+                {/* 5. مكتملة (مكتمل) */}
+                <button
+                    type="button"
+                    onClick={() => setCardFilter(prev => prev === 'completed' ? 'all' : 'completed')}
+                    className={`relative overflow-hidden rounded-2xl p-4 text-right transition-all cursor-pointer select-none border active:scale-95 text-inherit col-span-2 sm:col-span-1 ${
+                        cardFilter === 'completed'
+                            ? 'bg-blue-500/15 dark:bg-blue-950/50 border-blue-500 shadow-md ring-2 ring-blue-500/70 scale-[1.02]'
+                            : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80 shadow-sm hover:shadow-md hover:-translate-y-0.5'
+                    }`}
+                    title={rtl ? 'فلترة: الحجوزات المكتملة فقط' : 'Filter completed reservations'}
+                >
+                    <div className="flex items-center justify-between text-xs font-bold mb-1">
+                        <span className="text-blue-600 dark:text-blue-400">{rtl ? 'مكتملة' : 'Completed'}</span>
+                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border transition-colors ${
+                            cardFilter === 'completed'
+                                ? 'bg-blue-500 text-white border-blue-500'
+                                : 'bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border-blue-200 dark:border-blue-800/40'
+                        }`}>
+                            {cardFilter === 'completed' ? (rtl ? 'مفلتر ✓' : 'Active') : 'مكتمل'}
+                        </span>
                     </div>
-                    <div className="text-2xl font-extrabold text-emerald-500 font-mono tracking-tight">
+                    <div className="text-2xl font-extrabold text-blue-500 font-mono tracking-tight">
                         {resStats.completed} <span className="text-xs font-bold text-slate-400">{rtl ? 'موعد' : 'res'}</span>
                     </div>
-                </div>
+                </button>
             </div>
 
-            {/* مؤشر نبض ومقاعد الصالون التفاعلي */}
-            <div className="bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 text-white rounded-2xl p-4 border border-emerald-500/25 shadow-md flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
-                        <Scissors size={20} />
-                    </div>
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-sm text-white">{rtl ? 'نبض ومقاعد الصالون اليوم' : 'Salon Live Chairs Pulse'}</span>
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30 animate-pulse">
-                                {rtl ? 'مباشر' : 'Live'}
-                            </span>
-                        </div>
-                        <p className="text-xs text-slate-300 mt-0.5">
-                            {rtl ? 'متابعة فورية للمقاعد والمواعيد مع كباتن الصالون، وإشعار العملاء المباشر عبر واتساب والتحويل لفواتير' : 'Real-time chair schedule, WhatsApp confirmations, and direct checkout'}
-                        </p>
-                    </div>
-                </div>
-
-                <div className="flex items-center gap-3 text-xs font-mono">
-                    <div className="text-center px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10">
-                        <span className="text-[10px] text-slate-400 block">{rtl ? 'نسبة الإشغال اليوم' : 'Occupancy'}</span>
-                        <span className="font-bold text-emerald-400 text-sm">{occupancyPercentage}%</span>
-                    </div>
-                    <div className="text-center px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10">
-                        <span className="text-[10px] text-slate-400 block">{rtl ? 'الكباتن المتاحون' : 'Barbers'}</span>
-                        <span className="font-bold text-slate-100 text-sm">{activeStaffCount} {rtl ? 'كابتن' : 'Staff'}</span>
-                    </div>
-                    <div className="text-center px-3.5 py-1.5 rounded-xl bg-white/5 border border-white/10">
-                        <span className="text-[10px] text-slate-400 block">{rtl ? 'قيد الانتظار' : 'Pending'}</span>
-                        <span className="font-bold text-amber-400 text-sm">{resStats.pending} {rtl ? 'موعد' : 'res'}</span>
-                    </div>
-                </div>
-            </div>
-
-            {/* جدول الحجوزات */}
-            {viewMode === 'table' && (
+            {/* جدول الحجوزات المتناسق بدون أي مسافات زائدة وبدون تمرير أفقي */}
             <Card id="reservations-table" className="overflow-hidden border border-slate-200 dark:border-slate-700/80 shadow-sm rounded-2xl animate-fade-in">
-                <div className="overflow-x-auto">
-                    <table className="w-full text-sm text-left rtl:text-right">
-                        <thead className="text-xs text-slate-600 dark:text-slate-300 uppercase bg-slate-100/80 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700">
+                <div className="w-full overflow-x-auto">
+                    <table className="w-full text-xs sm:text-sm text-left rtl:text-right table-fixed">
+                        <thead className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 uppercase bg-slate-100/90 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 select-none">
                             <tr>
-                                <th className="px-5 py-3.5 font-bold">{t('customer_name')}</th>
-                                <th className="px-5 py-3.5 font-bold">{rtl ? 'رقم الهاتف' : 'Phone Number'}</th>
-                                <th className="px-5 py-3.5 font-bold">{t('barber')}</th>
-                                <th className="px-5 py-3.5 font-bold">{rtl ? 'الموعد' : 'Appointment'}</th>
-                                <th className="px-5 py-3.5 font-bold">{t('status')}</th>
-                                <th className="px-5 py-3.5 font-bold">{rtl ? 'ملاحظات' : 'Notes'}</th>
-                                <th className="px-5 py-3.5 font-bold text-center">{rtl ? 'الإجراءات' : 'Actions'}</th>
+                                <th className="w-[16%] px-2 py-3 font-bold">{t('customer_name')}</th>
+                                <th className="w-[14%] px-2 py-3 font-bold">{rtl ? 'رقم الهاتف' : 'Phone Number'}</th>
+                                <th className="w-[11%] px-1.5 py-3 font-bold">{t('barber')}</th>
+                                <th className="w-[13%] px-1.5 py-3 font-bold">{rtl ? 'الموعد' : 'Appointment'}</th>
+                                <th className="w-[9%] px-1 py-3 font-bold text-center">{t('status')}</th>
+                                <th className="w-[9%] px-1 py-3 font-bold">{rtl ? 'ملاحظات' : 'Notes'}</th>
+                                <th className="w-[28%] px-1.5 py-3 font-bold text-center">{rtl ? 'الإجراءات' : 'Actions'}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                            {filteredReservations.map(r => {
+                            {sortedReservations.map(r => {
                                 const { cleanCustomerName, rawPhone, cleanPhone } = extractCustomerInfo(r);
 
                                 return (
-                                <tr key={r.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                                    <td className="px-5 py-3.5 text-slate-800 dark:text-slate-100 font-bold flex items-center gap-2">
-                                        <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 flex items-center justify-center text-xs font-bold shrink-0">
-                                            {cleanCustomerName.charAt(0).toUpperCase()}
-                                        </div>
-                                        <span className="truncate">{cleanCustomerName}</span>
+                                <tr key={r.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+                                    <td className="px-2.5 py-2.5 text-slate-800 dark:text-slate-100 font-bold truncate">
+                                        <span className="font-bold text-xs sm:text-sm tracking-wide text-slate-900 dark:text-slate-100 truncate block" title={cleanCustomerName}>{cleanCustomerName}</span>
                                     </td>
-                                    <td className="px-5 py-3.5 text-slate-700 dark:text-slate-300 font-mono text-xs">
+                                    <td className="px-2 py-2.5 text-slate-700 dark:text-slate-300 font-mono text-[11px] sm:text-xs">
                                         {cleanPhone ? (
-                                            <div className="flex items-center gap-1.5" dir="ltr">
+                                            <div className="flex items-center justify-start">
                                                 <a
                                                     href={`tel:${cleanPhone}`}
-                                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold transition-colors"
+                                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold transition-colors truncate"
                                                     title={rtl ? 'اتصال بالعميل' : 'Call customer'}
                                                 >
-                                                    <Phone size={12} className="text-emerald-600" />
-                                                    <span>{cleanPhone}</span>
-                                                </a>
-                                                <a
-                                                    href={`https://wa.me/${cleanPhone.startsWith('+') ? cleanPhone.slice(1) : (cleanPhone.startsWith('0') ? '2' + cleanPhone : cleanPhone)}`}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="p-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 text-emerald-600 dark:text-emerald-400 transition-colors"
-                                                    title={rtl ? 'مراسلة واتساب' : 'WhatsApp'}
-                                                >
-                                                    <MessageSquare size={13} />
+                                                    <Phone size={11} className="text-emerald-600 shrink-0" />
+                                                    <span className="truncate" dir="ltr">{cleanPhone}</span>
                                                 </a>
                                             </div>
                                         ) : (
                                             <span className="text-slate-400 font-mono">-</span>
                                         )}
                                     </td>
-                                    <td className="px-5 py-3.5 text-slate-700 dark:text-slate-300 font-medium">
-                                        {getStaffName(r.staffId)}
+                                    <td className="px-2 py-2.5 text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm truncate" title={getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name)}>
+                                        <span className="truncate block font-semibold">{getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name)}</span>
                                     </td>
-                                    <td className="px-5 py-3.5 text-slate-800 dark:text-slate-200 font-mono text-xs">
+                                    <td className="px-2 py-2.5 text-slate-800 dark:text-slate-200 font-mono text-[11px]">
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="font-bold text-slate-900 dark:text-slate-100 text-xs flex items-center gap-1">
-                                                <Clock size={13} className="text-emerald-600 shrink-0" />
+                                            <span className="font-bold text-slate-900 dark:text-slate-100 text-[11px] flex items-center gap-1">
+                                                <Clock size={12} className="text-emerald-600 shrink-0" />
                                                 <span>{formatAppointmentTime(r.time)}</span>
                                             </span>
-                                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
-                                                <Calendar size={11} className="text-slate-400 shrink-0" />
+                                            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
+                                                <Calendar size={10} className="text-slate-400 shrink-0" />
                                                 <span>{formatAppointmentDate(r.date)}</span>
                                             </span>
                                         </div>
                                     </td>
-                                    <td className="px-5 py-3.5">
-                                        <span className={`px-2.5 py-1 rounded-full text-xs font-bold inline-flex items-center gap-1
+                                    <td className="px-1.5 py-2.5 text-center">
+                                        <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap
                                             ${r.status === 'confirmed' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 
-                                              r.status === 'pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300' : 
+                                              r.status === 'pending' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300' : 
                                               r.status === 'completed' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300' :
                                               r.status === 'cancelled' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300' :
                                               'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
-                                            <span className={`w-1.5 h-1.5 rounded-full ${r.status === 'confirmed' ? 'bg-emerald-500' : r.status === 'pending' ? 'bg-amber-500' : r.status === 'completed' ? 'bg-blue-500' : 'bg-slate-400'}`}></span>
+                                            <span className={`w-1.5 h-1.5 rounded-full ${r.status === 'confirmed' ? 'bg-emerald-500' : r.status === 'pending' ? 'bg-rose-500' : r.status === 'completed' ? 'bg-blue-500' : 'bg-slate-400'}`}></span>
                                             {r.status === 'confirmed' ? (rtl ? 'مؤكد' : 'Confirmed') : 
                                              r.status === 'pending' ? (rtl ? 'قيد الانتظار' : 'Pending') : 
                                              r.status === 'completed' ? (rtl ? 'مكتمل' : 'Completed') :
                                              r.status === 'cancelled' ? (rtl ? 'ملغي' : 'Cancelled') : t(r.status)}
                                         </span>
                                     </td>
-                                    <td className="px-5 py-3.5 text-xs text-slate-500 dark:text-slate-400 max-w-xs truncate">
-                                        {r.notes || '-'}
+                                    <td className="px-1.5 py-2.5 text-[11px] text-slate-500 dark:text-slate-400 truncate" title={r.notes || '-'}>
+                                        <span className="truncate block">{r.notes || '-'}</span>
                                     </td>
-                                    <td className="px-5 py-3.5 text-center">
-                                        <div className="flex items-center justify-center gap-1.5">
+                                    <td className="px-2 py-2.5 text-center">
+                                        <div className="flex items-center justify-center gap-1.5 flex-nowrap whitespace-nowrap">
+                                            {/* الحالة 1: طلب حجز جديد قيد الانتظار -> يظهر زر قبول وزر رفض فقط */}
                                             {r.status === 'pending' && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        const { cleanCustomerName: cName, cleanPhone: pPhone } = extractCustomerInfo(r);
-                                                        updateReservation({ ...r, status: 'confirmed' });
-                                                        addToast(rtl ? `تم تأكيد حجز ${cName}` : 'Booking confirmed', 'success');
-                                                        if (pPhone) {
-                                                            pushCustomerNotificationToSupabase({
-                                                                phone: pPhone,
-                                                                title: '✅ تم تأكيد حجزك في Flare One',
-                                                                body: `تم تأكيد موعدك بنجاح بتاريخ ${r.date} الساعة ${r.time} مع ${getStaffName(r.staffId)}. نتشرف بزيارتك!`
-                                                            }, state.settings.supabaseUrl, state.settings.supabaseKey).catch(() => {});
-                                                        }
-                                                    }}
-                                                    className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 font-bold transition-all cursor-pointer shadow-xs"
-                                                    title={rtl ? 'تأكيد الحجز' : 'Confirm'}
-                                                >
-                                                    <Check size={16} />
-                                                </button>
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const { cleanCustomerName: cName, cleanPhone: pPhone } = extractCustomerInfo(r);
+                                                            updateReservation({ ...r, status: 'confirmed' });
+                                                            addToast(rtl ? `تم قبول وتأكيد حجز ${cName}` : 'Booking confirmed', 'success');
+                                                            if (pPhone) {
+                                                                pushCustomerNotificationToSupabase({
+                                                                    phone: pPhone,
+                                                                    title: 'تم تأكيد حجزك في Flare One',
+                                                                    body: `تم تأكيد موعدك بنجاح بتاريخ ${r.date} الساعة ${r.time} مع ${getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name)}. نتشرف بزيارتك!`
+                                                                }, state.settings.supabaseUrl, state.settings.supabaseKey).catch(() => {});
+                                                            }
+                                                        }}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-[11px] font-bold transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
+                                                        title={rtl ? 'قبول وتأكيد الحجز' : 'Accept'}
+                                                    >
+                                                        <Check size={13} className="stroke-[2.5]" />
+                                                        <span>{rtl ? 'قبول' : 'Accept'}</span>
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setRejectingRes(r);
+                                                            setRejectReason('الحلاق غير متاح في هذا التوقيت');
+                                                            setCustomRejectReason('');
+                                                        }}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-[11px] font-bold transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
+                                                        title={rtl ? 'رفض الحجز وذكر السبب' : 'Reject'}
+                                                    >
+                                                        <X size={13} className="stroke-[2.5]" />
+                                                        <span>{rtl ? 'رفض' : 'Reject'}</span>
+                                                    </button>
+                                                </>
                                             )}
 
+                                            {/* الحالة 2: حجز مقبول ومؤكد -> يظهر زر تحويل لفاتورة وزر إلغاء الحجز مع تأكيد وذكر السبب */}
                                             {r.status === 'confirmed' && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        updateReservation({ ...r, status: 'completed' });
-                                                        addToast(rtl ? `تم إتمام موعد ${r.customerName}` : 'Booking completed', 'success');
-                                                    }}
-                                                    className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 font-bold transition-all cursor-pointer shadow-xs"
-                                                    title={rtl ? 'تم تقديم الخدمة بنجاح' : 'Mark Completed'}
-                                                >
-                                                    <Sparkles size={16} />
-                                                </button>
-                                            )}
-
-                                            {r.status !== 'cancelled' && r.status !== 'completed' && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        const { cleanCustomerName: cName, cleanPhone: pPhone } = extractCustomerInfo(r);
-                                                        updateReservation({ ...r, status: 'cancelled' });
-                                                        addToast(rtl ? `تم إلغاء حجز ${cName}` : 'Booking cancelled', 'info');
-                                                        if (pPhone) {
-                                                            pushCustomerNotificationToSupabase({
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            const { cleanCustomerName: cleanName, rawPhone: pPhone } = extractCustomerInfo(r);
+                                                            sessionStorage.setItem('pending_pos_reservation', JSON.stringify({
+                                                                id: r.id,
+                                                                customerName: cleanName,
                                                                 phone: pPhone,
-                                                                title: '❌ إشعار بخصوص حجزك في Flare One',
-                                                                body: `نعتذر منك، تم إلغاء موعدك بتاريخ ${r.date} الساعة ${r.time}. يمكنك حجز موعد جديد في أي وقت يناسبك.`
-                                                            }, state.settings.supabaseUrl, state.settings.supabaseKey).catch(() => {});
+                                                                staffId: r.staffId,
+                                                                staffName: getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name),
+                                                                serviceName: r.serviceName,
+                                                                notes: `حجز موعد ${r.date} ${r.time}`
+                                                            }));
+                                                            // يتم تصنيف أي حجز بمجرد تحويله لفاتورة أنه مكتمل
+                                                            updateReservation({ ...r, status: 'completed' });
+                                                            addToast(rtl ? `تم تحويل حجز ${cleanName} لفاتورة كاشير وتصنيفه كمكتمل` : 'Converted to invoice and marked completed', 'success');
+                                                            if (onNavigate) {
+                                                                onNavigate('create_invoice');
+                                                            } else {
+                                                                window.location.hash = '#/create_invoice';
+                                                            }
+                                                        }}
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gradient-to-tr from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-xs text-[11px] font-bold transition-all cursor-pointer active:scale-95 shrink-0"
+                                                        title={rtl ? 'تحويل الحجز لفاتورة كاشير وتصنيفه كمكتمل' : 'Convert to Invoice'}
+                                                    >
+                                                        <FileText size={12} />
+                                                        <span>{rtl ? 'تحويل لفاتورة' : 'To Invoice'}</span>
+                                                    </button>
+
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setRejectingRes(r);
+                                                            setRejectReason('طلب العميل إلغاء الموعد');
+                                                            setCustomRejectReason('');
+                                                        }}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-[11px] font-bold transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
+                                                        title={rtl ? 'إلغاء الحجز مع تأكيد وذكر السبب' : 'Cancel with reason'}
+                                                    >
+                                                        <X size={12} className="stroke-[2.5]" />
+                                                        <span>{rtl ? 'إلغاء الحجز' : 'Cancel'}</span>
+                                                    </button>
+                                                </>
+                                            )}
+
+                                            {/* الحالة 3: حجز مكتمل -> يظهر زر معاينة الفاتورة التي تمت */}
+                                            {r.status === 'completed' && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const { cleanPhone, cleanCustomerName } = extractCustomerInfo(r);
+                                                        let matchedInv = state.invoices.find(inv => (inv as any).reservationId === r.id || (inv as any).linkedReservationId === r.id);
+                                                        if (!matchedInv && cleanPhone && cleanPhone !== '--') {
+                                                            matchedInv = state.invoices.filter(inv => {
+                                                                const p = (inv.phone || '').replace(/[^\d]/g, '');
+                                                                return p && (p === cleanPhone || p.endsWith(cleanPhone) || cleanPhone.endsWith(p));
+                                                            }).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
                                                         }
+                                                        if (!matchedInv && cleanCustomerName) {
+                                                            matchedInv = state.invoices.filter(inv => {
+                                                                return (inv.customerName || '').trim().toLowerCase() === cleanCustomerName.toLowerCase();
+                                                            }).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))[0];
+                                                        }
+                                                        setPreviewInvoiceModal({ res: r, invoice: matchedInv || null });
                                                     }}
-                                                    className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 dark:hover:bg-amber-900/50 text-amber-600 dark:text-amber-400 font-bold transition-all cursor-pointer shadow-xs"
-                                                    title={rtl ? 'إلغاء الموعد' : 'Cancel'}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 border border-blue-500/30 text-[11px] font-bold transition-all cursor-pointer shadow-xs active:scale-95 shrink-0"
+                                                    title={rtl ? 'معاينة الفاتورة التي تمت لهذا الحجز' : 'View Invoice'}
                                                 >
-                                                    <X size={16} />
+                                                    <Eye size={12} />
+                                                    <span>{rtl ? 'معاينة الفاتورة' : 'View Invoice'}</span>
                                                 </button>
                                             )}
 
-                                            <button
-                                                type="button"
-                                                onClick={() => handleSendWhatsAppMessage(r)}
-                                                className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 font-bold transition-all cursor-pointer shadow-xs"
-                                                title={rtl ? 'إرسال تأكيد الموعد عبر واتساب' : 'Send WhatsApp Confirmation'}
-                                            >
-                                                <MessageSquare size={16} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => setVipPassRes(r)}
-                                                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold transition-all cursor-pointer shadow-xs"
-                                                title={rtl ? 'تذكرة موعد VIP وطباعة إيصال' : 'VIP Pass Ticket & Print'}
-                                            >
-                                                <Printer size={16} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const { cleanCustomerName: cleanName, rawPhone: pPhone } = extractCustomerInfo(r);
-                                                    sessionStorage.setItem('pending_pos_reservation', JSON.stringify({
-                                                        customerName: cleanName,
-                                                        phone: pPhone,
-                                                        staffId: r.staffId,
-                                                        serviceName: r.serviceName,
-                                                        notes: `حجز موعد ${r.date} ${r.time}`
-                                                    }));
-                                                    if (r.status === 'pending') {
-                                                        updateReservation({ ...r, status: 'confirmed' });
-                                                    }
-                                                    if (onNavigate) {
-                                                        onNavigate('create_invoice');
-                                                    } else {
-                                                        window.location.hash = '#/create_invoice';
-                                                    }
-                                                }}
-                                                className="p-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/50 dark:hover:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 font-bold transition-all cursor-pointer shadow-xs"
-                                                title={rtl ? 'تحويل الحجز إلى فاتورة بيع بالكاشير' : 'Convert to POS Invoice'}
-                                            >
-                                                <FileText size={16} />
-                                            </button>
-
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    if (confirm(rtl ? `هل أنت متأكد من حذف حجز ${r.customerName}؟` : 'Delete this reservation?')) {
-                                                        deleteReservation(r.id);
-                                                        addToast(rtl ? 'تم حذف الحجز بنجاح' : 'Reservation deleted', 'info');
-                                                    }
-                                                }}
-                                                className="p-1.5 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/50 dark:hover:bg-red-900/50 text-red-600 dark:text-red-400 transition-all cursor-pointer shadow-xs"
-                                                title={rtl ? 'حذف الحجز' : 'Delete'}
-                                            >
-                                                <Trash2 size={16} />
-                                            </button>
+                                            {/* الحالة 4: حجز ملغي -> يظهر بادج ملغي */}
+                                            {(r.status === 'cancelled' || (r as any).status === 'rejected') && (
+                                                <span className="text-[11px] font-bold text-rose-500 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-0.5 rounded-md">
+                                                    {rtl ? 'ملغي' : 'Cancelled'}
+                                                </span>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
-                            );
-                        })}
-                            {filteredReservations.length === 0 && (
+                                );
+                            })}
+                            {sortedReservations.length === 0 && (
                                 <tr>
                                     <td className="px-5 py-12 text-center text-slate-400" colSpan={7}>
                                         <div className="flex flex-col items-center justify-center gap-2">
@@ -1428,265 +1910,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                     </table>
                 </div>
             </Card>
-            )}
 
-            {/* عرض مخطط مقاعد وكراسي الصالون التفاعلي */}
-            {viewMode === 'chairs' && (
-                <div className="space-y-4 animate-fade-in">
-                    {/* شريط اختيار تاريخ المخطط */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-800 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                                <Calendar size={16} className="text-emerald-600" />
-                                <span>{rtl ? 'تاريخ المخطط:' : 'Date:'}</span>
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                                {[
-                                    { label: rtl ? 'اليوم' : 'Today', offset: 0 },
-                                    { label: rtl ? 'غداً' : 'Tomorrow', offset: 1 },
-                                    { label: rtl ? 'بعد غد' : 'Day After', offset: 2 }
-                                ].map(btn => {
-                                    const d = new Date();
-                                    d.setDate(d.getDate() + btn.offset);
-                                    const iso = toIsoDate(d);
-                                    const isSel = (chairsDate === iso);
-                                    return (
-                                        <button
-                                            key={btn.offset}
-                                            type="button"
-                                            onClick={() => setChairsDate(iso)}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                                isSel 
-                                                    ? 'bg-emerald-600 text-white shadow-xs' 
-                                                    : 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
-                                            }`}
-                                        >
-                                            {btn.label}
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-2">
-                            <input
-                                type="date"
-                                value={chairsDate}
-                                onChange={(e) => setChairsDate(e.target.value)}
-                                className="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-mono font-bold outline-none focus:ring-2 focus:ring-emerald-500"
-                            />
-                            <span className="text-xs font-bold text-slate-500 font-mono">
-                                {formatAppointmentDate(chairsDate)}
-                            </span>
-                        </div>
-                    </div>
-
-                    {/* شبكة كراسي الصالون لكل كابتن */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                        {state.staff.map((st, idx) => {
-                            const isStaffOnLeave = bookingConfig.staffLeaves.some(l => 
-                                l.staffId === st.id && (l.isSingleDay ? l.startDate === chairsDate : (chairsDate >= l.startDate && chairsDate <= l.endDate))
-                            );
-                            const staffResvs = state.reservations.filter(r => 
-                                r.staffId === st.id && 
-                                r.date === chairsDate && 
-                                (!r.locationId || String(r.locationId) === activeLocationId) && 
-                                r.status !== 'cancelled'
-                            );
-                            staffResvs.sort((a, b) => a.time.localeCompare(b.time));
-
-                            return (
-                                <div 
-                                    key={st.id}
-                                    className={`rounded-2xl border transition-all flex flex-col justify-between overflow-hidden shadow-sm ${
-                                        isStaffOnLeave 
-                                            ? 'bg-slate-100/70 dark:bg-slate-900/40 border-red-200/80 dark:border-red-950/60 opacity-80' 
-                                            : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80'
-                                    }`}
-                                >
-                                    {/* Chair Header */}
-                                    <div className="p-3.5 border-b border-slate-100 dark:border-slate-700/60 bg-slate-50/70 dark:bg-slate-800/50 flex items-center justify-between gap-3">
-                                        <div className="flex items-center gap-2.5">
-                                            <div className="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-sm shrink-0">
-                                                {st.name.charAt(0)}
-                                            </div>
-                                            <div>
-                                                <div className="flex items-center gap-1.5">
-                                                    <h4 className="font-extrabold text-sm text-slate-800 dark:text-slate-100">{st.name}</h4>
-                                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-200/60 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-mono">
-                                                        #{idx + 1}
-                                                    </span>
-                                                </div>
-                                                <p className="text-[11px] text-slate-400 truncate max-w-[130px]">{st.role || (rtl ? 'مصفف شعر' : 'Stylist')}</p>
-                                            </div>
-                                        </div>
-
-                                        <div>
-                                            {isStaffOnLeave ? (
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-950/80 dark:text-red-300 font-bold">
-                                                    {rtl ? 'في إجازة' : 'On Leave'}
-                                                </span>
-                                            ) : (
-                                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 font-mono font-bold">
-                                                    {staffResvs.length} {rtl ? 'موعد' : 'res'}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-
-                                    {/* Chair Appointments List */}
-                                    <div className="p-3 space-y-2.5 flex-1 min-h-[220px] max-h-[460px] overflow-y-auto">
-                                        {isStaffOnLeave ? (
-                                            <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400">
-                                                <AlertCircle size={28} className="text-red-400 mb-2" />
-                                                <p className="text-xs font-bold text-red-500">{rtl ? 'الكابتن في إجازة بهذا التاريخ' : 'Staff is on leave'}</p>
-                                                <p className="text-[11px] text-slate-400 mt-1">{rtl ? 'لا يمكن استقبال حجوزات جديدة' : 'No bookings available'}</p>
-                                            </div>
-                                        ) : staffResvs.length === 0 ? (
-                                            <div className="h-full flex flex-col items-center justify-center text-center p-6 text-slate-400 border border-dashed border-slate-200 dark:border-slate-700 rounded-xl">
-                                                <Scissors size={24} className="text-slate-300 dark:text-slate-600 mb-1.5" />
-                                                <p className="text-xs font-bold text-slate-600 dark:text-slate-300">{rtl ? 'الكرسي متاح بالكامل' : 'Chair Free All Day'}</p>
-                                                <p className="text-[11px] text-slate-400 mt-0.5">{rtl ? 'لا توجد مواعيد محجوزة' : 'No appointments scheduled'}</p>
-                                            </div>
-                                        ) : (
-                                            staffResvs.map(res => {
-                                                const isConfirmed = res.status === 'confirmed';
-                                                const isPending = res.status === 'pending';
-                                                const isCompleted = res.status === 'completed';
-                                                const { cleanCustomerName: cleanName, cleanPhone } = extractCustomerInfo(res);
-
-                                                return (
-                                                    <div 
-                                                        key={res.id}
-                                                        className={`p-3 rounded-xl border transition-all flex flex-col gap-2 ${
-                                                            isConfirmed 
-                                                                ? 'bg-emerald-50/50 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-800/50' 
-                                                                : isPending 
-                                                                ? 'bg-amber-50/50 dark:bg-amber-950/25 border-amber-300 dark:border-amber-800/50' 
-                                                                : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
-                                                        }`}
-                                                    >
-                                                        <div className="flex items-start justify-between gap-1.5">
-                                                            <div className="flex flex-col">
-                                                                <span className="font-mono text-xs font-black text-slate-900 dark:text-slate-100 flex items-center gap-1">
-                                                                    <Clock size={12} className="text-emerald-600" />
-                                                                    <span>{formatAppointmentTime(res.time)}</span>
-                                                                </span>
-                                                                <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400">
-                                                                    {formatAppointmentDate(res.date)}
-                                                                </span>
-                                                            </div>
-                                                            <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                                                                isConfirmed 
-                                                                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300' 
-                                                                    : isPending 
-                                                                    ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300' 
-                                                                    : 'bg-blue-100 text-blue-800 dark:bg-blue-950/80 dark:text-blue-300'
-                                                            }`}>
-                                                                {isConfirmed ? (rtl ? 'مؤكد' : 'Confirmed') : 
-                                                                 isPending ? (rtl ? 'انتظار' : 'Pending') : 
-                                                                 isCompleted ? (rtl ? 'مكتمل' : 'Completed') : res.status}
-                                                            </span>
-                                                        </div>
-
-                                                        <div>
-                                                            <h5 className="font-bold text-xs text-slate-800 dark:text-slate-100 truncate">{cleanName}</h5>
-                                                            {cleanPhone && (
-                                                                <a 
-                                                                    href={`tel:${cleanPhone}`}
-                                                                    className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1 mt-0.5" 
-                                                                    dir="ltr"
-                                                                >
-                                                                    <Phone size={10} />
-                                                                    <span>{cleanPhone}</span>
-                                                                </a>
-                                                            )}
-                                                        </div>
-
-                                                        {/* Chair Slot Actions */}
-                                                        <div className="flex items-center gap-1 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    sessionStorage.setItem('pending_pos_reservation', JSON.stringify({
-                                                                        customerName: cleanName,
-                                                                        phone: cleanPhone,
-                                                                        staffId: res.staffId,
-                                                                        serviceName: res.serviceName,
-                                                                        notes: `حجز موعد ${res.date} ${res.time}`
-                                                                    }));
-                                                                    if (onNavigate) onNavigate('create_invoice');
-                                                                    else window.location.hash = '#/create_invoice';
-                                                                }}
-                                                                className="flex-1 py-1 px-2 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-bold text-[11px] flex items-center justify-center gap-1 shadow-xs cursor-pointer"
-                                                                title={rtl ? 'تحويل لفاتورة كاشير' : 'POS Checkout'}
-                                                            >
-                                                                <FileText size={11} />
-                                                                <span>{rtl ? 'فاتورة' : 'Invoice'}</span>
-                                                            </button>
-
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleSendWhatsAppMessage(res)}
-                                                                className="p-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/80 hover:bg-emerald-200 text-emerald-700 dark:text-emerald-300 font-bold cursor-pointer"
-                                                                title={rtl ? 'إرسال تأكيد واتساب' : 'WhatsApp'}
-                                                            >
-                                                                <MessageSquare size={13} />
-                                                            </button>
-
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setVipPassRes(res)}
-                                                                className="p-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-300 font-bold cursor-pointer"
-                                                                title={rtl ? 'تذكرة VIP وطباعة' : 'VIP Ticket'}
-                                                            >
-                                                                <Printer size={13} />
-                                                            </button>
-
-                                                            {isPending && (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => {
-                                                                        updateReservation({ ...res, status: 'confirmed' });
-                                                                        addToast(rtl ? `تم تأكيد حجز ${cleanName}` : 'Confirmed', 'success');
-                                                                    }}
-                                                                    className="p-1 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold cursor-pointer"
-                                                                    title={rtl ? 'تأكيد الحجز' : 'Confirm'}
-                                                                >
-                                                                    <Check size={13} />
-                                                                </button>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                );
-                                            })
-                                        )}
-                                    </div>
-
-                                    {/* Chair Footer: Quick New Booking Button */}
-                                    {!isStaffOnLeave && (
-                                        <div className="p-2.5 bg-slate-50 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-700/60">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    resetForm();
-                                                    setSelectedStaffId(st.id);
-                                                    setDate(chairsDate);
-                                                    setShowModal(true);
-                                                }}
-                                                className="w-full py-1.5 px-3 rounded-xl border border-dashed border-emerald-500/40 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                                            >
-                                                <Plus size={14} />
-                                                <span>{rtl ? `حجز موعد مع ${st.name.split(' ')[0]}` : 'Book on this chair'}</span>
-                                            </button>
-                                        </div>
-                                    )}
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
 
             {/* نافذة الحجز الجديد الاحترافية بنظام المراحل خطوة بخطوة وتقويم وساعة مخصصة */}
             {showModal && (
@@ -1699,7 +1923,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50">
                             <div className="flex items-center justify-between mb-3">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary-600 to-indigo-600 text-white flex items-center justify-center shadow-xs">
+                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-primary-600 to-blue-600 text-white flex items-center justify-center shadow-xs">
                                         <Calendar size={20} />
                                     </div>
                                     <div>
@@ -1859,7 +2083,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                                         onClick={() => setSelectedService(isSelected ? '' : srvName)}
                                                         className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
                                                             isSelected
-                                                                ? 'bg-purple-600 text-white shadow-xs ring-2 ring-purple-400'
+                                                                ? 'bg-blue-600 text-white shadow-xs ring-2 ring-blue-400'
                                                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                                                         }`}
                                                     >
@@ -1942,7 +2166,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                             <Clock size={16} className="text-primary-500" />
                                             <span>{rtl ? 'حدد وقت وساعة الموعد' : 'Select Appointment Time'}</span>
                                         </label>
-                                        <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1 rounded-xl font-mono">
+                                        <span className="text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-3 py-1 rounded-xl font-mono">
                                             {time}
                                         </span>
                                     </div>
@@ -1956,9 +2180,9 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                             {step === 4 && (
                                 <div className="space-y-4 animate-fade-in">
                                     {/* بطاقة ملخص الحجز */}
-                                    <div className="bg-gradient-to-br from-primary-50 to-indigo-50 dark:from-slate-800/80 dark:to-slate-800/40 p-5 rounded-2xl border border-primary-200 dark:border-slate-700 space-y-3">
+                                    <div className="bg-primary-50/70 dark:bg-slate-800/70 p-5 rounded-2xl border border-primary-200 dark:border-slate-700 space-y-3">
                                         <div className="text-xs font-bold text-primary-700 dark:text-primary-300 flex items-center gap-1.5 border-b border-primary-100 dark:border-slate-700 pb-2">
-                                            <Sparkles size={16} />
+                                            <Check size={16} />
                                             <span>{rtl ? 'ملخص بيانات الموعد قبل التأكيد' : 'Appointment Summary'}</span>
                                         </div>
 
@@ -1975,7 +2199,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
 
                                             <div>
                                                 <span className="text-slate-400 block text-[11px]">{rtl ? 'الخدمة المطلوبة:' : 'Service:'}</span>
-                                                <span className="font-bold text-indigo-600 dark:text-indigo-400 text-sm">
+                                                <span className="font-bold text-blue-600 dark:text-blue-400 text-sm">
                                                     {selectedService || (rtl ? 'غير محددة' : 'Not specified')}
                                                 </span>
                                             </div>
@@ -2028,7 +2252,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                                     onClick={() => setReservationStatus('pending')}
                                                     className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                                                         reservationStatus === 'pending'
-                                                            ? 'bg-amber-600 text-white shadow-xs'
+                                                            ? 'bg-rose-600 text-white shadow-xs'
                                                             : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
                                                     }`}
                                                 >
@@ -2082,7 +2306,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                     <button
                                         type="button"
                                         onClick={handleNextStep}
-                                        className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-gradient-to-r from-primary-600 to-indigo-600 hover:from-primary-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-1.5 px-6 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
                                     >
                                         <span>
                                             {step === 1 && (rtl ? 'التالي: اختيار التاريخ' : 'Next: Pick Date')}
@@ -2095,12 +2319,265 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                     <button
                                         type="button"
                                         onClick={handleSaveReservation}
-                                        className="flex items-center gap-2 px-7 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all cursor-pointer active:scale-95"
+                                        className="flex items-center gap-2 px-7 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-xs transition-colors cursor-pointer"
                                     >
                                         <Check size={18} />
                                         <span>{rtl ? 'تأكيد وحفظ الحجز' : 'Confirm & Save'}</span>
                                     </button>
                                 )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* نافذة لصق واستيراد الحجز الذكي من واتساب (Smart Paste) */}
+            {showSmartPasteModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+                    <div 
+                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col max-h-[92vh] text-slate-800 dark:text-slate-100"
+                        dir={rtl ? 'rtl' : 'ltr'}
+                    >
+                        {/* ترويسة النافذة */}
+                        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                                        <ClipboardPaste size={20} />
+                                    </div>
+                                    <div>
+                                        <h3 className="text-base font-bold flex items-center gap-2">
+                                            <span>{rtl ? 'لصق حجز من واتساب' : 'Smart Paste Booking'}</span>
+                                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 font-bold">
+                                                {rtl ? 'استيراد تلقائي' : 'Auto Parser'}
+                                            </span>
+                                        </h3>
+                                        <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                            {rtl ? 'الصق رسالة الحجز الواردة في واتساب وسيقوم النظام باستخراج وتعبئة كافة البيانات تلقائياً في ثانية واحدة' : 'Paste reservation text to auto-fill booking details'}
+                                        </p>
+                                    </div>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSmartPasteModal(false)}
+                                    className="p-1.5 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                >
+                                    <X size={18} />
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* جسم النافذة */}
+                        <div className="p-6 overflow-y-auto space-y-5 flex-1">
+                            {/* شريط الإجراء السريع لقراءة الحافظة */}
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    {rtl ? 'مربع لصق رسالة الواتساب:' : 'WhatsApp Message Box:'}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleSmartPasteFromClipboard()}
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95"
+                                    >
+                                        <ClipboardPaste size={14} />
+                                        <span>{rtl ? 'قراءة من الحافظة (لصق تلقائي)' : 'Paste from Clipboard'}</span>
+                                    </button>
+                                    {smartPasteText && (
+                                        <button
+                                            type="button"
+                                            onClick={() => { setSmartPasteText(''); parseWhatsAppReservation(''); }}
+                                            className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 text-xs font-bold transition-all cursor-pointer"
+                                        >
+                                            {rtl ? 'مسح' : 'Clear'}
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* مربع النص للصق الرسالة */}
+                            <div className="relative">
+                                <textarea
+                                    rows={4}
+                                    value={smartPasteText}
+                                    onChange={(e) => {
+                                        setSmartPasteText(e.target.value);
+                                        parseWhatsAppReservation(e.target.value);
+                                    }}
+                                    placeholder={rtl ? "الصق نص رسالة الحجز من واتساب هنا...\nمثال:\n▪ الاسم: محمد فتحي\n▪ رقم الموبايل: 01026696879\n▪ الحلاق: إسلام رضا\n▪ اليوم: 2026-11-26\n▪ الساعة: 08:30 PM" : "Paste WhatsApp message here..."}
+                                    className="w-full p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 font-mono transition-all resize-none"
+                                />
+                            </div>
+
+                            {/* بطاقة البيانات المستخرجة بدقة وفورية */}
+                            <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 space-y-4">
+                                <div className="flex items-center justify-between border-b border-slate-200/80 dark:border-slate-700/60 pb-2.5">
+                                    <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                                        <Check size={14} />
+                                        <span>{rtl ? 'البيانات المستخرجة (جاهزة للمراجعة والتأكيد):' : 'Parsed Booking Details:'}</span>
+                                    </span>
+                                    {smartParsedData.code && (
+                                        <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-700">
+                                            #{smartParsedData.code}
+                                        </span>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                                    {/* اسم العميل */}
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                            {rtl ? 'اسم العميل' : 'Customer Name'} *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={smartParsedData.name}
+                                            onChange={(e) => setSmartParsedData({ ...smartParsedData, name: e.target.value })}
+                                            placeholder={rtl ? 'اسم العميل' : 'Customer Name'}
+                                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                        />
+                                    </div>
+
+                                    {/* رقم الهاتف */}
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                            {rtl ? 'رقم الهاتف' : 'Phone'} *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            dir="ltr"
+                                            value={smartParsedData.phone}
+                                            onChange={(e) => setSmartParsedData({ ...smartParsedData, phone: e.target.value })}
+                                            placeholder="010XXXXXXXX"
+                                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 text-left"
+                                        />
+                                    </div>
+
+                                    {/* الحلاق / المصفف */}
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                            {rtl ? 'الحلاق المطلوب' : 'Barber'}
+                                        </label>
+                                        <select
+                                            value={smartParsedData.staffId}
+                                            onChange={(e) => {
+                                                const sId = e.target.value;
+                                                const st = state.staff.find(s => s.id === sId);
+                                                setSmartParsedData({
+                                                    ...smartParsedData,
+                                                    staffId: sId,
+                                                    staffName: st ? st.name : ''
+                                                });
+                                            }}
+                                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                        >
+                                            {state.staff.map(st => (
+                                                <option key={st.id} value={st.id}>
+                                                    حلاق {st.name} {st.role ? `(${st.role})` : ''}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    {/* تاريخ الموعد */}
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                            {rtl ? 'تاريخ الموعد' : 'Date'}
+                                        </label>
+                                        <input
+                                            type="date"
+                                            value={smartParsedData.date}
+                                            onChange={(e) => setSmartParsedData({ ...smartParsedData, date: e.target.value })}
+                                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                        />
+                                    </div>
+
+                                    {/* وقت وساعة الموعد */}
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                            {rtl ? 'ساعة الموعد' : 'Time'}
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={smartParsedData.time}
+                                            onChange={(e) => setSmartParsedData({ ...smartParsedData, time: e.target.value })}
+                                            placeholder="08:30 PM"
+                                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500 text-left"
+                                        />
+                                    </div>
+
+                                    {/* حالة الحجز */}
+                                    <div>
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                            {rtl ? 'حالة الحجز' : 'Status'}
+                                        </label>
+                                        <select
+                                            value={smartParsedData.status}
+                                            onChange={(e) => setSmartParsedData({ ...smartParsedData, status: e.target.value as any })}
+                                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                        >
+                                            <option value="confirmed">{rtl ? 'موعد مؤكد ومحجوز' : 'Confirmed'}</option>
+                                            <option value="pending">{rtl ? 'قيد الانتظار' : 'Pending'}</option>
+                                        </select>
+                                    </div>
+
+                                    {/* الملاحظات أو الخدمة */}
+                                    <div className="sm:col-span-2">
+                                        <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">
+                                            {rtl ? 'الخدمة / الملاحظات' : 'Service / Notes'}
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={smartParsedData.notes || smartParsedData.serviceName}
+                                            onChange={(e) => setSmartParsedData({ ...smartParsedData, notes: e.target.value, serviceName: e.target.value })}
+                                            placeholder={rtl ? 'مثال: حلاقة وقص شعر واستشوار' : 'Notes'}
+                                            className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* أزرار الحفظ والإغلاق */}
+                        <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 flex items-center justify-between flex-wrap gap-3">
+                            <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-slate-700 dark:text-slate-300">
+                                <input
+                                    type="checkbox"
+                                    checked={autoSendWhatsAppReply}
+                                    onChange={(e) => setAutoSendWhatsAppReply(e.target.checked)}
+                                    className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                                />
+                                <MessageSquare size={14} className="text-emerald-500" />
+                                <span>{rtl ? 'إرسال رسالة تأكيد للعميل على واتساب تلقائياً بعد الحفظ' : 'Auto-send confirmation WhatsApp'}</span>
+                            </label>
+
+                            <div className="flex items-center gap-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowSmartPasteModal(false)}
+                                    className="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition-all cursor-pointer"
+                                >
+                                    {rtl ? 'إلغاء' : 'Cancel'}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleSaveSmartReservation(false)}
+                                    disabled={!smartParsedData.name.trim()}
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-black text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer active:scale-95"
+                                >
+                                    <Check size={16} />
+                                    <span>{rtl ? 'حفظ وإدراج الحجز فوراً' : 'Save & Confirm Booking'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => handleSaveSmartReservation(true)}
+                                    disabled={!smartParsedData.name.trim()}
+                                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+                                    title={rtl ? 'حفظ الحجز والانتقال فوراً لإنشاء فاتورة كاشير' : 'Save and go to Cashier Invoice'}
+                                >
+                                    <FileText size={16} />
+                                    <span>{rtl ? 'حفظ + فاتورة كاشير' : 'Save & POS Invoice'}</span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -2118,7 +2595,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60">
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-600 text-white flex items-center justify-center shadow-xs">
+                                    <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
                                         <Clock size={20} />
                                     </div>
                                     <div>
@@ -2187,8 +2664,8 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                             {/* 1. ساعات العمل للمواعيد */}
                             {adminSettingsTab === 'hours' && (
                                 <div className="space-y-4">
-                                    <div className="p-3.5 rounded-2xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800/40 text-xs text-primary-800 dark:text-primary-200 flex items-start gap-2.5">
-                                        <Sparkles size={18} className="shrink-0 mt-0.5 text-primary-600 dark:text-primary-400" />
+                                    <div className="p-3.5 rounded-xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800/40 text-xs text-primary-800 dark:text-primary-200 flex items-start gap-2.5">
+                                        <Info size={18} className="shrink-0 mt-0.5 text-primary-600 dark:text-primary-400" />
                                         <div>
                                             <p className="font-bold">{rtl ? 'توليد أوقات الحجز تلقائياً:' : 'Dynamic Slot Generation'}</p>
                                             <p className="text-slate-600 dark:text-slate-300 mt-0.5">
@@ -2577,7 +3054,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                     <span className="text-slate-400">مصفف الشعر:</span>
                                     <span className="font-bold text-white flex items-center gap-1">
                                         <Scissors size={12} className="text-emerald-400" />
-                                        <span>{getStaffName(vipPassRes.staffId)}</span>
+                                        <span>{getStaffName(vipPassRes.staffId, vipPassRes.staffName || (vipPassRes as any).staff_name || (vipPassRes.payload as any)?.staff_name)}</span>
                                     </span>
                                 </div>
 
@@ -2594,7 +3071,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                         vipPassRes.status === 'confirmed' 
                                             ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
                                             : vipPassRes.status === 'pending' 
-                                            ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' 
+                                            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' 
                                             : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'
                                     }`}>
                                         {vipPassRes.status === 'confirmed' ? 'موعد مؤكد' : vipPassRes.status === 'pending' ? 'قيد الانتظار' : vipPassRes.status}
@@ -2625,6 +3102,217 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                         </div>
                     </div>
                 </div>
+            )}
+
+            {/* نافذة تأكيد رفض الحجز وإدخال سبب الرفض */}
+            {rejectingRes && createPortal(
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in" dir="rtl">
+                    <div className="bg-slate-900 border border-slate-700/80 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-scale-up">
+                        {/* Header */}
+                        <div className="p-4 bg-gradient-to-r from-rose-950/70 via-slate-900 to-slate-900 border-b border-rose-500/20 flex items-center justify-between">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                                    <AlertCircle size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-base text-white">
+                                        {rejectingRes.status === 'confirmed' ? 'تأكيد إلغاء الحجز' : 'تأكيد رفض الحجز'}
+                                    </h3>
+                                    <p className="text-xs text-rose-300/80">
+                                        {rejectingRes.status === 'confirmed' ? 'تحديد سبب الإلغاء وحفظه وإشعار العميل فوراً' : 'تحديد سبب الرفض وإشعار العميل فوراً'}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setRejectingRes(null)}
+                                className="w-8 h-8 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-5 space-y-4">
+                            {/* Reservation summary card */}
+                            {(() => {
+                                const { cleanCustomerName, cleanPhone } = extractCustomerInfo(rejectingRes);
+                                return (
+                                    <div className="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700/70 text-xs space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-slate-400">العميل:</span>
+                                            <span className="font-bold text-white text-sm">{cleanCustomerName}</span>
+                                        </div>
+                                        {cleanPhone && (
+                                            <div className="flex items-center justify-between">
+                                                <span className="text-slate-400">رقم الهاتف:</span>
+                                                <span className="font-mono text-emerald-400 font-bold" dir="ltr">{cleanPhone}</span>
+                                            </div>
+                                        )}
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-slate-400">الموعد:</span>
+                                            <span className="font-bold text-slate-200">{formatAppointmentDate(rejectingRes.date)} · {formatAppointmentTime(rejectingRes.time)}</span>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-slate-400">المصفف:</span>
+                                            <span className="font-bold text-slate-200">{getStaffName(rejectingRes.staffId, rejectingRes.staffName || (rejectingRes as any).staff_name || (rejectingRes.payload as any)?.staff_name)}</span>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
+
+                            {/* Selectable Quick Reasons */}
+                            <div className="space-y-2">
+                                <label className="block text-xs font-bold text-slate-300">
+                                    اختر سبب الرفض (سيتم حفظه في السجل وإبلاغ العميل):
+                                </label>
+                                <div className="space-y-1.5">
+                                    {QUICK_REJECT_REASONS.map((reason) => (
+                                        <label
+                                            key={reason}
+                                            onClick={() => setRejectReason(reason)}
+                                            className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs cursor-pointer transition-all ${
+                                                rejectReason === reason
+                                                    ? 'bg-rose-500/15 border-rose-500/50 text-white font-bold shadow-xs'
+                                                    : 'bg-slate-800/50 border-slate-700/60 text-slate-300 hover:bg-slate-800'
+                                            }`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="reject_reason"
+                                                checked={rejectReason === reason}
+                                                onChange={() => setRejectReason(reason)}
+                                                className="w-3.5 h-3.5 text-rose-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-600"
+                                            />
+                                            <span>{reason}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Custom reason input */}
+                            {rejectReason === 'سبب آخر' && (
+                                <div className="space-y-1 animate-fade-in">
+                                    <label className="block text-xs font-semibold text-slate-400">
+                                        اكتب سبب الرفض بالتفصيل:
+                                    </label>
+                                    <textarea
+                                        value={customRejectReason}
+                                        onChange={(e) => setCustomRejectReason(e.target.value)}
+                                        placeholder="مثال: الصالون محجوز بالكامل لمناسبة خاصة..."
+                                        rows={2}
+                                        className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 resize-none"
+                                    />
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Actions */}
+                        <div className="p-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-end gap-2.5">
+                            <button
+                                type="button"
+                                onClick={() => setRejectingRes(null)}
+                                className="px-4 py-2 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold transition-all cursor-pointer"
+                            >
+                                تراجع / إلغاء
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleConfirmReject}
+                                className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-rose-600/30 transition-all cursor-pointer active:scale-95"
+                            >
+                                <X size={14} className="stroke-[3]" />
+                                <span>{rejectingRes.status === 'confirmed' ? 'تأكيد إلغاء الحجز' : 'تأكيد الرفض والإلغاء'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>,
+                document.body
+            )}
+
+            {/* نافذة معاينة الفاتورة للحجز المكتمل */}
+            {previewInvoiceModal && createPortal(
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in" dir="rtl" onClick={() => setPreviewInvoiceModal(null)}>
+                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
+                        {/* Header */}
+                        <div className="no-print px-5 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-emerald-600/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500">
+                                    <FileText size={18} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-base text-slate-900 dark:text-white">معاينة الفاتورة المكتملة</h3>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                        {previewInvoiceModal.invoice ? `فاتورة مبيعات مسجلة رقم #${previewInvoiceModal.invoice.id}` : 'بيانات الحجز المكتمل'}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setPreviewInvoiceModal(null)}
+                                className="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 flex items-center justify-center cursor-pointer transition-colors"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        {/* Content: Actual Invoice Receipt */}
+                        <div className="p-4 sm:p-5 overflow-y-auto custom-scrollbar flex-1 bg-slate-100/80 dark:bg-slate-950/60">
+                            {previewInvoiceModal.invoice ? (
+                                <div className="flex justify-center">
+                                    <InvoiceReceipt invoice={previewInvoiceModal.invoice} />
+                                </div>
+                            ) : (
+                                <div className="space-y-3 font-sans">
+                                    <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                                        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+                                            <Check size={16} className="stroke-[2.5]" />
+                                            <span>تم إتمام وتحويل هذا الحجز لفاتورة كاشير بنجاح</span>
+                                        </div>
+                                        <div className="text-slate-600 dark:text-slate-300 text-xs space-y-1.5 pt-1">
+                                            <p>العميل: <strong className="text-slate-900 dark:text-white">{extractCustomerInfo(previewInvoiceModal.res).cleanCustomerName}</strong></p>
+                                            <p>الموعد: <strong className="text-slate-900 dark:text-white">{previewInvoiceModal.res.date} {previewInvoiceModal.res.time}</strong></p>
+                                            <p>المصفف: <strong className="text-slate-900 dark:text-white">{getStaffName(previewInvoiceModal.res.staffId, previewInvoiceModal.res.staffName || (previewInvoiceModal.res as any).staff_name)}</strong></p>
+                                            {previewInvoiceModal.res.serviceName && <p>الخدمة: <strong className="text-slate-900 dark:text-white">{previewInvoiceModal.res.serviceName}</strong></p>}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Actions Footer (Print + WhatsApp + Invoices Log + Close) */}
+                        <div className="no-print px-5 py-3.5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+                            {previewInvoiceModal.invoice ? (
+                                <div className="flex-1 min-w-[220px]">
+                                    <PrintActions invoice={previewInvoiceModal.invoice} />
+                                </div>
+                            ) : (
+                                <div />
+                            )}
+                            <div className="flex items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setPreviewInvoiceModal(null);
+                                        if (onNavigate) onNavigate('invoices');
+                                        else window.location.hash = '#/invoices';
+                                    }}
+                                    className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer transition-colors"
+                                >
+                                    فتح سجل الفواتير
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setPreviewInvoiceModal(null)}
+                                    className="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs cursor-pointer transition-colors"
+                                >
+                                    إغلاق
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>,
+                document.body
             )}
         </div>
     );

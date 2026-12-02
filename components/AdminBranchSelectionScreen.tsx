@@ -1,18 +1,23 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Building, MapPin, Phone, ArrowLeft, Check, Plus, Search, DollarSign, 
-  TrendingUp, Package, Users, Wallet, FileText, Calendar, Eye, Printer, 
-  RefreshCw, LogOut, Sun, Moon, Layers, Activity, Filter, Sparkles, Clock, 
-  AlertCircle, X, CreditCard, ChevronRight, BarChart2, Shield, ArrowUpRight, User
+﻿import React, { useState, useMemo, useEffect } from 'react';
+import {
+  Building, MapPin, Phone, ArrowLeft, Plus, Search,
+  TrendingUp, Users, Wallet, FileText,
+  LogOut, Sun, Moon, X, Download
 } from './Icons';
-import { Card, Button, ModalShell, Input } from './ui';
-import { Location, Invoice, Item, Staff, ClosingReport } from '../types';
+import { Button, ModalShell } from './ui';
+import { Location, Invoice } from '../types';
 import { useApp } from '../context/AppContext';
 import { isMainBranch, getStockForBranch } from '../lib/branchUtils';
-import { countableInvoice } from '../lib/analytics';
+import {
+  countableInvoice,
+  calcBranchDrawerState,
+  belongsToBranch,
+  byPaymentMethod
+} from '../lib/analytics';
 import { toIsoDate, localIsoToday } from '../lib/dates';
-import { paymentOf } from '../lib/payments';
-import { getDrawerOpeningBalance } from '../lib/analytics';
+import { round2 } from '../lib/payments';
+import { exportToCSV } from '../lib/exportUtils';
+import { FLARE_ONE_LOGO_URI } from '../lib/logoData';
 
 interface AdminBranchSelectionScreenProps {
   locations: Location[];
@@ -21,6 +26,19 @@ interface AdminBranchSelectionScreenProps {
   userName: string;
   onLogout: () => void;
 }
+
+type PeriodKey = 'day' | 'week' | 'month' | 'year';
+type FilterTab = 'all' | 'main' | 'staff';
+type SortMetric = 'sales' | 'inv' | 'cust' | 'svc';
+
+const PERIOD_META: Record<PeriodKey, { label: string; sub: string }> = {
+  day: { label: 'اليوم', sub: 'إجمالي كافة الفروع لليوم الحالي' },
+  week: { label: 'الأسبوع', sub: 'إجمالي كافة الفروع للأسبوع الحالي' },
+  month: { label: 'الشهر', sub: 'إجمالي كافة الفروع للشهر الحالي' },
+  year: { label: 'السنة', sub: 'إجمالي كافة الفروع للسنة الحالية' },
+};
+
+const BRANCH_COLORS = ['#2563eb', '#10b981', '#ef4444', '#3b82f6', '#059669', '#dc2626'];
 
 const getPaymentMethodLabelAr = (method?: string): string => {
   const m = String(method || 'cash').toLowerCase().trim();
@@ -32,6 +50,17 @@ const getPaymentMethodLabelAr = (method?: string): string => {
   return method || 'نقدي';
 };
 
+const getWeekStartIso = (todayIso: string): string => {
+  const [y, m, d] = todayIso.split('-').map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  // الأسبوع في مصر يبدأ السبت (day 6)
+  const day = dt.getDay();
+  const diffToSat = (day + 1) % 7;
+  dt.setDate(dt.getDate() - diffToSat);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+};
+
 export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProps> = ({
   locations,
   onSelectBranch,
@@ -39,11 +68,12 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
   userName,
   onLogout
 }) => {
-  const { state, formatNumber, formatDate, formatTime, formatDateTime, t, language, theme, toggleTheme, addToast } = useApp();
+  const { state, formatNumber, formatDate, formatTime, theme, toggleTheme, addToast } = useApp();
 
+  const [period, setPeriod] = useState<PeriodKey>('day');
+  const [filterType, setFilterType] = useState<FilterTab>('all');
+  const [sortBy, setSortBy] = useState<SortMetric>('sales');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
-  const [filterType, setFilterType] = useState<'all' | 'main' | 'activeToday'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [inspectBranch, setInspectBranch] = useState<Location | null>(null);
   const [activatingBranchId, setActivatingBranchId] = useState<string | null>(null);
@@ -55,100 +85,93 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
   const [addError, setAddError] = useState('');
 
   const todayStr = useMemo(() => localIsoToday(), []);
+  const weekStartStr = useMemo(() => getWeekStartIso(todayStr), [todayStr]);
   const thisMonthStr = useMemo(() => todayStr.slice(0, 7), [todayStr]);
+  const thisYearStr = useMemo(() => todayStr.slice(0, 4), [todayStr]);
+
+  const isInSelectedPeriod = (isoDate: string) => {
+    if (!isoDate) return false;
+    if (period === 'day') return isoDate === todayStr;
+    if (period === 'week') return isoDate >= weekStartStr && isoDate <= todayStr;
+    if (period === 'month') return isoDate.startsWith(thisMonthStr);
+    return isoDate.startsWith(thisYearStr);
+  };
+
+  const formattedArabicDate = useMemo(() => {
+    try {
+      return new Intl.DateTimeFormat('ar-EG', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      }).format(new Date());
+    } catch {
+      return formatDate(new Date());
+    }
+  }, [todayStr]);
 
   // Compute live stats for a specific branch
   const getBranchData = (loc: Location) => {
     const locId = String(loc.id);
     const isMain = isMainBranch(locId, locations);
 
-    // Invoices belonging to this branch
-    const branchInvoices = (state.invoices || []).filter(i => {
-      if (!countableInvoice(i)) return false;
-      const matchesId = String(i.locationId || '1') === locId;
-      const matchesName = i.branchName && i.branchName === loc.name;
-      return matchesId || matchesName;
+    const branchInvoices = (state.invoices || []).filter(i =>
+      countableInvoice(i) && belongsToBranch(i, locId, loc.name)
+    );
+
+    const periodInvoices = branchInvoices.filter(i => {
+      const d = i.date ? toIsoDate(i.date, i.timestamp) : '';
+      return isInSelectedPeriod(d);
     });
 
-    // Today's invoices
     const todayInvoices = branchInvoices.filter(i => {
       const d = i.date ? toIsoDate(i.date, i.timestamp) : '';
       return d === todayStr;
     });
 
-    // Month's invoices
     const monthInvoices = branchInvoices.filter(i => {
       const d = i.date ? toIsoDate(i.date, i.timestamp) : '';
       return d.startsWith(thisMonthStr);
     });
 
-    const todaySales = todayInvoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0);
-    const monthSales = monthInvoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0);
-    const allTimeSales = branchInvoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0);
+    const periodSales = round2(periodInvoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0));
+    const todaySales = round2(todayInvoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0));
+    const monthSales = round2(monthInvoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0));
+    const allTimeSales = round2(branchInvoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0));
 
-    // Payment methods breakdown for today
-    let todayCash = 0;
-    let todayBankInstapay = 0; // تحويل بنكي / إنستاباي
-    let todayWallet = 0;       // المحافظ الإلكترونية فقط
-    let todayCredit = 0;       // المبيعات الآجلة (ديون)
-
-    todayInvoices.forEach(inv => {
-      const p = paymentOf(inv);
-      if (p.parts && p.parts.length > 0) {
-        p.parts.forEach(part => {
-          const amt = Number(part.amount) || 0;
-          if (part.method === 'cash') todayCash += amt;
-          else if (part.method === 'card' || (part.method as string) === 'visa' || part.method === 'instapay') todayBankInstapay += amt;
-          else if (part.method === 'wallet') todayWallet += amt;
-          else if (part.method === 'credit') todayCredit += amt;
-        });
-      } else {
-        const m = String(inv.paymentMethod || 'cash').toLowerCase();
-        const amt = Number(inv.total || 0);
-        if (m === 'cash') todayCash += amt;
-        else if (m === 'card' || m === 'visa' || m === 'instapay') todayBankInstapay += amt;
-        else if (m === 'wallet') todayWallet += amt;
-        else if (m === 'credit' || m === 'آجل') todayCredit += amt;
-        else todayCash += amt;
-      }
+    const drawerState = calcBranchDrawerState({
+      closingReports: state.closingReports,
+      settings: state.settings,
+      drawerMovements: state.drawerMovements,
+      invoices: state.invoices,
+      customerPayments: state.customerPayments,
+      expenses: state.expenses,
+      returns: state.returns,
+      staffPayments: state.staffPayments,
+      currentDate: todayStr,
+      locationId: locId,
+      branchName: loc.name,
     });
 
-    // Today's customer debt collections
-    const branchDebtCollections = (state.customerPayments || []).filter(cp => {
-      const matchesLoc = !cp.locationId || String(cp.locationId) === locId;
-      const d = cp.date ? toIsoDate(cp.date, cp.timestamp) : '';
-      return matchesLoc && d === todayStr;
-    });
+    const periodPay = byPaymentMethod(periodInvoices);
+    let periodCash = periodPay.cash;
+    let periodBankInstapay = round2(periodPay.card + periodPay.instapay);
+    let periodWallet = periodPay.wallet;
+    const periodCredit = periodPay.credit;
 
-    branchDebtCollections.forEach(cp => {
-      const amt = Number(cp.amount) || 0;
-      if (!cp.paymentMethod || cp.paymentMethod === 'cash') todayCash += amt;
-      else if (cp.paymentMethod === 'card' || cp.paymentMethod === 'instapay') todayBankInstapay += amt;
-      else if (cp.paymentMethod === 'wallet') todayWallet += amt;
-    });
+    (state.customerPayments || [])
+      .filter(cp => belongsToBranch(cp, locId, loc.name) && isInSelectedPeriod(cp.date ? toIsoDate(cp.date, cp.timestamp) : ''))
+      .forEach(cp => {
+        const amt = Number(cp.amount) || 0;
+        if (!cp.paymentMethod || cp.paymentMethod === 'cash') periodCash += amt;
+        else if (cp.paymentMethod === 'card' || cp.paymentMethod === 'instapay') periodBankInstapay += amt;
+        else if (cp.paymentMethod === 'wallet') periodWallet += amt;
+      });
 
-    // Today's expenses
-    const branchTodayExpenses = (state.expenses || []).filter(e => {
-      const matchesLoc = String(e.locationId || '1') === locId;
-      const d = e.date ? toIsoDate(e.date, (e as any).timestamp) : '';
-      return matchesLoc && d === todayStr;
-    });
-    const todayExpensesTotal = branchTodayExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    periodCash = round2(periodCash);
+    periodBankInstapay = round2(periodBankInstapay);
+    periodWallet = round2(periodWallet);
 
-    // Today's returns
-    const branchTodayReturns = (state.returns || []).filter(r => {
-      const matchesLoc = String(r.locationId || '1') === locId;
-      const d = r.date ? toIsoDate(r.date, r.timestamp) : '';
-      return matchesLoc && d === todayStr && r.status === 'approved' && !r.deleted;
-    });
-    const todayReturnsTotal = branchTodayReturns.reduce((sum, r) => sum + (Number(r.refundAmount) || 0), 0);
-
-    // Opening drawer balance
-    const openingInfo = getDrawerOpeningBalance(state.closingReports || [], state.settings, todayStr, locId);
-    const openingBal = openingInfo.balance || 0;
-    const estimatedCash = openingBal + todayCash - todayExpensesTotal - todayReturnsTotal;
-
-    // Staff & Users assigned to this branch
     const branchUsers = (state.users || []).filter(u => {
       if (u.active === false) return false;
       if (u.locationId) return String(u.locationId) === locId;
@@ -176,9 +199,7 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
 
     const cashierCount = Math.max(cashierUsers.length, staffCashiers.length);
     const managerCount = Math.max(managerUsers.length, staffManagers.length, 1);
-    const otherStaffCount = branchStaff.filter(s => !staffCashiers.includes(s) && !staffManagers.includes(s)).length;
 
-    // Stock items in branch
     let stockItemsCount = 0;
     let lowStockAlertCount = 0;
     (state.items || []).forEach(item => {
@@ -187,93 +208,149 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
       if (item.trackStock && qty <= (item.minStockAlert || 5)) lowStockAlertCount++;
     });
 
-    // Latest invoice
     const sortedInvoices = branchInvoices.slice().sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-    const latestInvoice = sortedInvoices[0] || null;
 
     return {
       loc,
       locId,
       isMain,
+      periodSales,
+      periodInvoicesCount: periodInvoices.length,
       todaySales,
       todayInvoicesCount: todayInvoices.length,
       monthSales,
       allTimeSales,
       allTimeInvoicesCount: branchInvoices.length,
-      todayCash,
-      todayBankInstapay,
-      todayWallet,
-      todayCredit,
-      todayExpensesTotal,
-      todayReturnsTotal,
-      estimatedCash,
+      periodCash,
+      periodBankInstapay,
+      periodWallet,
+      periodCredit,
+      todayCash: periodCash,
+      todayBankInstapay: periodBankInstapay,
+      todayWallet: periodWallet,
+      todayCredit: periodCredit,
+      todayExpensesTotal: drawerState.totalExpenses,
+      todayReturnsTotal: drawerState.totalRefunds,
+      estimatedCash: Math.max(0, drawerState.expectedCash),
+      availableTransfer: Math.max(0, round2(drawerState.instapayTotal + drawerState.cardTotal)),
+      availableWallet: Math.max(0, round2(drawerState.walletTotal)),
       branchStaff,
       cashierCount,
       managerCount,
-      otherStaffCount,
       stockItemsCount,
       lowStockAlertCount,
-      latestInvoice,
       recentInvoices: sortedInvoices.slice(0, 10),
-      hasSalesToday: todayInvoices.length > 0
     };
   };
 
-  // Pre-calculate data for all branches
   const branchesData = useMemo(() => {
-    return locations.map(loc => getBranchData(loc));
-  }, [locations, state.invoices, state.staff, state.users, state.items, state.expenses, state.returns, state.customerPayments, state.closingReports]);
+    return locations.map((loc, idx) => ({
+      ...getBranchData(loc),
+      color: isMainBranch(String(loc.id), locations) ? BRANCH_COLORS[0] : BRANCH_COLORS[(idx + 1) % BRANCH_COLORS.length]
+    }));
+  }, [locations, state.invoices, state.staff, state.users, state.items, state.expenses, state.returns, state.customerPayments, state.closingReports, period]);
 
-  // Aggregate Total Corporate Metrics across all branches
   const corporateTotals = useMemo(() => {
-    let todaySales = 0;
-    let todayInvoices = 0;
-    let monthSales = 0;
-    let allTimeSales = 0;
-    let allTimeInvoices = 0;
+    let sales = 0;
+    let invoices = 0;
+    let cash = 0;
+    let transfer = 0;
+    let wallet = 0;
     let totalCashInDrawers = 0;
+    let totalTransferInBranches = 0;
+    let totalWalletInBranches = 0;
 
     branchesData.forEach(b => {
-      todaySales += b.todaySales;
-      todayInvoices += b.todayInvoicesCount;
-      monthSales += b.monthSales;
-      allTimeSales += b.allTimeSales;
-      allTimeInvoices += b.allTimeInvoicesCount;
-      totalCashInDrawers += Math.max(0, b.estimatedCash);
+      sales += b.periodSales;
+      invoices += b.periodInvoicesCount;
+      cash += b.periodCash;
+      transfer += b.periodBankInstapay;
+      wallet += b.periodWallet;
+      totalCashInDrawers += b.estimatedCash;
+      totalTransferInBranches += b.availableTransfer;
+      totalWalletInBranches += b.availableWallet;
     });
 
+    const avgInvoice = invoices > 0 ? round2(sales / invoices) : 0;
     const totalStaffCount = (state.staff || []).filter(s => s.active).length;
     const totalCatalogItems = (state.items || []).length;
-
-    // Best performing branch today
-    const topBranchToday = [...branchesData].sort((a, b) => b.todaySales - a.todaySales)[0];
+    const topBranch = [...branchesData].sort((a, b) => b.periodSales - a.periodSales)[0];
+    const totalAvailableLiquidity = round2(totalCashInDrawers + totalTransferInBranches + totalWalletInBranches);
 
     return {
-      todaySales,
-      todayInvoices,
-      monthSales,
-      allTimeSales,
-      allTimeInvoices,
-      totalCashInDrawers,
+      sales: round2(sales),
+      invoices,
+      avgInvoice,
+      cash: round2(cash),
+      transfer: round2(transfer),
+      wallet: round2(wallet),
+      totalCashInDrawers: round2(totalCashInDrawers),
+      totalTransferInBranches: round2(totalTransferInBranches),
+      totalWalletInBranches: round2(totalWalletInBranches),
+      totalAvailableLiquidity,
       totalStaffCount,
       totalCatalogItems,
-      topBranchToday
+      topBranch
     };
   }, [branchesData, state.staff, state.items]);
 
-  // Filtered branches list based on search and tab
+  // Staff leaderboard for selected period
+  const staffLeaderboard = useMemo(() => {
+    const activeStaff = (state.staff || []).filter(s => s.active);
+    const periodInvoices = (state.invoices || []).filter(i => {
+      if (!countableInvoice(i)) return false;
+      const d = i.date ? toIsoDate(i.date, i.timestamp) : '';
+      return isInSelectedPeriod(d);
+    });
+
+    const rows = activeStaff.map(s => {
+      const sName = String(s.name || '').trim().toLowerCase();
+      const sId = String(s.id || '');
+      const matchedInvoices = periodInvoices.filter(inv => {
+        if (inv.staffId && String(inv.staffId) === sId) return true;
+        if (inv.staffName && String(inv.staffName).trim().toLowerCase() === sName) return true;
+        if (Array.isArray(inv.items) && inv.items.some((it: any) =>
+          (it.staffId && String(it.staffId) === sId) ||
+          (it.staffName && String(it.staffName).trim().toLowerCase() === sName)
+        )) return true;
+        return false;
+      });
+
+      const sales = round2(matchedInvoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0));
+      const inv = matchedInvoices.length;
+      const custSet = new Set(matchedInvoices.map(i => i.customerPhone || i.customerName || String(i.id)));
+      const svc = matchedInvoices.reduce((sum, i) => sum + (Array.isArray(i.items) ? i.items.reduce((q, it) => q + (Number(it.quantity) || 1), 0) : 0), 0);
+
+      const branchLoc = locations.find(l => s.locationIds?.map(String).includes(String(l.id))) || locations[0];
+      const branchMeta = branchesData.find(b => b.locId === String(branchLoc?.id)) || branchesData[0];
+
+      return {
+        id: s.id,
+        name: s.name,
+        branchName: branchMeta?.loc.name || 'الفرع الرئيسي',
+        branchColor: branchMeta?.color || BRANCH_COLORS[0],
+        sales,
+        inv,
+        cust: custSet.size,
+        svc
+      };
+    });
+
+    const q = searchQuery.trim().toLowerCase();
+    return rows
+      .filter(r => !q || r.name.toLowerCase().includes(q) || r.branchName.toLowerCase().includes(q))
+      .sort((a, b) => (b[sortBy] - a[sortBy]) || (b.sales - a.sales));
+  }, [state.staff, state.invoices, locations, branchesData, period, searchQuery, sortBy]);
+
   const filteredBranches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return branchesData.filter(b => {
-      const matchesSearch = !q || 
+      const matchesSearch = !q ||
         b.loc.name.toLowerCase().includes(q) ||
         (b.loc.address && b.loc.address.toLowerCase().includes(q)) ||
         (b.loc.phone && b.loc.phone.toLowerCase().includes(q));
-
       if (!matchesSearch) return false;
-
       if (filterType === 'main') return b.isMain;
-      if (filterType === 'activeToday') return b.hasSalesToday;
       return true;
     });
   }, [branchesData, searchQuery, filterType]);
@@ -283,7 +360,7 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
     setActivatingBranchId(loc.id);
     setTimeout(() => {
       onSelectBranch(loc);
-    }, 400);
+    }, 350);
   };
 
   const handleCreateBranch = (e: React.FormEvent) => {
@@ -301,7 +378,39 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
     setAddError('');
   };
 
-  // Keyboard shortcut listener (1-9 to activate branch, N to open add modal, Esc to close modal)
+  const handleExportReport = () => {
+    const periodLabel = PERIOD_META[period].label;
+    const headers = [
+      'الفرع',
+      'العنوان',
+      `مبيعات ${periodLabel}`,
+      'الفواتير',
+      'نقدية الدرج',
+      'نقدي',
+      'تحويل / إنستاباي',
+      'محافظ إلكترونية',
+      'المديرون',
+      'الكاشير',
+      'المخزون المتوفر',
+    ];
+    const rows: (string | number)[][] = branchesData.map(b => [
+      b.loc.name,
+      b.loc.address || 'العنوان غير محدد',
+      b.periodSales,
+      b.periodInvoicesCount,
+      b.estimatedCash,
+      b.periodCash,
+      b.periodBankInstapay,
+      b.periodWallet,
+      b.managerCount,
+      b.cashierCount,
+      b.stockItemsCount,
+    ]);
+    exportToCSV(`flare-one-overview-${period}-${todayStr}`, headers, rows);
+    addToast(`تم تصدير تقرير ${periodLabel} بنجاح`, 'success');
+  };
+
+  // Keyboard shortcuts (1-9 enter branch, N add branch, Esc close modal)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (['INPUT', 'TEXTAREA'].includes((document.activeElement as HTMLElement)?.tagName)) {
@@ -311,13 +420,11 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
         }
         return;
       }
-
       if (e.key === 'Escape') {
         setShowAddModal(false);
         setInspectBranch(null);
         return;
       }
-
       const num = parseInt(e.key, 10);
       if (!isNaN(num) && num >= 1 && num <= locations.length) {
         e.preventDefault();
@@ -328,7 +435,6 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
         setShowAddModal(true);
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [locations, activatingBranchId]);
@@ -338,751 +444,701 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
     return getBranchData(inspectBranch);
   }, [inspectBranch, branchesData]);
 
+  const periodLabel = PERIOD_META[period].label;
+  const userInitial = (userName || 'A').trim().charAt(0).toUpperCase();
+
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors selection:bg-primary-500/20" dir="rtl">
-      
-      {/* 1. TOP EXECUTIVE NAVBAR */}
-      <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          
-          {/* Logo & Corporate Tag */}
+    <div
+      className="min-h-screen bg-[#f3f5f8] dark:bg-[#0b111b] text-[#14202e] dark:text-[#e8edf3] font-ibm transition-colors selection:bg-[#12a875]/20"
+      dir="rtl"
+    >
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-7 pb-16">
+
+        {/* 1. TOP BAR */}
+        <header className="relative flex items-center gap-4 h-[72px] border-b border-[#e3e8ee] dark:border-[#1f2b3c]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary-600 text-white flex items-center justify-center font-black text-lg shadow-sm shadow-primary-600/30">
-              <Building size={20} />
-            </div>
+            <span className="w-[38px] h-[38px] rounded-[10px] bg-[#0d8f62] dark:bg-[#12a875] text-white flex items-center justify-center p-1.5 shrink-0">
+              <img src={FLARE_ONE_LOGO_URI} alt="فلير وان" className="w-full h-full object-contain" />
+            </span>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="font-cairo font-black text-base sm:text-lg text-slate-900 dark:text-white tracking-tight">فلير وان Flare One</span>
-                <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold font-ibm">
-                  مركز الفروع الموحد
-                </span>
-              </div>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium font-ibm block">
-                منظومة الإدارة المركزية والتقارير المجمعة ({locations.length} فروع)
-              </span>
+              <b className="block text-[16px] font-bold leading-tight">فلير وان</b>
+              <small className="hidden sm:block text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">مركز الفروع الموحد</small>
             </div>
           </div>
 
-          {/* User Profile & Actions */}
-          <div className="flex items-center gap-2.5">
+          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 font-cairo text-[20px] sm:text-[26px] font-extrabold text-[#14202e] dark:text-[#e8edf3] leading-none whitespace-nowrap pointer-events-none">
+            نظرة عامة
+          </span>
+
+          <div className="flex-1" />
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="تبديل المظهر"
+            title={theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}
+            className="w-9 h-9 rounded-[10px] grid place-items-center text-[#5d6b7c] dark:text-[#93a0b2] border border-[#e3e8ee] dark:border-[#1f2b3c] hover:bg-[#eef2f6] dark:hover:bg-[#1a2537] hover:text-[#14202e] dark:hover:text-[#e8edf3] transition-colors cursor-pointer"
+          >
+            {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
+
+          <div className="flex items-center gap-2.5 ps-4 border-s border-[#e3e8ee] dark:border-[#1f2b3c] text-[13px]">
+            <span className="w-9 h-9 rounded-full bg-[#f7f9fb] dark:bg-[#162030] border border-[#d3dae3] dark:border-[#2b394d] grid place-items-center font-semibold text-[13px] text-[#0d8f62] dark:text-[#2fd39a]" aria-hidden="true">
+              {userInitial}
+            </span>
+            <div className="hidden sm:block">
+              <b className="block leading-tight">{userName}</b>
+              <small className="text-[11px] text-[#5d6b7c] dark:text-[#93a0b2]">مدير النظام العام</small>
+            </div>
             <button
               type="button"
-              onClick={toggleTheme}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
-              title={theme === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي'}
+              onClick={onLogout}
+              aria-label="تسجيل الخروج"
+              title="تسجيل الخروج"
+              className="w-9 h-9 rounded-[10px] grid place-items-center text-[#5d6b7c] dark:text-[#93a0b2] border border-[#e3e8ee] dark:border-[#1f2b3c] hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30 transition-colors cursor-pointer"
             >
-              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+              <LogOut size={15} />
+            </button>
+          </div>
+        </header>
+
+        {/* 2. PAGE HEAD */}
+        <section className="flex items-end justify-between gap-5 pt-8 pb-6 flex-wrap">
+          <div>
+            <div className="text-[12px] text-[#5d6b7c] dark:text-[#93a0b2] flex items-center gap-2 mb-2">
+              <i className="w-[7px] h-[7px] rounded-full bg-[#0d8f62] dark:bg-[#2fd39a] shadow-[0_0_0_4px_rgba(13,143,98,0.12)] dark:shadow-[0_0_0_4px_rgba(18,168,117,0.14)]" aria-hidden="true" />
+              <span>{formattedArabicDate}</span>
+              <span>· محدّث الآن</span>
+            </div>
+            <h1 className="text-[24px] sm:text-[26px] font-bold font-cairo">المؤشرات الشاملة للمؤسسة</h1>
+            <p className="text-[#5d6b7c] dark:text-[#93a0b2] mt-1 text-[14px]">{PERIOD_META[period].sub}</p>
+          </div>
+
+          <div className="flex gap-2 items-center flex-wrap">
+            <div className="flex gap-0.5 p-1 bg-white dark:bg-[#111925] border border-[#e3e8ee] dark:border-[#1f2b3c] rounded-[10px]" role="group" aria-label="الفترة الزمنية">
+              {(['day', 'week', 'month', 'year'] as PeriodKey[]).map((pKey) => {
+                const active = period === pKey;
+                return (
+                  <button
+                    key={pKey}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setPeriod(pKey)}
+                    className={`h-[30px] min-w-[56px] px-3 rounded-[7px] text-[13px] font-medium transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#f7f9fb] dark:bg-[#162030] text-[#0d8f62] dark:text-[#2fd39a] ring-1 ring-inset ring-[#d3dae3] dark:ring-[#2b394d]'
+                        : 'text-[#5d6b7c] dark:text-[#93a0b2] hover:text-[#14202e] dark:hover:text-[#e8edf3] hover:bg-[#eef2f6] dark:hover:bg-[#1a2537]'
+                    }`}
+                  >
+                    {PERIOD_META[pKey].label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExportReport}
+              className="h-10 px-4 rounded-[10px] inline-flex items-center justify-center gap-2 text-[13px] font-semibold border border-[#d3dae3] dark:border-[#2b394d] bg-white dark:bg-[#111925] hover:bg-[#eef2f6] dark:hover:bg-[#1a2537] hover:border-[#95a1b0] dark:hover:border-[#617085] transition-colors cursor-pointer"
+            >
+              <Download size={15} />
+              <span>تصدير التقرير</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-xs transition active:scale-95 cursor-pointer"
+              className="h-10 px-4 rounded-[10px] inline-flex items-center justify-center gap-2 text-[13px] font-semibold bg-[#0d8f62] dark:bg-[#12a875] hover:bg-[#0b7a53] dark:hover:bg-[#0f9468] text-white transition-colors cursor-pointer"
             >
               <Plus size={15} />
               <span>إضافة فرع جديد</span>
             </button>
-
-            <div className="h-6 w-px bg-slate-200 dark:bg-slate-800 hidden sm:block" />
-
-            <div className="flex items-center gap-2 text-xs">
-              <div className="hidden md:block text-left">
-                <span className="block font-bold text-slate-800 dark:text-slate-200 leading-tight">{userName}</span>
-                <span className="text-[10px] text-slate-400">مدير النظام العام</span>
-              </div>
-              <button
-                type="button"
-                onClick={onLogout}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-rose-500/40 text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 font-bold transition cursor-pointer"
-                title="تسجيل خروج أو تبديل الحساب"
-              >
-                <LogOut size={14} />
-                <span className="hidden sm:inline">خروج</span>
-              </button>
-            </div>
           </div>
+        </section>
 
-        </div>
-      </header>
-
-      {/* 2. MAIN CONTENT CONTAINER */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-        {/* --- SECTION A: OVERARCHING CORPORATE KPI CARDS (بيانات وتقارير جميع الفروع مجمعة) --- */}
-        <section className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <h2 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 tracking-tight font-cairo">
-                المؤشرات الشاملة للمؤسسة (إجمالي كافة الفروع اليوم)
-              </h2>
+        {/* 3. KPI SUMMARY ROW */}
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="المؤشرات الرئيسية">
+          {/* KPI 1: Lead - Available Liquidity (Drawers + InstaPay + Wallets) */}
+          <article className="bg-white dark:bg-[#111925] border border-[#0d8f62]/30 dark:border-[#12a875]/35 rounded-[12px] p-5 bg-gradient-to-br from-[#0d8f62]/[0.06] dark:from-[#12a875]/[0.11] via-transparent to-transparent">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13px] font-medium text-[#5d6b7c] dark:text-[#93a0b2]">السيولة المتاحة</h3>
+              <span className="w-[34px] h-[34px] rounded-[10px] grid place-items-center bg-[#0d8f62]/10 dark:bg-[#12a875]/15 text-[#0d8f62] dark:text-[#2fd39a]">
+                <Wallet size={17} />
+              </span>
             </div>
-            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium font-ibm">
-              التاريخ: <span className="font-bold text-slate-700 dark:text-slate-300 font-mono">{formatDate(new Date())}</span>
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {/* KPI 1: مبيعات اليوم الشاملة */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-primary-500/30 shadow-xs relative overflow-hidden text-white">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm sm:text-[15px] font-extrabold text-slate-800 dark:text-white font-cairo">إجمالي مبيعات اليوم (كل الفروع)</span>
-                <div className="w-9 h-9 rounded-xl bg-primary-500/15 text-primary-400 flex items-center justify-center font-bold">
-                  <TrendingUp size={18} />
-                </div>
-              </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight my-1">
-                {formatNumber(corporateTotals.todaySales)} <span className="text-sm font-bold text-slate-700 dark:text-white font-cairo">ج.م</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-500 dark:text-slate-300 flex items-center justify-between font-ibm">
-                <span>{corporateTotals.todayInvoices} فاتورة معتمدة اليوم</span>
-                {corporateTotals.topBranchToday && (
-                  <span className="font-bold text-slate-700 dark:text-white truncate max-w-[130px] font-cairo" title={corporateTotals.topBranchToday.loc.name}>
-                    الأعلى: {corporateTotals.topBranchToday.loc.name}
+            <div className={`mt-4 flex items-baseline gap-1.5 ${corporateTotals.totalAvailableLiquidity === 0 ? 'text-[#95a1b0] dark:text-[#617085]' : ''}`}>
+              <strong className="text-[30px] font-bold leading-none tabular-nums" dir="ltr">
+                {formatNumber(corporateTotals.totalAvailableLiquidity)}
+              </strong>
+              <span className="text-[13px] text-[#5d6b7c] dark:text-[#93a0b2]">ج.م</span>
+            </div>
+            <div className="flex h-1.5 rounded-full overflow-hidden bg-[#f7f9fb] dark:bg-[#162030] mt-3.5">
+              {branchesData.map(b => {
+                const branchLiq = round2(b.estimatedCash + b.availableTransfer + b.availableWallet);
+                const pct = corporateTotals.totalAvailableLiquidity > 0
+                  ? Math.round((branchLiq / corporateTotals.totalAvailableLiquidity) * 100)
+                  : (b.isMain ? 100 : 0);
+                return (
+                  <i
+                    key={b.locId}
+                    className="block h-full"
+                    style={{ width: `${pct}%`, backgroundColor: b.color }}
+                  />
+                );
+              })}
+            </div>
+            <div className="mt-3 text-[12px] text-[#5d6b7c] dark:text-[#93a0b2] flex flex-wrap gap-x-4 gap-y-1.5">
+              {branchesData.map(b => {
+                const branchLiq = round2(b.estimatedCash + b.availableTransfer + b.availableWallet);
+                const pct = corporateTotals.totalAvailableLiquidity > 0
+                  ? Math.round((branchLiq / corporateTotals.totalAvailableLiquidity) * 100)
+                  : 0;
+                return (
+                  <span key={b.locId} className="inline-flex items-center gap-1.5">
+                    <i className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
+                    <span>{b.loc.name}</span>
+                    <b className="text-[#14202e] dark:text-[#e8edf3] font-semibold tabular-nums" dir="ltr">{pct}%</b>
                   </span>
-                )}
-              </div>
+                );
+              })}
             </div>
+          </article>
 
-            {/* KPI 2: مبيعات الشهر الحالي */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-primary-500/30 shadow-xs relative overflow-hidden text-white">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm sm:text-[15px] font-extrabold text-slate-800 dark:text-white font-cairo">مبيعات الشهر الحالي للمؤسسة</span>
-                <div className="w-9 h-9 rounded-xl bg-primary-500/15 text-primary-400 flex items-center justify-center font-bold">
-                  <Calendar size={18} />
-                </div>
-              </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight my-1">
-                {formatNumber(corporateTotals.monthSales)} <span className="text-sm font-bold text-slate-700 dark:text-white font-cairo">ج.م</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-500 dark:text-slate-300 font-ibm">
-                إجمالي تراكمي: {formatNumber(corporateTotals.allTimeSales)} ج.م
-              </div>
+          {/* KPI 2: Sales for Selected Period */}
+          <article className="bg-white dark:bg-[#111925] border border-[#e3e8ee] dark:border-[#1f2b3c] rounded-[12px] p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13px] font-medium text-[#5d6b7c] dark:text-[#93a0b2]">مبيعات {periodLabel}</h3>
+              <span className="w-[34px] h-[34px] rounded-[10px] grid place-items-center bg-[#f7f9fb] dark:bg-[#162030] text-[#5d6b7c] dark:text-[#93a0b2]">
+                <TrendingUp size={17} />
+              </span>
             </div>
-
-            {/* KPI 3: سيولة الصناديق والخزن الحالية */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-primary-500/30 shadow-xs relative overflow-hidden text-white">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm sm:text-[15px] font-extrabold text-slate-800 dark:text-white font-cairo">سيولة النقدية الحالية بالدرج والخزن</span>
-                <div className="w-9 h-9 rounded-xl bg-primary-500/15 text-primary-400 flex items-center justify-center font-bold">
-                  <Wallet size={18} />
-                </div>
-              </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight my-1">
-                {formatNumber(corporateTotals.totalCashInDrawers)} <span className="text-sm font-bold text-slate-700 dark:text-white font-cairo">ج.م</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-500 dark:text-slate-300 font-ibm">
-                مجموع رصيد الدرج النشط بكافة الفروع
-              </div>
+            <div className={`mt-4 flex items-baseline gap-1.5 ${corporateTotals.sales === 0 ? 'text-[#95a1b0] dark:text-[#617085]' : ''}`}>
+              <strong className="text-[30px] font-bold leading-none tabular-nums" dir="ltr">
+                {formatNumber(corporateTotals.sales)}
+              </strong>
+              <span className="text-[13px] text-[#5d6b7c] dark:text-[#93a0b2]">ج.م</span>
             </div>
-
-            {/* KPI 4: شبكة الفروع والكوادر البشرية */}
-            <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-primary-500/30 shadow-xs relative overflow-hidden text-white">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm sm:text-[15px] font-extrabold text-slate-800 dark:text-white font-cairo">شبكة الفروع والكوادر النشطة</span>
-                <div className="w-9 h-9 rounded-xl bg-primary-500/15 text-primary-400 flex items-center justify-center font-bold">
-                  <Users size={18} />
-                </div>
-              </div>
-              <div className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white font-mono tracking-tight font-cairo my-1">
-                {locations.length} <span className="text-sm font-bold text-slate-700 dark:text-white">فروع</span>
-                <span className="text-slate-300 dark:text-slate-600 mx-1.5">•</span>
-                <span className="text-slate-900 dark:text-white">{corporateTotals.totalStaffCount}</span> <span className="text-sm font-bold text-slate-500 dark:text-slate-300 font-ibm">موظف</span>
-              </div>
-              <div className="mt-1 text-xs text-slate-500 dark:text-slate-300 font-ibm">
-                {corporateTotals.totalCatalogItems} صنف مسجل بكتالوج المنتجات
-              </div>
+            <div className="mt-3 text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">
+              <b className="text-[#14202e] dark:text-[#e8edf3] font-semibold tabular-nums" dir="ltr">{corporateTotals.invoices}</b> فاتورة معتمدة
+              {corporateTotals.sales > 0 && corporateTotals.topBranch ? ` · الأعلى: ${corporateTotals.topBranch.loc.name}` : ''}
             </div>
-          </div>
+          </article>
 
-          {/* Quick Comparative Contribution Bar */}
-          {corporateTotals.todaySales > 0 && (
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 text-xs shadow-xs">
-              <div className="flex items-center justify-between mb-2 font-bold text-slate-700 dark:text-slate-200">
-                <span className="flex items-center gap-1.5 font-cairo">
-                  <span className="w-2 h-2 rounded-full bg-primary-500 animate-pulse"></span>
-                  توزيع حصة مبيعات اليوم بين الفروع:
+          {/* KPI 3: Average Invoice */}
+          <article className="bg-white dark:bg-[#111925] border border-[#e3e8ee] dark:border-[#1f2b3c] rounded-[12px] p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13px] font-medium text-[#5d6b7c] dark:text-[#93a0b2]">متوسط الفاتورة</h3>
+              <span className="w-[34px] h-[34px] rounded-[10px] grid place-items-center bg-[#f7f9fb] dark:bg-[#162030] text-[#5d6b7c] dark:text-[#93a0b2]">
+                <FileText size={17} />
+              </span>
+            </div>
+            <div className={`mt-4 flex items-baseline gap-1.5 ${corporateTotals.avgInvoice === 0 ? 'text-[#95a1b0] dark:text-[#617085]' : ''}`}>
+              <strong className="text-[30px] font-bold leading-none tabular-nums" dir="ltr">
+                {formatNumber(corporateTotals.avgInvoice)}
+              </strong>
+              <span className="text-[13px] text-[#5d6b7c] dark:text-[#93a0b2]">ج.م</span>
+            </div>
+            <div className="mt-3 text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">
+              {corporateTotals.invoices > 0 ? (
+                <>على <b className="text-[#14202e] dark:text-[#e8edf3] font-semibold tabular-nums" dir="ltr">{corporateTotals.invoices}</b> فاتورة خلال {periodLabel}</>
+              ) : (
+                `لا توجد فواتير خلال ${periodLabel}`
+              )}
+            </div>
+          </article>
+
+          {/* KPI 4: Branches & Staff */}
+          <article className="bg-white dark:bg-[#111925] border border-[#e3e8ee] dark:border-[#1f2b3c] rounded-[12px] p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-[13px] font-medium text-[#5d6b7c] dark:text-[#93a0b2]">الفروع والكوادر</h3>
+              <span className="w-[34px] h-[34px] rounded-[10px] grid place-items-center bg-[#f7f9fb] dark:bg-[#162030] text-[#5d6b7c] dark:text-[#93a0b2]">
+                <Users size={17} />
+              </span>
+            </div>
+            <div className="mt-4 flex items-baseline gap-1.5">
+              <strong className="text-[30px] font-bold leading-none tabular-nums" dir="ltr">{locations.length}</strong>
+              <span className="text-[13px] text-[#5d6b7c] dark:text-[#93a0b2]">فرع</span>
+              <strong className="text-[30px] font-bold leading-none tabular-nums ms-2.5" dir="ltr">{corporateTotals.totalStaffCount}</strong>
+              <span className="text-[13px] text-[#5d6b7c] dark:text-[#93a0b2]">موظف</span>
+            </div>
+            <div className="mt-3 text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">
+              <b className="text-[#14202e] dark:text-[#e8edf3] font-semibold tabular-nums" dir="ltr">{corporateTotals.totalCatalogItems}</b> صنف مسجل بالكتالوج
+            </div>
+          </article>
+        </section>
+
+        {/* 4. MAIN 2-COLUMN LAYOUT */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 mt-7 items-start">
+
+          {/* Main Column: Branches or Staff Leaderboard */}
+          <section>
+            <div className="flex items-center gap-3 mb-4 flex-wrap">
+              <h2 className="text-[17px] font-bold flex items-center gap-2 font-cairo">
+                <span>{filterType === 'staff' ? 'أفضل الموظفين' : 'الفروع'}</span>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#f7f9fb] dark:bg-[#162030] text-[#5d6b7c] dark:text-[#93a0b2] tabular-nums" dir="ltr">
+                  {filterType === 'staff' ? staffLeaderboard.length : filteredBranches.length}
                 </span>
-                <span className="text-[11px] font-normal text-slate-500 dark:text-slate-400 font-mono">المجموع: {formatNumber(corporateTotals.todaySales)} ج.م</span>
-              </div>
-              <div className="h-3 w-full rounded-full bg-slate-100 dark:bg-slate-800/80 overflow-hidden flex shadow-inner p-0.5 gap-0.5">
-                {(() => {
-                  const branchPalettes = [
-                    { bg: '#10B981', ring: 'rgba(16, 185, 129, 0.45)' }, // Branch 1: Emerald
-                    { bg: '#0EA5E9', ring: 'rgba(14, 165, 233, 0.45)' }, // Branch 2: Sky Blue
-                    { bg: '#F59E0B', ring: 'rgba(245, 158, 11, 0.45)' }, // Branch 3: Amber
-                    { bg: '#A855F7', ring: 'rgba(168, 85, 247, 0.45)' }, // Branch 4: Purple
-                    { bg: '#EC4899', ring: 'rgba(236, 72, 153, 0.45)' }, // Branch 5: Pink
-                    { bg: '#14B8A6', ring: 'rgba(20, 184, 166, 0.45)' }, // Branch 6: Teal
-                    { bg: '#F97316', ring: 'rgba(249, 115, 22, 0.45)' }, // Branch 7: Orange
-                    { bg: '#6366F1', ring: 'rgba(99, 102, 241, 0.45)' }, // Branch 8: Indigo
-                  ];
-                  return branchesData.map((b, idx) => {
-                    const share = corporateTotals.todaySales > 0 ? (b.todaySales / corporateTotals.todaySales) * 100 : 0;
-                    if (share <= 0) return null;
-                    const palette = branchPalettes[idx % branchPalettes.length];
-                    return (
-                      <div 
-                        key={b.locId} 
-                        style={{ width: `${share}%`, backgroundColor: palette.bg }} 
-                        className="h-full rounded-full transition-all duration-300 relative group cursor-pointer" 
-                        title={`${b.loc.name}: ${share.toFixed(1)}% (${formatNumber(b.todaySales)} ج.م)`}
-                      />
-                    );
-                  });
-                })()}
-              </div>
-              <div className="flex flex-wrap items-center gap-3.5 mt-2.5 text-[11px]">
-                {(() => {
-                  const branchPalettes = [
-                    { bg: '#10B981', ring: 'rgba(16, 185, 129, 0.45)' }, // Branch 1: Emerald
-                    { bg: '#0EA5E9', ring: 'rgba(14, 165, 233, 0.45)' }, // Branch 2: Sky Blue
-                    { bg: '#F59E0B', ring: 'rgba(245, 158, 11, 0.45)' }, // Branch 3: Amber
-                    { bg: '#A855F7', ring: 'rgba(168, 85, 247, 0.45)' }, // Branch 4: Purple
-                    { bg: '#EC4899', ring: 'rgba(236, 72, 153, 0.45)' }, // Branch 5: Pink
-                    { bg: '#14B8A6', ring: 'rgba(20, 184, 166, 0.45)' }, // Branch 6: Teal
-                    { bg: '#F97316', ring: 'rgba(249, 115, 22, 0.45)' }, // Branch 7: Orange
-                    { bg: '#6366F1', ring: 'rgba(99, 102, 241, 0.45)' }, // Branch 8: Indigo
-                  ];
-                  return branchesData.map((b, idx) => {
-                    const share = corporateTotals.todaySales > 0 ? (b.todaySales / corporateTotals.todaySales) * 100 : 0;
-                    const palette = branchPalettes[idx % branchPalettes.length];
-                    return (
-                      <div key={b.locId} className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/50 px-2 py-1 rounded-lg border border-slate-200/50 dark:border-slate-800">
-                        <span 
-                          className="w-2.5 h-2.5 rounded-full shrink-0" 
-                          style={{ backgroundColor: palette.bg, boxShadow: `0 0 6px ${palette.ring}` }} 
-                        />
-                        <span className="font-bold text-slate-700 dark:text-slate-300 font-cairo">{b.loc.name}:</span>
-                        <span className="font-mono text-slate-900 dark:text-white font-bold">{share.toFixed(1)}%</span>
-                      </div>
-                    );
-                  });
-                })()}
-              </div>
-            </div>
-          )}
-        </section>
+              </h2>
 
-        {/* --- SECTION B: TOOLBAR & CONTROLS --- */}
-        <section className="flex flex-wrap items-center justify-between gap-3 pt-2">
-          
-          {/* Search Input */}
-          <div className="relative flex-1 min-w-[240px] max-w-md">
-            <Search size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="بحث سريع باسم الفرع، العنوان، أو الهاتف..."
-              className="w-full pr-10 pl-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition shadow-2xs"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              >
-                <X size={14} />
-              </button>
-            )}
-          </div>
+              <div className="flex gap-1 p-1 bg-white dark:bg-[#111925] border border-[#e3e8ee] dark:border-[#1f2b3c] rounded-[10px] sm:ms-auto" role="group" aria-label="تصفية الفروع">
+                {([
+                  ['all', 'كل الفروع'],
+                  ['main', 'الرئيسي'],
+                  ['staff', 'أفضل موظف']
+                ] as [FilterTab, string][]).map(([key, label]) => {
+                  const active = filterType === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFilterType(key)}
+                      className={`h-[30px] px-3 rounded-[7px] text-[12px] font-medium transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#0d8f62] dark:bg-[#12a875] text-white'
+                          : 'text-[#5d6b7c] dark:text-[#93a0b2] hover:text-[#14202e] dark:hover:text-[#e8edf3]'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
 
-          {/* Filter Pills & View Switcher */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Filter Pills */}
-            <div className="flex items-center p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setFilterType('all')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${filterType === 'all' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
-              >
-                كل الفروع ({locations.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterType('main')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${filterType === 'main' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
-              >
-                الرئيسي
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilterType('activeToday')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${filterType === 'activeToday' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
-              >
-                النشطة اليوم
-              </button>
+              <label className="flex items-center gap-2 h-10 px-3 border border-[#e3e8ee] dark:border-[#1f2b3c] rounded-[10px] bg-white dark:bg-[#111925] text-[#95a1b0] dark:text-[#617085] w-full sm:w-[240px] focus-within:border-[#0d8f62] dark:focus-within:border-[#12a875]">
+                <Search size={15} />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={filterType === 'staff' ? 'بحث باسم الحلاق أو الفرع' : 'بحث باسم الفرع أو العنوان'}
+                  aria-label="بحث في الفروع"
+                  className="bg-transparent border-0 outline-none flex-1 min-w-0 text-[13px] text-[#14202e] dark:text-[#e8edf3] placeholder-[#95a1b0] dark:placeholder-[#617085]"
+                />
+              </label>
             </div>
 
-            {/* View Mode Toggle */}
-            <div className="flex items-center p-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xs">
-              <button
-                type="button"
-                onClick={() => setViewMode('cards')}
-                className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === 'cards' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
-                title="عرض الكروت التفصيلية"
-              >
-                <Layers size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('table')}
-                className={`p-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${viewMode === 'table' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}
-                title="جدول المقارنة المباشر"
-              >
-                <BarChart2 size={16} />
-              </button>
-            </div>
-          </div>
-        </section>
+            {filterType === 'staff' ? (
+              <section className="bg-white dark:bg-[#111925] border border-[#e3e8ee] dark:border-[#1f2b3c] rounded-[12px] overflow-hidden" aria-label="ترتيب الموظفين">
+                <div className="flex items-center justify-between gap-3 px-4.5 py-3.5 border-b border-[#e3e8ee] dark:border-[#1f2b3c] flex-wrap">
+                  <small className="text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">ترتيب الحلاقين خلال {periodLabel}</small>
+                  <div className="flex gap-1 flex-wrap" role="group" aria-label="ترتيب حسب">
+                    {([
+                      ['sales', 'المبيعات'],
+                      ['inv', 'الفواتير'],
+                      ['cust', 'الزبائن'],
+                      ['svc', 'الخدمات']
+                    ] as [SortMetric, string][]).map(([k, lbl]) => {
+                      const active = sortBy === k;
+                      return (
+                        <button
+                          key={k}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => setSortBy(k)}
+                          className={`h-7 px-2.5 rounded-full text-[12px] font-medium border transition-colors cursor-pointer ${
+                            active
+                              ? 'text-[#0d8f62] dark:text-[#2fd39a] border-[#0d8f62]/50 dark:border-[#12a875]/50 bg-[#0d8f62]/10 dark:bg-[#12a875]/12'
+                              : 'text-[#5d6b7c] dark:text-[#93a0b2] border-[#e3e8ee] dark:border-[#1f2b3c] hover:text-[#14202e] dark:hover:text-[#e8edf3]'
+                          }`}
+                        >
+                          {lbl}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
-        {/* --- SECTION C: DETAILED BRANCHES (VIEW MODE: CARDS) --- */}
-        {viewMode === 'cards' ? (
-          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredBranches.map((b, index) => {
-              const shortcutNum = index + 1;
-              const isActivating = activatingBranchId === b.locId;
+                {staffLeaderboard.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-[13px]">
+                      <thead>
+                        <tr className="bg-[#f7f9fb] dark:bg-[#162030]">
+                          <th className="text-[11px] font-medium text-[#95a1b0] dark:text-[#617085] text-start px-4.5 py-2.5">#</th>
+                          <th className="text-[11px] font-medium text-[#95a1b0] dark:text-[#617085] text-start px-4.5 py-2.5">الحلاق / الفرع</th>
+                          {([
+                            ['sales', 'المبيعات'],
+                            ['inv', 'الفواتير'],
+                            ['cust', 'الزبائن'],
+                            ['svc', 'الخدمات']
+                          ] as [SortMetric, string][]).map(([k, lbl]) => (
+                            <th
+                              key={k}
+                              className={`text-[11px] font-medium text-end px-4.5 py-2.5 ${sortBy === k ? 'text-[#0d8f62] dark:text-[#2fd39a]' : 'text-[#95a1b0] dark:text-[#617085]'}`}
+                            >
+                              {lbl}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {staffLeaderboard.map((s, idx) => {
+                          const anyHasValue = staffLeaderboard.some(r => r[sortBy] > 0);
+                          const initials = s.name.split(' ').map(w => w[0]).slice(0, 2).join(' ');
+                          return (
+                            <tr key={s.id} className="border-t border-[#e3e8ee] dark:border-[#1f2b3c] hover:bg-[#eef2f6] dark:hover:bg-[#1a2537] transition-colors">
+                              <td className="px-4.5 py-3">
+                                <span className={`w-[26px] h-[26px] rounded-[8px] grid place-items-center text-[12px] font-bold tabular-nums ${
+                                  idx === 0 && anyHasValue
+                                    ? 'bg-[#a87512]/10 dark:bg-[#e2b04a]/15 text-[#a87512] dark:text-[#e2b04a]'
+                                    : 'bg-[#f7f9fb] dark:bg-[#162030] text-[#5d6b7c] dark:text-[#93a0b2]'
+                                }`}>
+                                  {idx + 1}
+                                </span>
+                              </td>
+                              <td className="px-4.5 py-3">
+                                <div className="flex items-center gap-2.5">
+                                  <span className="w-[34px] h-[34px] rounded-full bg-[#f7f9fb] dark:bg-[#162030] border border-[#d3dae3] dark:border-[#2b394d] grid place-items-center font-semibold text-[12px] text-[#0d8f62] dark:text-[#2fd39a]" aria-hidden="true">
+                                    {initials}
+                                  </span>
+                                  <div>
+                                    <b className="block font-semibold leading-snug">{s.name}</b>
+                                    <small className="inline-flex items-center gap-1.5 text-[11px] text-[#5d6b7c] dark:text-[#93a0b2]">
+                                      <i className="inline-block w-2 h-2 rounded-full" style={{ backgroundColor: s.branchColor }} aria-hidden="true" />
+                                      <span>{s.branchName}</span>
+                                    </small>
+                                  </div>
+                                </div>
+                              </td>
+                              {(['sales', 'inv', 'cust', 'svc'] as SortMetric[]).map((k) => {
+                                const val = s[k];
+                                const isSorted = sortBy === k;
+                                return (
+                                  <td key={k} className="px-4.5 py-3 text-end">
+                                    <b className={`tabular-nums ${
+                                      isSorted
+                                        ? 'text-[#0d8f62] dark:text-[#2fd39a] font-bold'
+                                        : val === 0
+                                        ? 'text-[#95a1b0] dark:text-[#617085] font-medium'
+                                        : 'font-semibold'
+                                    }`} dir="ltr">
+                                      {k === 'sales' ? formatNumber(val) : val}
+                                    </b>
+                                    {k === 'sales' && (
+                                      <small className="text-[#95a1b0] dark:text-[#617085] text-[11px] ms-1">ج.م</small>
+                                    )}
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="px-4.5 py-3 border-t border-[#e3e8ee] dark:border-[#1f2b3c] text-[12px] text-[#95a1b0] dark:text-[#617085]">
+                    لا نتائج مطابقة.
+                  </p>
+                )}
 
-              return (
-                <div
-                  key={b.locId}
-                  className={`bg-white dark:bg-slate-900 border rounded-2xl p-5 shadow-xs transition-all relative overflow-hidden flex flex-col justify-between ${
-                    b.isMain 
-                      ? 'border-amber-400/40 dark:border-amber-500/30' 
-                      : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  {/* Top Activation Overlay */}
-                  {isActivating && (
-                    <div className="absolute inset-0 z-20 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center gap-3 animate-fade-in text-white">
-                      <div className="w-5 h-5 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
-                      <span className="text-xs font-bold">جارِ الدخول للنظام ({b.loc.name})...</span>
-                    </div>
-                  )}
-
-                  {/* Top Row: Branch Identity & Status */}
-                  <div>
-                    <div className="flex items-start justify-between gap-3 mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${
-                          b.isMain 
-                            ? 'bg-amber-500/15 text-amber-400 border border-amber-500/40 font-black shadow-2xs' 
-                            : 'bg-primary-500/10 text-primary-400 border border-primary-500/20'
+                {staffLeaderboard.length > 0 && !staffLeaderboard.some(r => r[sortBy] > 0) && (
+                  <p className="px-4.5 py-3 border-t border-[#e3e8ee] dark:border-[#1f2b3c] text-[12px] text-[#95a1b0] dark:text-[#617085]">
+                    لا توجد حركة خلال {periodLabel} بعد — سيتحدّث الترتيب مع أول فاتورة.
+                  </p>
+                )}
+              </section>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredBranches.length > 0 ? filteredBranches.map((b) => {
+                  const isActivating = activatingBranchId === b.locId;
+                  return (
+                    <article
+                      key={b.locId}
+                      className="bg-white dark:bg-[#111925] border border-[#e3e8ee] dark:border-[#1f2b3c] hover:border-[#d3dae3] dark:hover:border-[#2b394d] rounded-[12px] flex flex-col transition-colors"
+                    >
+                      {/* Branch Header */}
+                      <div className="flex items-start gap-3 p-4.5 pb-3.5">
+                        <span className={`w-[42px] h-[42px] rounded-[11px] grid place-items-center shrink-0 ${
+                          b.isMain
+                            ? 'bg-[#a87512]/10 dark:bg-[#e2b04a]/12 text-[#a87512] dark:text-[#e2b04a]'
+                            : 'bg-[#0d8f62]/10 dark:bg-[#12a875]/12 text-[#0d8f62] dark:text-[#2fd39a]'
                         }`}>
-                          <Building size={20} />
-                        </div>
-                        <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-cairo font-black text-base text-white tracking-tight">{b.loc.name}</h3>
-                            {b.isMain && (
-                              <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold font-ibm">
+                          <Building size={19} />
+                        </span>
+
+                        <div className="min-w-0">
+                          <h3 className="text-[16px] font-bold flex items-center gap-2 leading-snug">
+                            <i className="w-[9px] h-[9px] rounded-full shrink-0" style={{ backgroundColor: b.color }} aria-hidden="true" />
+                            <span className="truncate">{b.loc.name}</span>
+                            {b.isMain && b.loc.name.trim() !== 'الفرع الرئيسي' && (
+                              <span className="text-[10px] font-semibold text-[#a87512] dark:text-[#e2b04a] bg-[#a87512]/10 dark:bg-[#e2b04a]/12 px-2 py-0.5 rounded-full">
                                 الفرع الرئيسي
                               </span>
                             )}
+                          </h3>
+                          <div className="text-[12px] text-[#95a1b0] dark:text-[#617085] flex items-center gap-1 mt-0.5 truncate">
+                            <MapPin size={12} className="shrink-0" />
+                            <span className="truncate">{b.loc.address || 'العنوان غير محدد'}</span>
                           </div>
-                          <span className="text-[11px] text-slate-300 flex items-center gap-1 mt-0.5 font-ibm">
-                            <MapPin size={11} className="text-slate-400 shrink-0" />
-                            <span className="truncate max-w-[200px]">{b.loc.address || 'العنوان غير محدد'}</span>
+                        </div>
+
+                        <div className="ms-auto flex gap-1.5 text-[11px] whitespace-nowrap shrink-0">
+                          <span className="px-2 py-0.5 rounded-full bg-yellow-500/12 text-yellow-700 dark:text-yellow-300 border border-yellow-500/25 font-semibold">
+                            {b.managerCount} مدير
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full ${
+                            b.cashierCount > 0
+                              ? 'bg-[#f7f9fb] dark:bg-[#162030] text-[#5d6b7c] dark:text-[#93a0b2]'
+                              : 'text-[#b7700d] dark:text-[#e9a23b] bg-[#b7700d]/10 dark:bg-[#e9a23b]/12'
+                          }`}>
+                            {b.cashierCount} كاشير
                           </span>
                         </div>
                       </div>
 
-                      {/* Shortcut pill */}
-                      <kbd className="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-mono font-bold text-slate-500">
-                        {shortcutNum}
-                      </kbd>
-                    </div>
+                      {/* 2x2 Hairline Stats Grid */}
+                      <dl className="grid grid-cols-2 gap-px bg-[#e3e8ee] dark:bg-[#1f2b3c] border-y border-[#e3e8ee] dark:border-[#1f2b3c]">
+                        <div className="bg-white dark:bg-[#111925] px-4.5 py-3.5">
+                          <dt className="text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">مبيعات {periodLabel}</dt>
+                          <dd className="mt-1 flex items-baseline gap-1">
+                            <strong className={`text-[19px] font-bold tabular-nums ${b.periodSales === 0 ? 'text-[#95a1b0] dark:text-[#617085]' : ''}`} dir="ltr">
+                              {formatNumber(b.periodSales)}
+                            </strong>
+                            <span className="text-[11px] text-[#95a1b0] dark:text-[#617085]">ج.م</span>
+                          </dd>
+                          <dd className="mt-0.5 text-[11px] text-[#95a1b0] dark:text-[#617085]">خلال {periodLabel}</dd>
+                        </div>
 
-                    {/* Team Staff Bar */}
-                    <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 text-xs my-2.5">
-                      <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400 font-cairo text-[11px] font-bold">
-                        <Users size={12} className="text-primary-500" />
-                        <span>كادر الفرع:</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-[11px] font-cairo font-bold">
-                        <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                          <User size={11} />
-                          {b.cashierCount} كاشير
+                        {(() => {
+                          const branchLiquidity = round2(b.estimatedCash + b.availableTransfer + b.availableWallet);
+                          return (
+                            <div className="bg-white dark:bg-[#111925] px-4.5 py-3.5">
+                              <dt className="text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">السيولة المتاحة</dt>
+                              <dd className="mt-1 flex items-baseline gap-1">
+                                <strong className={`text-[19px] font-bold tabular-nums ${
+                                  branchLiquidity > 0 ? 'text-[#0d8f62] dark:text-[#2fd39a]' : 'text-[#95a1b0] dark:text-[#617085]'
+                                }`} dir="ltr">
+                                  {formatNumber(branchLiquidity)}
+                                </strong>
+                                <span className="text-[11px] text-[#95a1b0] dark:text-[#617085]">ج.م</span>
+                              </dd>
+                              <dd className="mt-0.5 text-[11px] text-[#95a1b0] dark:text-[#617085]">الرصيد الحالي</dd>
+                            </div>
+                          );
+                        })()}
+
+                        <div className="bg-white dark:bg-[#111925] px-4.5 py-3.5">
+                          <dt className="text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">الفواتير</dt>
+                          <dd className="mt-1 flex items-baseline gap-1">
+                            <strong className={`text-[19px] font-bold tabular-nums ${b.periodInvoicesCount === 0 ? 'text-[#95a1b0] dark:text-[#617085]' : ''}`} dir="ltr">
+                              {b.periodInvoicesCount}
+                            </strong>
+                            <span className="text-[11px] text-[#95a1b0] dark:text-[#617085]">فاتورة</span>
+                          </dd>
+                          <dd className="mt-0.5 text-[11px] text-[#95a1b0] dark:text-[#617085]">خلال {periodLabel}</dd>
+                        </div>
+
+                        <div className="bg-white dark:bg-[#111925] px-4.5 py-3.5">
+                          <dt className="text-[12px] text-[#5d6b7c] dark:text-[#93a0b2]">المخزون المتوفر</dt>
+                          <dd className="mt-1 flex items-baseline gap-1">
+                            <strong className={`text-[19px] font-bold tabular-nums ${b.stockItemsCount === 0 ? 'text-[#95a1b0] dark:text-[#617085]' : ''}`} dir="ltr">
+                              {b.stockItemsCount}
+                            </strong>
+                            <span className="text-[11px] text-[#95a1b0] dark:text-[#617085]">صنف</span>
+                          </dd>
+                          <dd className="mt-0.5 text-[11px] text-[#95a1b0] dark:text-[#617085]">
+                            {b.lowStockAlertCount > 0 ? `${b.lowStockAlertCount} تنبيه نقص` : 'مستقر'}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      {/* Payment Breakdown Pills */}
+                      <div className="flex gap-1.5 flex-wrap px-4.5 py-3">
+                        <span className="text-[11px] text-[#5d6b7c] dark:text-[#93a0b2] bg-[#f7f9fb] dark:bg-[#162030] px-2.5 py-1 rounded-full">
+                          نقدي: <b className="text-[#14202e] dark:text-[#e8edf3] font-semibold tabular-nums" dir="ltr">{formatNumber(b.periodCash)}</b>
                         </span>
-                        <span className="text-slate-300 dark:text-slate-700">•</span>
-                        <span className="text-blue-600 dark:text-blue-400 flex items-center gap-1">
-                          <Shield size={11} />
-                          {b.managerCount} مدير
+                        <span className="text-[11px] text-[#5d6b7c] dark:text-[#93a0b2] bg-[#f7f9fb] dark:bg-[#162030] px-2.5 py-1 rounded-full">
+                          إنستاباي: <b className="text-[#14202e] dark:text-[#e8edf3] font-semibold tabular-nums" dir="ltr">{formatNumber(b.periodBankInstapay)}</b>
+                        </span>
+                        <span className="text-[11px] text-[#5d6b7c] dark:text-[#93a0b2] bg-[#f7f9fb] dark:bg-[#162030] px-2.5 py-1 rounded-full">
+                          محافظ: <b className="text-[#14202e] dark:text-[#e8edf3] font-semibold tabular-nums" dir="ltr">{formatNumber(b.periodWallet)}</b>
                         </span>
                       </div>
-                    </div>
 
-                    {/* Operational Badges Grid */}
-                    <div className="grid grid-cols-2 gap-2.5 my-3 text-xs">
-                      {/* مبيعات اليوم */}
-                      <div className="p-2.5 rounded-xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 text-white shadow-2xs">
-                        <span className="text-[11.5px] sm:text-xs font-bold text-white font-cairo block mb-0.5">مبيعات اليوم</span>
-                        <div className="font-mono font-extrabold text-white text-sm sm:text-base">
-                          {formatNumber(b.todaySales)} <span className="text-[11px] font-bold font-cairo text-white/90">ج.م</span>
-                        </div>
-                        <span className="text-[10.5px] text-white/80 font-ibm">{b.todayInvoicesCount} فاتورة</span>
+                      {/* Card Actions */}
+                      <div className="grid grid-cols-[1fr_1.4fr] gap-2 px-4.5 pb-4.5 mt-auto">
+                        <button
+                          type="button"
+                          onClick={() => setInspectBranch(b.loc)}
+                          className="h-10 px-4 rounded-[10px] inline-flex items-center justify-center gap-2 text-[13px] font-semibold border border-[#d3dae3] dark:border-[#2b394d] bg-white dark:bg-[#111925] hover:bg-[#eef2f6] dark:hover:bg-[#1a2537] transition-colors cursor-pointer"
+                        >
+                          <FileText size={15} />
+                          <span>تقرير الفرع</span>
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isActivating}
+                          onClick={() => activateBranch(b.loc)}
+                          className="h-10 px-4 rounded-[10px] inline-flex items-center justify-center gap-2 text-[13px] font-semibold bg-[#0d8f62] dark:bg-[#12a875] hover:bg-[#0b7a53] dark:hover:bg-[#0f9468] text-white transition-colors cursor-pointer disabled:opacity-60"
+                        >
+                          <span>{isActivating ? 'جاري الدخول...' : 'دخول للفرع'}</span>
+                          <ArrowLeft size={15} />
+                        </button>
                       </div>
+                    </article>
+                  );
+                }) : (
+                  <div className="col-span-full text-center text-[#5d6b7c] dark:text-[#93a0b2] p-12 border border-dashed border-[#d3dae3] dark:border-[#2b394d] rounded-[12px]">
+                    لا نتائج مطابقة.
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
 
-                      {/* نقدية الدرج الحالية */}
-                      <div className="p-2.5 rounded-xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 text-white shadow-2xs">
-                        <span className="text-[11.5px] sm:text-xs font-bold text-white font-cairo block mb-0.5">نقدية الدرج الحالية</span>
-                        <div className="font-mono font-extrabold text-white text-sm sm:text-base">
-                          {formatNumber(Math.max(0, b.estimatedCash))} <span className="text-[11px] font-bold font-cairo text-white/90">ج.م</span>
-                        </div>
-                        <span className="text-[10.5px] text-white/80 font-ibm">الرصيد المحسوب</span>
-                      </div>
-
-                      {/* مبيعات الشهر */}
-                      <div className="p-2.5 rounded-xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 text-white shadow-2xs">
-                        <span className="text-[11.5px] sm:text-xs font-bold text-white font-cairo block mb-0.5">مبيعات الشهر</span>
-                        <div className="font-mono font-extrabold text-white text-sm sm:text-base">
-                          {formatNumber(b.monthSales)} <span className="text-[11px] font-bold font-cairo text-white/90">ج.م</span>
-                        </div>
-                        <span className="text-[10.5px] text-white/80 font-ibm">هذا الشهر</span>
-                      </div>
-
-                      {/* المخزون بالفرع */}
-                      <div className="p-2.5 rounded-xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 text-white shadow-2xs">
-                        <span className="text-[11.5px] sm:text-xs font-bold text-white font-cairo block mb-0.5">المخزون المتوفر</span>
-                        <div className="font-mono font-extrabold text-white text-sm sm:text-base">
-                          {b.stockItemsCount} <span className="text-[11px] font-bold font-ibm text-white/90">صنف متاح</span>
-                        </div>
-                        <span className="text-[10.5px] text-white/80 font-ibm">المخزون مستقر</span>
-                      </div>
-                    </div>
-
-                    {/* Payment breakdown pills */}
-                    <div className="flex flex-wrap items-center gap-2 text-xs mb-3 font-ibm">
-                      <span className="px-2.5 py-1 rounded-lg bg-primary-50/60 dark:bg-primary-950/40 text-slate-900 dark:text-white font-bold border border-primary-200 dark:border-primary-500/30 shadow-2xs">
-                        النقدية: {formatNumber(b.todayCash)}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-primary-50/60 dark:bg-primary-950/40 text-slate-900 dark:text-white font-bold border border-primary-200 dark:border-primary-500/30 shadow-2xs">
-                        تحويل / إنستاباي: {formatNumber(b.todayBankInstapay)}
-                      </span>
-                      <span className="px-2.5 py-1 rounded-lg bg-primary-50/60 dark:bg-primary-950/40 text-slate-900 dark:text-white font-bold border border-primary-200 dark:border-primary-500/30 shadow-2xs">
-                        محافظ: {formatNumber(b.todayWallet)}
-                      </span>
-                      {b.todayCredit > 0 && (
-                        <span className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 font-bold border border-rose-500/30 shadow-2xs">
-                          آجل: {formatNumber(b.todayCredit)}
-                        </span>
+          {/* Side Column: Available Liquidity */}
+          <aside className="flex flex-col gap-4">
+            <section className="bg-white dark:bg-[#111925] border border-[#e3e8ee] dark:border-[#1f2b3c] rounded-[12px]" aria-labelledby="pt">
+              <div className="flex items-center justify-between px-4.5 py-4 border-b border-[#e3e8ee] dark:border-[#1f2b3c]">
+                <h2 id="pt" className="text-[14px] font-bold font-cairo">السيولة المتاحة</h2>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#f7f9fb] dark:bg-[#162030] text-[#5d6b7c] dark:text-[#93a0b2]">
+                  كل الفروع
+                </span>
+              </div>
+              <div className="px-4.5 pt-1.5 pb-4">
+                {[
+                  { label: 'نقدي (الدرج)', val: corporateTotals.totalCashInDrawers, color: '#10b981' },
+                  { label: 'تحويل / إنستاباي', val: corporateTotals.totalTransferInBranches, color: '#2563eb' },
+                  { label: 'محافظ إلكترونية', val: corporateTotals.totalWalletInBranches, color: '#ef4444' },
+                ].map((row, idx, arr) => {
+                  const totalLiq = corporateTotals.totalAvailableLiquidity;
+                  const pct = totalLiq > 0 ? Math.round((row.val / totalLiq) * 100) : 0;
+                  return (
+                    <div
+                      key={row.label}
+                      className={`flex items-center gap-2.5 py-2.5 text-[13px] ${idx < arr.length - 1 ? 'border-b border-[#e3e8ee] dark:border-[#1f2b3c]' : ''}`}
+                    >
+                      <i className="w-2 h-2 rounded-[3px] shrink-0" style={{ backgroundColor: row.color }} />
+                      <span className="text-[#5d6b7c] dark:text-[#93a0b2] flex-1">{row.label}</span>
+                      {totalLiq > 0 && (
+                        <small className="text-[#95a1b0] dark:text-[#617085] text-[11px] tabular-nums" dir="ltr">{pct}%</small>
                       )}
+                      <b className="font-semibold tabular-nums" dir="ltr">{formatNumber(row.val)}</b>
                     </div>
+                  );
+                })}
+                {corporateTotals.totalAvailableLiquidity > 0 ? (
+                  <div className="mt-2 pt-2.5 border-t border-[#e3e8ee] dark:border-[#1f2b3c] flex items-center justify-between text-[12px]">
+                    <span className="text-[#5d6b7c] dark:text-[#93a0b2]">الإجمالي المتاح</span>
+                    <b className="font-bold text-[#0d8f62] dark:text-[#2fd39a] tabular-nums" dir="ltr">
+                      {formatNumber(corporateTotals.totalAvailableLiquidity)} ج.م
+                    </b>
                   </div>
+                ) : (
+                  <p className="text-[12px] text-[#95a1b0] dark:text-[#617085] mt-2">
+                    لا توجد سيولة مسجلة حالياً.
+                  </p>
+                )}
+              </div>
+            </section>
+          </aside>
 
-                  {/* Card Actions Footer */}
-                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2">
-                    {/* View Report Button (Modal on this page without switching system) */}
-                    <button
-                      type="button"
-                      onClick={() => setInspectBranch(b.loc)}
-                      className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-                      title="عرض تقرير موجز ومفصل للفرع دون مغادرة الصفحة"
-                    >
-                      <FileText size={14} className="text-slate-500" />
-                      <span>تقرير الفرع</span>
-                    </button>
+        </div>
+      </div>
 
-                    {/* Enter / Select Branch Button */}
-                    <button
-                      type="button"
-                      onClick={() => activateBranch(b.loc)}
-                      className={`flex-1 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition shadow-xs active:scale-95 cursor-pointer ${
-                        b.isMain
-                          ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                          : 'bg-primary-600 hover:bg-primary-700 text-white'
-                      }`}
-                    >
-                      <span>دخول للفرع</span>
-                      <ArrowLeft size={13} />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </section>
-        ) : (
-          /* --- SECTION C: DETAILED BRANCHES (VIEW MODE: TABLE) --- */
-          <section className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-right text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-500 dark:text-slate-400 font-bold border-b border-slate-200 dark:border-slate-800">
-                  <tr>
-                    <th className="p-3.5 pr-5">الفرع</th>
-                    <th className="p-3.5">العنوان والهاتف</th>
-                    <th className="p-3.5">مبيعات اليوم</th>
-                    <th className="p-3.5">فواتير اليوم</th>
-                    <th className="p-3.5">مبيعات الشهر</th>
-                    <th className="p-3.5">نقدية الدرج</th>
-                    <th className="p-3.5">المخزون</th>
-                    <th className="p-3.5">الموظفين</th>
-                    <th className="p-3.5 pl-5 text-center">الإجراءات</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
-                  {filteredBranches.map((b) => (
-                    <tr key={b.locId} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-                      <td className="p-3.5 pr-5">
-                        <div className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
-                          <Building size={16} className={b.isMain ? 'text-amber-500' : 'text-primary-500'} />
-                          <span>{b.loc.name}</span>
-                          {b.isMain && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-2xs">
-                              رئيسي
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-3.5 text-slate-500 dark:text-slate-400">
-                        <div>{b.loc.address || '—'}</div>
-                        {b.loc.phone && <div className="text-[10px] font-mono text-slate-400">{b.loc.phone}</div>}
-                      </td>
-                      <td className="p-3.5 font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                        {formatNumber(b.todaySales)} ج.م
-                      </td>
-                      <td className="p-3.5 font-mono text-slate-700 dark:text-slate-300">
-                        {b.todayInvoicesCount}
-                      </td>
-                      <td className="p-3.5 font-bold font-mono text-slate-700 dark:text-slate-300">
-                        {formatNumber(b.monthSales)} ج.م
-                      </td>
-                      <td className="p-3.5 font-bold font-mono text-amber-600 dark:text-amber-400">
-                        {formatNumber(Math.max(0, b.estimatedCash))} ج.م
-                      </td>
-                      <td className="p-3.5 font-mono text-slate-600 dark:text-slate-400">
-                        {b.stockItemsCount} صنف
-                      </td>
-                      <td className="p-3.5 text-slate-600 dark:text-slate-400 text-xs">
-                        <div className="flex items-center gap-1 font-cairo font-bold text-[11px]">
-                          <span className="text-emerald-600 dark:text-emerald-400">{b.cashierCount} كاشير</span>
-                          <span className="text-slate-300 dark:text-slate-700">•</span>
-                          <span className="text-blue-600 dark:text-blue-400">{b.managerCount} مدير</span>
-                        </div>
-                      </td>
-                      <td className="p-3.5 pl-5">
-                        <div className="flex items-center justify-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setInspectBranch(b.loc)}
-                            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 transition cursor-pointer"
-                            title="عرض تقرير الفرع"
-                          >
-                            <FileText size={14} />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => activateBranch(b.loc)}
-                            className="px-3 py-1.5 rounded-lg bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs flex items-center gap-1 transition active:scale-95 cursor-pointer shadow-xs"
-                          >
-                            <span>دخول</span>
-                            <ArrowLeft size={11} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-      </main>
-
-      {/* --- MODAL 1: DETAILED BRANCH QUICK REPORT MODAL (بدون الدخول لسيستم الفرع) --- */}
-      {activeInspectData && (
+      {/* MODAL 1: BRANCH INSPECTOR (تقرير ومراجعة الفرع) */}
+      {inspectBranch && activeInspectData && (
         <ModalShell
-          title={`تقرير وموجز الأداء المباشر — «${activeInspectData.loc.name}»`}
+          title={`تقرير ومراجعة الفرع: ${activeInspectData.loc.name}`}
           onClose={() => setInspectBranch(null)}
           maxWidth="max-w-3xl"
         >
           <div className="space-y-4 p-1 text-slate-800 dark:text-slate-200">
-            
-            {/* Top Branch Header Banner */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-primary-500/30 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold ${
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center font-bold ${
                   activeInspectData.isMain
-                    ? 'bg-amber-500/15 text-amber-400 border border-amber-500/40 shadow-2xs'
-                    : 'bg-primary-500/15 text-primary-400 border border-primary-500/30'
+                    ? 'bg-rose-500/15 text-rose-500 border border-rose-500/30'
+                    : 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
                 }`}>
-                  <Building size={22} />
+                  <Building size={20} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-cairo font-black text-base text-slate-900 dark:text-white">{activeInspectData.loc.name}</span>
-                    {activeInspectData.isMain && (
-                      <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-bold font-ibm">الفرع الرئيسي</span>
-                    )}
+                    <span className="font-cairo font-bold text-base text-slate-900 dark:text-white">{activeInspectData.loc.name}</span>
                   </div>
-                  <div className="flex items-center gap-3 text-slate-500 dark:text-slate-300 text-[11px] mt-0.5">
+                  <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">
                     <span className="flex items-center gap-1">
-                      <MapPin size={11} className="text-primary-400" />
+                      <MapPin size={11} />
                       <span>{activeInspectData.loc.address || 'العنوان غير محدد'}</span>
                     </span>
                     {activeInspectData.loc.phone && (
                       <span className="flex items-center gap-1 font-mono">
-                        <Phone size={10} className="text-primary-400" />
+                        <Phone size={10} />
                         <span>{activeInspectData.loc.phone}</span>
                       </span>
                     )}
                   </div>
                 </div>
               </div>
-
-              {/* بطاقة كادر الفرع */}
-              <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-primary-950/40 border border-slate-200 dark:border-primary-500/30 shadow-2xs text-white">
-                <div className="flex items-center justify-between gap-3 mb-1.5 pb-1 border-b border-slate-200 dark:border-primary-500/20">
-                  <div className="flex items-center gap-1.5">
-                    <Users size={13} className="text-primary-400" />
-                    <span className="text-[11px] font-bold text-slate-800 dark:text-white font-cairo">كادر الفرع</span>
-                  </div>
-                  <span className="text-[10px] text-slate-400 dark:text-white/70 font-ibm font-medium">طاقم العمل</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="px-2.5 py-1 rounded-lg bg-primary-500/20 border border-primary-500/40 text-slate-900 dark:text-white flex items-center gap-1.5 font-cairo text-xs font-bold shadow-2xs">
-                    <User size={12} className="text-primary-400" />
-                    <span>{activeInspectData.cashierCount} كاشير</span>
-                  </div>
-                  <div className="px-2.5 py-1 rounded-lg bg-primary-500/20 border border-primary-500/40 text-slate-900 dark:text-white flex items-center gap-1.5 font-cairo text-xs font-bold shadow-2xs">
-                    <Shield size={12} className="text-primary-400" />
-                    <span>{activeInspectData.managerCount} مدير</span>
-                  </div>
-                  {activeInspectData.otherStaffCount > 0 && (
-                    <div className="px-2.5 py-1 rounded-lg bg-primary-500/10 border border-primary-500/30 text-slate-800 dark:text-white text-xs font-medium font-ibm">
-                      <span>{activeInspectData.otherStaffCount} موظف</span>
-                    </div>
-                  )}
-                </div>
+              <div className="text-left">
+                <span className="text-[11px] text-slate-400 block">إجمالي مبيعات الفرع</span>
+                <span className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                  {formatNumber(activeInspectData.allTimeSales)} ج.م
+                </span>
               </div>
             </div>
 
-            {/* KPI Metrics Grid for the branch */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-              <div className="p-3 rounded-xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 shadow-2xs text-white">
-                <span className="text-[11.5px] sm:text-xs font-bold text-slate-800 dark:text-white block mb-0.5 font-cairo">مبيعات اليوم</span>
-                <div className="text-base sm:text-lg font-black font-mono text-slate-900 dark:text-white">
-                  {formatNumber(activeInspectData.todaySales)} <span className="text-[11px] font-bold font-cairo text-slate-700 dark:text-white">ج.م</span>
-                </div>
-                <span className="text-[11px] text-slate-500 dark:text-white/80 font-ibm">{activeInspectData.todayInvoicesCount} فاتورة</span>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <span className="text-[11px] text-slate-400 block">مبيعات اليوم</span>
+                <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{formatNumber(activeInspectData.todaySales)} ج.م</span>
               </div>
-
-              <div className="p-3 rounded-xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 shadow-2xs text-white">
-                <span className="text-[11.5px] sm:text-xs font-bold text-slate-800 dark:text-white block mb-0.5 font-cairo">نقدية الدرج الحالية</span>
-                <div className="text-base sm:text-lg font-black font-mono text-slate-900 dark:text-white">
-                  {formatNumber(Math.max(0, activeInspectData.estimatedCash))} <span className="text-[11px] font-bold font-cairo text-slate-700 dark:text-white">ج.م</span>
-                </div>
-                <span className="text-[11px] text-slate-500 dark:text-white/80 font-ibm">السيولة المقدرة</span>
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <span className="text-[11px] text-slate-400 block">مبيعات الشهر</span>
+                <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{formatNumber(activeInspectData.monthSales)} ج.م</span>
               </div>
-
-              <div className="p-3 rounded-xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 shadow-2xs text-white">
-                <span className="text-[11.5px] sm:text-xs font-bold text-slate-800 dark:text-white block mb-0.5 font-cairo">مبيعات الشهر</span>
-                <div className="text-base sm:text-lg font-black font-mono text-slate-900 dark:text-white">
-                  {formatNumber(activeInspectData.monthSales)} <span className="text-[11px] font-bold font-cairo text-slate-700 dark:text-white">ج.م</span>
-                </div>
-                <span className="text-[11px] text-slate-500 dark:text-white/80 font-ibm">هذا الشهر</span>
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <span className="text-[11px] text-slate-400 block">نقدية الدرج</span>
+                <span className="font-mono font-bold text-sm text-emerald-600 dark:text-emerald-400">{formatNumber(activeInspectData.estimatedCash)} ج.م</span>
               </div>
-
-              {/* 4. المخزون المتوفر */}
-              <div className="p-3 rounded-xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 shadow-2xs text-white">
-                <span className="text-[11.5px] sm:text-xs font-bold text-slate-800 dark:text-white block mb-0.5 font-cairo">المخزون المتوفر</span>
-                <div className="text-base sm:text-lg font-black font-mono text-slate-900 dark:text-white">
-                  {activeInspectData.stockItemsCount} <span className="text-[11px] font-bold font-ibm text-slate-700 dark:text-white">صنف</span>
-                </div>
-                {activeInspectData.lowStockAlertCount > 0 ? (
-                  <span className="text-[11px] text-rose-500 dark:text-rose-300 font-bold font-ibm">{activeInspectData.lowStockAlertCount} نواقص مخزون</span>
-                ) : (
-                  <span className="text-[11px] text-slate-500 dark:text-white/80 font-ibm font-medium">المخزون مستقر</span>
-                )}
+              <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+                <span className="text-[11px] text-slate-400 block">مصروفات اليوم</span>
+                <span className="font-mono font-bold text-sm text-rose-500">{formatNumber(activeInspectData.todayExpensesTotal)} ج.م</span>
               </div>
             </div>
 
-            {/* Payment Methods Breakdown for this branch */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-primary-500/30 space-y-2 text-xs">
-              <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-white block font-cairo">تفصيل طرق الدفع المحصلة بالفرع اليوم:</span>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                <div className="p-2.5 rounded-xl bg-primary-50/60 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 text-white">
-                  <span className="text-[11px] sm:text-xs font-bold block mb-0.5 font-cairo text-slate-800 dark:text-white">النقدية</span>
-                  <span className="font-bold font-mono text-sm sm:text-base text-slate-900 dark:text-white">{formatNumber(activeInspectData.todayCash)} <span className="text-[11px] font-bold font-cairo text-slate-700 dark:text-white">ج.م</span></span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-primary-50/60 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 text-white">
-                  <span className="text-[11px] sm:text-xs font-bold block mb-0.5 font-cairo text-slate-800 dark:text-white">تحويل بنكي / إنستاباي</span>
-                  <span className="font-bold font-mono text-sm sm:text-base text-slate-900 dark:text-white">{formatNumber(activeInspectData.todayBankInstapay)} <span className="text-[11px] font-bold font-cairo text-slate-700 dark:text-white">ج.م</span></span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-primary-50/60 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 text-white">
-                  <span className="text-[11px] sm:text-xs font-bold block mb-0.5 font-cairo text-slate-800 dark:text-white">المحافظ الإلكترونية</span>
-                  <span className="font-bold font-mono text-sm sm:text-base text-slate-900 dark:text-white">{formatNumber(activeInspectData.todayWallet)} <span className="text-[11px] font-bold font-cairo text-slate-700 dark:text-white">ج.م</span></span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-primary-50/60 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/30 text-white">
-                  <span className="text-[11px] sm:text-xs font-bold block mb-0.5 font-cairo text-slate-800 dark:text-white">المبيعات الآجلة (ديون)</span>
-                  <span className="font-bold font-mono text-sm sm:text-base text-slate-900 dark:text-white">{formatNumber(activeInspectData.todayCredit)} <span className="text-[11px] font-bold font-cairo text-slate-700 dark:text-white">ج.م</span></span>
-                </div>
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+              <div className="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-800 text-xs font-bold">
+                أحدث فواتير الفرع
               </div>
-            </div>
-
-            {/* Recent Invoices Table in this branch */}
-            <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-bold text-slate-700 dark:text-slate-300">آخر الفواتير المسجلة بالفرع:</span>
-                <span className="text-[11px] text-slate-400">{activeInspectData.allTimeInvoicesCount} إجمالي الفواتير</span>
-              </div>
-
               {activeInspectData.recentInvoices.length > 0 ? (
-                <div className="overflow-x-auto max-h-56 custom-scrollbar">
+                <div className="overflow-x-auto">
                   <table className="w-full text-right text-xs">
-                    <thead className="bg-slate-50 dark:bg-slate-800/60 text-slate-400 font-bold border-b border-slate-100 dark:border-slate-800">
+                    <thead className="bg-slate-50/70 dark:bg-slate-900/50 text-slate-500 text-[11px]">
                       <tr>
-                        <th className="p-2"># الفاتورة</th>
-                        <th className="p-2">العميل</th>
-                        <th className="p-2">المبلغ</th>
-                        <th className="p-2">طريقة الدفع</th>
-                        <th className="p-2">الوقت</th>
+                        <th className="p-2.5"># الفاتورة</th>
+                        <th className="p-2.5">العميل</th>
+                        <th className="p-2.5">المبلغ</th>
+                        <th className="p-2.5">طريقة الدفع</th>
+                        <th className="p-2.5">الوقت</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
-                      {activeInspectData.recentInvoices.map((inv) => (
-                        <tr key={inv.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
-                          <td className="p-2 font-mono font-bold text-slate-700 dark:text-slate-300">#{inv.id}</td>
-                          <td className="p-2 text-slate-800 dark:text-slate-200">{inv.customerName || 'عميل نقدي'}</td>
-                          <td className="p-2 font-mono font-bold text-emerald-600 dark:text-emerald-400">{formatNumber(inv.total)} ج.م</td>
-                          <td className="p-2 text-slate-700 dark:text-slate-300 font-ibm font-medium">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold ${
-                              inv.paymentMethod === 'credit'
-                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
-                                : inv.paymentMethod === 'wallet'
-                                ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20'
-                                : (inv.paymentMethod === 'instapay' || inv.paymentMethod === 'card' || inv.paymentMethod === 'visa')
-                                ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20'
-                                : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
-                            }`}>
-                              {getPaymentMethodLabelAr(inv.paymentMethod)}
-                            </span>
-                          </td>
-                          <td className="p-2 text-[11px] text-slate-400 font-mono">{formatTime(new Date(inv.timestamp || inv.date))}</td>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                      {activeInspectData.recentInvoices.map((inv: Invoice) => (
+                        <tr key={inv.id}>
+                          <td className="p-2.5 font-mono font-bold">#{inv.id}</td>
+                          <td className="p-2.5">{inv.customerName || 'عميل نقدي'}</td>
+                          <td className="p-2.5 font-mono font-bold text-emerald-600 dark:text-emerald-400">{formatNumber(inv.total)} ج.م</td>
+                          <td className="p-2.5">{getPaymentMethodLabelAr(inv.paymentMethod)}</td>
+                          <td className="p-2.5 text-[11px] text-slate-400 font-mono">{formatTime(new Date(inv.timestamp || inv.date))}</td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
               ) : (
-                <div className="py-6 text-center text-slate-400 text-xs">
-                  لا توجد فواتير مسجلة في هذا الفرع بعد
-                </div>
+                <div className="py-6 text-center text-slate-400 text-xs">لا توجد فواتير مسجلة في هذا الفرع بعد</div>
               )}
             </div>
 
-            {/* Modal Actions Footer */}
             <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-800">
-              <span className="text-[11px] text-slate-400">
-                يمكنك الاطلاع على كافة العمليات هنا دون الحاجة لتغيير الفرع الحالي.
-              </span>
+              <span className="text-[11px] text-slate-400">يمكنك الاطلاع على كافة العمليات هنا دون الحاجة لتغيير الفرع الحالي.</span>
               <div className="flex items-center gap-2">
-                <Button variant="secondary" onClick={() => setInspectBranch(null)}>
-                  إغلاق التقرير
-                </Button>
-                <Button 
-                  variant="primary" 
+                <Button variant="secondary" onClick={() => setInspectBranch(null)}>إغلاق التقرير</Button>
+                <Button
+                  variant="primary"
                   onClick={() => {
                     const loc = activeInspectData.loc;
                     setInspectBranch(null);
@@ -1095,12 +1151,11 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                 </Button>
               </div>
             </div>
-
           </div>
         </ModalShell>
       )}
 
-      {/* --- MODAL 2: ADD NEW BRANCH MODAL --- */}
+      {/* MODAL 2: ADD NEW BRANCH MODAL */}
       {showAddModal && (
         <ModalShell
           title="إضافة فرع تجاري جديد للنظام"
@@ -1167,7 +1222,6 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
           </form>
         </ModalShell>
       )}
-
     </div>
   );
 };

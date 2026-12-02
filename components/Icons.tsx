@@ -247,6 +247,9 @@ export const PlusCircle = ({ className, size, strokeWidth }: IconProps) => (
 export const Copy = ({ className, size, strokeWidth }: IconProps) => (
   <IconWrapper className={className} size={size} strokeWidth={strokeWidth}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></IconWrapper>
 );
+export const ClipboardPaste = ({ className, size, strokeWidth }: IconProps) => (
+  <IconWrapper className={className} size={size} strokeWidth={strokeWidth}><path d="M15 2H9a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1Z" /><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2M16 4h2a2 2 0 0 1 2 2v2m-9 6h10m-3-3 3 3-3 3" /></IconWrapper>
+);
 export const Laptop = ({ className, size, strokeWidth }: IconProps) => (
   <IconWrapper className={className} size={size} strokeWidth={strokeWidth}><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16" /></IconWrapper>
 );
@@ -443,5 +446,26 @@ export const History = ({ className, size, strokeWidth }: IconProps) => (
     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
     <path d="M3 3v5h5" />
     <path d="M12 7v5l4 2" />
+  </IconWrapper>
+);
+
+export const Compass = ({ className, size, strokeWidth }: IconProps) => (
+  <IconWrapper className={className} size={size} strokeWidth={strokeWidth}>
+    <circle cx="12" cy="12" r="10" />
+    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+  </IconWrapper>
+);
+
+export const Home = ({ className, size, strokeWidth }: IconProps) => (
+  <IconWrapper className={className} size={size} strokeWidth={strokeWidth}>
+    <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <polyline points="9 22 9 12 15 12 15 22" />
+  </IconWrapper>
+);
+
+export const RotateCcw = ({ className, size, strokeWidth }: IconProps) => (
+  <IconWrapper className={className} size={size} strokeWidth={strokeWidth}>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
   </IconWrapper>
 );

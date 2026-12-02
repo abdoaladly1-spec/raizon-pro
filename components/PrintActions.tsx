@@ -1,4 +1,4 @@
-// أزرار الطباعة الموحدة (طباعة + حفظ PDF + مشاركة واتساب مع حماية تداخل فروع النظام)
+﻿// أزرار الطباعة الموحدة (طباعة + حفظ PDF + مشاركة واتساب مع حماية تداخل فروع النظام)
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Printer, FileText, WhatsAppIcon, AlertCircle, Lock, Shield, Eye, EyeOff } from '../components/Icons';
@@ -7,7 +7,7 @@ import type { Invoice } from '../types';
 import { normalizePrintDesign, resolvePrintDesign, printAuditInfo } from '../lib/printDesign';
 import { printReceipt, saveReceiptPdf } from '../lib/printBridge';
 import { isMainBranch, getMainBranch, getActiveBranch, verifyAdminPassword } from '../lib/branchUtils';
-import { sendInvoicePdfToWhatsApp, downloadInvoicePdf, type ShopContactInfo } from '../lib/invoicePdf';
+import { sendInvoicePdfToWhatsApp, downloadInvoicePdf, viewInvoicePdf, type ShopContactInfo } from '../lib/invoicePdf';
 
 export type { ShopContactInfo };
 
@@ -156,10 +156,10 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
         phone: state.settings.phone,
         address: state.settings.address,
         branchName: invoice.branchName
-      });
+      }, true);
       const info = printAuditInfo('pdf', invoice.id);
       addAuditLog(info.action, info.details);
-      addToast(language === 'ar' ? `تم حفظ ملف الفاتورة PDF: ${fileName}` : `Saved PDF: ${fileName}`, 'success');
+      addToast(language === 'ar' ? `تم فتح وتحميل ملف الفاتورة PDF: ${fileName}` : `Opened & Saved PDF: ${fileName}`, 'success');
     } catch {
       window.print();
     }
@@ -269,13 +269,27 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
       } else {
         addToast(
           language === 'ar'
-            ? `تم تحميل ملف الفاتورة PDF (${res.fileName}) وفتح الواتساب! يمكنك الآن إرفاق الـ PDF في المحادثة مباشرة`
-            : `Downloaded ${res.fileName} and opened WhatsApp. You can now attach the PDF!`,
+            ? `تم تجهيز الفاتورة وفتح الواتساب وتنزيل ملف الـ PDF (${res.fileName}) لمشاركته في المحادثة`
+            : `Downloaded ${res.fileName} and opened WhatsApp to attach and share`,
           'success'
         );
       }
     } catch {
       addToast(language === 'ar' ? 'حدث خطأ أثناء إنشاء ملف الـ PDF' : 'Error generating PDF', 'error');
+    }
+  };
+
+  const handleViewPdf = async () => {
+    addToast(language === 'ar' ? 'جاري فتح ومعاينة ملف الفاتورة PDF...' : 'Opening PDF preview...', 'info');
+    try {
+      await viewInvoicePdf(invoice, {
+        shopName: state.settings.shopName,
+        phone: state.settings.phone,
+        address: state.settings.address,
+        branchName: invoice.branchName
+      });
+    } catch {
+      addToast(language === 'ar' ? 'حدث خطأ أثناء فتح ملف الـ PDF' : 'Error opening PDF', 'error');
     }
   };
 
@@ -287,6 +301,13 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
         </Button>
         <Button onClick={handlePdf} variant="secondary" className="text-xs">
           <FileText size={16} className="mr-1.5" /> {t('save_pdf')}
+        </Button>
+        <Button
+          onClick={handleViewPdf}
+          variant="secondary"
+          className="text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
+        >
+          <Eye size={16} className="mr-1.5" /> {language === 'ar' ? 'معاينة PDF' : 'Preview PDF'}
         </Button>
         <Button
           onClick={handleWhatsApp}
@@ -310,19 +331,19 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
         >
           {step === 'warning' ? (
             <div className="space-y-4 py-1">
-              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 space-y-3">
+              <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-800 dark:text-rose-300 space-y-3">
                 <div className="flex items-start gap-3">
-                  <AlertCircle size={26} className="shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+                  <AlertCircle size={26} className="shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
                   <div className="space-y-1">
-                    <p className="font-black text-sm md:text-base leading-snug text-amber-900 dark:text-amber-200">
+                    <p className="font-black text-sm md:text-base leading-snug text-rose-900 dark:text-rose-200">
                       {language === 'ar'
                         ? 'هذا ليس الفرع الرئيسي يرجي الحذر لعدم تداخل الفواتير'
                         : 'This is not the main branch. Please be careful to avoid invoice conflicts.'}
                     </p>
-                    <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-2 space-y-1 bg-white/60 dark:bg-slate-900/60 p-2.5 rounded-lg border border-amber-500/20">
+                    <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-2 space-y-1 bg-white/60 dark:bg-slate-900/60 p-2.5 rounded-lg border border-rose-500/20">
                       <p className="flex justify-between">
                         <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'الفرع النشط حالياً:' : 'Active Branch:'}</span>
-                        <strong className="text-amber-800 dark:text-amber-300">{activeBranch?.name || state.settings.shopName}</strong>
+                        <strong className="text-rose-800 dark:text-rose-300">{activeBranch?.name || state.settings.shopName}</strong>
                       </p>
                       <p className="flex justify-between">
                         <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'الفرع الرئيسي:' : 'Main Branch:'}</span>
@@ -335,7 +356,7 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
                     </div>
                   </div>
                 </div>
-                <p className="text-[11.5px] text-slate-600 dark:text-slate-400 leading-relaxed border-t border-amber-500/20 pt-2 font-medium">
+                <p className="text-[11.5px] text-slate-600 dark:text-slate-400 leading-relaxed border-t border-rose-500/20 pt-2 font-medium">
                   {language === 'ar'
                     ? 'تنبيه أمني: لحماية ترقيم وتسلسل الفواتير من التكرار أو التضارب، تتطلب الطباعة من الفروع الثانوية تأكيداً مسؤولاً بكلمة مرور المدير.'
                     : 'Security notice: To protect invoice sequencing from conflicts, printing from secondary branches requires manager confirmation.'}
@@ -346,7 +367,7 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
                 <Button
                   type="button"
                   onClick={() => setStep('password')}
-                  className="bg-amber-600 hover:bg-amber-700 text-white font-black text-xs flex items-center gap-1.5 shadow-sm px-4 py-2"
+                  className="bg-rose-600 hover:bg-rose-700 text-white font-black text-xs flex items-center gap-1.5 shadow-sm px-4 py-2"
                 >
                   <Shield size={15} />
                   <span>{language === 'ar' ? 'طباعة وعلي مسؤوليتي' : 'Print Under My Responsibility'}</span>
@@ -365,7 +386,7 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
             <form onSubmit={handleAuthorize} className="space-y-4 py-1">
               <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs text-slate-600 dark:text-slate-300 space-y-1">
                 <p className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
-                  <Lock size={14} className="text-amber-500" />
+                  <Lock size={14} className="text-rose-500" />
                   {language === 'ar' ? 'مصادقة المدير للطباعة' : 'Manager Authorization Required'}
                 </p>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -386,7 +407,7 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
                     onChange={(e) => { setPassword(e.target.value); setPasswordError(''); }}
                     placeholder={language === 'ar' ? 'أدخل كلمة مرور المدير...' : 'Enter manager password...'}
                     autoFocus
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white text-sm focus:outline-none focus:ring-2 focus:ring-rose-500 font-mono"
                   />
                   <button
                     type="button"

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { RAIZON_LOGO_URI } from '../lib/logoData';
 import { Download, RefreshCw, X, CheckCircle, AlertTriangle, ArrowRight, Sparkles, Shield } from './Icons';
 
@@ -230,7 +230,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
             {/* الشعار الفني للمثبت */}
             <div className="hidden md:flex md:col-span-4 flex-col items-center justify-center relative">
               <div className="relative w-36 h-36 flex items-center justify-center">
-                <div className="absolute inset-0 bg-purple-900/20 rounded-full blur-2xl"></div>
+                <div className="absolute inset-0 bg-blue-900/20 rounded-full blur-2xl"></div>
                 <img 
                   src="/public/img/pos-bg.jpg" 
                   onError={(e) => {
@@ -252,7 +252,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
               
               <div>
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#8b5cf6]/20 text-[#d8b4fe] border border-[#8b5cf6]/40 mb-2">
-                  <Sparkles size={13} className="text-amber-400" />
+                  <Sparkles size={13} className="text-rose-400" />
                   <span>{releaseTitle}</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-wide">
@@ -263,7 +263,7 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
                 <div className="flex items-center gap-2 mt-2 text-xs font-mono text-[#aba5cc]">
                   <span>الإصدار الحالي: <strong className="text-slate-300">{updateInfo.currentVersion}</strong></span>
                   <ArrowRight size={13} className="text-[#c084fc]" />
-                  <span>الإصدار الجديد: <strong className="text-amber-400 text-sm font-bold">{updateInfo.latestVersion}</strong></span>
+                  <span>الإصدار الجديد: <strong className="text-rose-400 text-sm font-bold">{updateInfo.latestVersion}</strong></span>
                   {updateInfo.installerAsset?.size && (
                     <span className="text-[11px] bg-[#11091f] px-2 py-0.5 rounded border border-[#3d2166] text-[#c084fc]">
                       {(updateInfo.installerAsset.size / (1024 * 1024)).toFixed(1)} MB
@@ -274,10 +274,10 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
 
                 {/* تنبيه تجاوز الإصدارات الوسيطة لتوفير باقة الإنترنت والأمان */}
                 {updateInfo.skippedVersions && updateInfo.skippedVersions.length > 0 && (
-                  <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-right flex items-start gap-2.5 my-2">
-                    <Shield size={16} className="text-amber-400 shrink-0 mt-0.5" />
-                    <div className="text-xs text-amber-200 leading-relaxed">
-                      <span className="font-bold text-amber-300 block mb-0.5">
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-right flex items-start gap-2.5 my-2">
+                    <Shield size={16} className="text-rose-400 shrink-0 mt-0.5" />
+                    <div className="text-xs text-rose-200 leading-relaxed">
+                      <span className="font-bold text-rose-300 block mb-0.5">
                         توفير باقة الإنترنت والأمان:
                       </span>
                       تم تجاوز الإصدارات السابقة ({updateInfo.skippedVersions.join('، ')}) تلقائياً والترقية مباشرة لأحدث إصدار ({updateInfo.latestVersion}) لحماية باقة الإنترنت وتجنب التنزيلات المتكررة مع دمج كافة التحسينات لضمان أمان النظام.
@@ -355,8 +355,8 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
 
               {/* رسائل التثبيت أو الأخطاء */}
               {installing && (
-                <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs flex items-center gap-2 animate-fade-in">
-                  <RefreshCw size={16} className="animate-spin text-purple-400 shrink-0" />
+                <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs flex items-center gap-2 animate-fade-in">
+                  <RefreshCw size={16} className="animate-spin text-blue-400 shrink-0" />
                   <span>{statusMessage}</span>
                 </div>
               )}

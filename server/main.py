@@ -59,13 +59,28 @@ app.add_middleware(
         "http://127.0.0.1:3000",
         "http://127.0.0.1:5173",
         "http://127.0.0.1:4189",
+        "http://localhost:8087",
+        "http://127.0.0.1:8087",
         "app://.",
         "file://",
     ],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
+    allow_private_network=True,
 )
+
+
+@app.middleware("http")
+async def add_private_network_access_header(request: Request, call_next):
+    """دعم الوصول لشبكة السيرفر المحلية عبر متصفحات كروم وإيدج (Private Network Access - PNA)."""
+    if request.method == "OPTIONS":
+        response = await call_next(request)
+        response.headers["Access-Control-Allow-Private-Network"] = "true"
+        return response
+    response = await call_next(request)
+    response.headers["Access-Control-Allow-Private-Network"] = "true"
+    return response
 
 
 # ------------------------------------------------------------------ Rate limit
@@ -124,7 +139,7 @@ def require_api_key(
     if not API_KEY:
         return
     client_host = request.client.host if request.client else ""
-    if client_host in ("127.0.0.1", "::1", "localhost", "testclient"):
+    if client_host in ("127.0.0.1", "::1", "localhost", "testclient") or client_host.endswith("127.0.0.1"):
         return
     provided = (x_api_key or "").strip()
     # مقارنة ثابتة الزمن لمنع استنتاج المفتاح من فروق التوقيت

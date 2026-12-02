@@ -313,34 +313,59 @@ export const generateInvoicePdfBlob = async (
 };
 
 /**
- * تنزيل ملف الفاتورة PDF إلى جهاز المستخدم مباشرة
+ * استعراض ومعاينة ملف الفاتورة PDF مباشرة في تبويب جديد بالمتصفح
  */
-export const downloadInvoicePdf = async (
+export const viewInvoicePdf = async (
   invoice: Invoice,
   shopInfo?: string | ShopContactInfo
 ): Promise<string> => {
   const { blob, fileName } = await generateInvoicePdfBlob(invoice, shopInfo);
   const url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  return fileName;
+};
+
+/**
+ * تنزيل ملف الفاتورة PDF إلى جهاز المستخدم مباشرة مع خيار الفتح الفوري في المتصفح
+ */
+export const downloadInvoicePdf = async (
+  invoice: Invoice,
+  shopInfo?: string | ShopContactInfo,
+  openInViewer: boolean = true
+): Promise<string> => {
+  const { blob, fileName } = await generateInvoicePdfBlob(invoice, shopInfo);
+  const url = URL.createObjectURL(blob);
+  
+  // تنزيل الملف
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+  // فتح الملف في تبويب جديد ليعاينه المستخدم فوراً على الشاشة بدون حيرة
+  if (openInViewer) {
+    try {
+      window.open(url, '_blank');
+    } catch {}
+  }
+
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
   return fileName;
 };
 
 /**
  * إرسال ومشاركة الفاتورة كملف PDF على الواتساب
  * - في الهواتف والأجهزة الداعمة: يتم إرسال ملف الـ PDF مباشرة عبر مشاركة النظام Web Share.
- * - في المتصفح والكمبيوتر: يتم تنزيل ملف الـ PDF فوراً وفتح محادثة الواتساب مع رسالة الترحيب جاهزة لإرفاق الـ PDF.
+ * - في المتصفح والكمبيوتر: يتم تنزيل ملف الـ PDF فوراً وفتح محادثة الواتساب مع نص الفاتورة التفصيلي الرسمي شاملاً كافة الأصناف والأسعار.
  */
 export const sendInvoicePdfToWhatsApp = async (
   invoice: Invoice,
   targetPhone: string = '',
   shopInfo?: string | ShopContactInfo
-): Promise<{ ok: boolean; sharedVia: 'native_share' | 'whatsapp_web'; fileName: string }> => {
+): Promise<{ ok: boolean; sharedVia: 'native_share' | 'whatsapp_web'; fileName: string; pdfUrl: string }> => {
   const shop: ShopContactInfo = typeof shopInfo === 'string'
     ? { shopName: shopInfo }
     : (shopInfo || {});
@@ -355,8 +380,9 @@ export const sendInvoicePdfToWhatsApp = async (
 
   // 2. تجهيز ملف PDF حقيقي للمشاركة
   const pdfFile = new File([blob], fileName, { type: 'application/pdf' });
+  const fileUrl = URL.createObjectURL(blob);
 
-  // 3. المحاولة عبر Web Share API (ترسل الملف الفعلي للواتساب مباشرة)
+  // 3. المحاولة عبر Web Share API (ترسل الملف الفعلي للواتساب مباشرة على الموبايل)
   if (
     typeof navigator !== 'undefined' &&
     navigator.canShare &&
@@ -366,37 +392,71 @@ export const sendInvoicePdfToWhatsApp = async (
       await navigator.share({
         files: [pdfFile],
         title: `فاتورة إلكترونية #${invoice.id}`,
-        text: `مرحباً بك، مرفق فاتورتكم الإلكترونية (PDF) رقم #${invoice.id} بقيمة ${invoice.total} ج.م من ${shop.shopName || 'متجرنا'}.`
+        text: `مرحباً بك، مرفق فاتورتكم الإلكترونية (PDF) رقم #${invoice.id} بقيمة ${invoice.total} ج.م من ${shop.shopName || 'صالون Flare One'}.`
       });
-      return { ok: true, sharedVia: 'native_share', fileName };
+      return { ok: true, sharedVia: 'native_share', fileName, pdfUrl: fileUrl };
     } catch (e: any) {
-      // إذا ألغى المستخدم أو فشل، نكمل بالمسار السحابي/الويب
       if (e?.name === 'AbortError') {
-        return { ok: false, sharedVia: 'native_share', fileName };
+        return { ok: false, sharedVia: 'native_share', fileName, pdfUrl: fileUrl };
       }
     }
   }
 
   // 4. في الكمبيوتر / المتصفحات العادية:
-  // أ) تنزيل ملف الفاتورة PDF تلقائياً على جهاز المستخدم ليكون جاهزاً للإرفاق
-  const fileUrl = URL.createObjectURL(blob);
-  const downloadLink = document.createElement('a');
-  downloadLink.href = fileUrl;
-  downloadLink.download = fileName;
-  document.body.appendChild(downloadLink);
-  downloadLink.click();
-  document.body.removeChild(downloadLink);
-  setTimeout(() => URL.revokeObjectURL(fileUrl), 10000);
+  // أ) تنزيل ملف الفاتورة PDF تلقائياً على جهاز المستخدم
+  try {
+    const downloadLink = document.createElement('a');
+    downloadLink.href = fileUrl;
+    downloadLink.download = fileName;
+    document.body.appendChild(downloadLink);
+    downloadLink.click();
+    document.body.removeChild(downloadLink);
+  } catch (err) {
+    console.warn('[PDF Download Error]', err);
+  }
 
-  // ب) فتح شات الواتساب مع العميل
-  const shopTitle = shop.shopName ? `من ${shop.shopName}` : '';
-  const message = `مرحباً بك 🌹
-مرفق فاتورتكم الإلكترونية الرسمية (PDF) رقم #${invoice.id} ${shopTitle}.
+  // ب) فتح شات الواتساب مع العميل متضمناً الفاتورة الرسمية التفصيلية الكاملة
+  const shopTitle = shop.shopName || invoice.branchName || 'Flare One';
+  const d = invoice.timestamp
+    ? new Date(invoice.timestamp)
+    : (invoice.date ? new Date(invoice.date) : new Date());
+
+  const dateStr = !isNaN(d.getTime()) ? d.toLocaleDateString('ar-EG') : (invoice.date || '');
+  const timeStr = !isNaN(d.getTime()) ? d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', hour12: true }) : '';
+
+  const itemsLines = (invoice.items || []).map(item => 
+    `• ${item.name} × ${item.quantity} = ${(item.price * item.quantity).toLocaleString('en-US')} ج.م`
+  ).join('\n');
+
+  let paymentText = 'نقدي';
+  if (invoice.paymentMethod === 'card' || invoice.paymentMethod === 'visa') paymentText = 'بطاقة بنكية / إنستاباي';
+  else if (invoice.paymentMethod === 'credit') paymentText = 'على الحساب (آجل)';
+  else if (invoice.paymentMethod === 'wallet') paymentText = 'محفظة إلكترونية';
+  else if (invoice.paymentMethod === 'split') paymentText = 'دفع مركب / مجزأ';
+
+  const staffStr = invoice.staffName ? `*الكاشير / المصفف:* ${invoice.staffName}\n` : '';
+  const customerStr = invoice.customerName ? `*العميل:* ${invoice.customerName}\n` : '';
+  const addressStr = shop.address ? `\n*العنوان:* ${shop.address}` : '';
+  const phoneStr = shop.phone ? `\n*للتواصل:* ${shop.phone}` : '';
+
+  const discountAmount = invoice.discountAmount !== undefined
+    ? Number(invoice.discountAmount)
+    : (invoice.discountPercent && invoice.subtotal ? ((invoice.subtotal * invoice.discountPercent) / 100) : 0);
+  const discountLine = discountAmount > 0 ? `*الخصم (${invoice.discountPercent || 0}%):* -${discountAmount.toLocaleString('en-US')} ج.م\n` : '';
+
+  const message = `*فاتورة إلكترونية معتمدة - ${shopTitle}*
 ━━━━━━━━━━━━━━━━━━
-• إجمالي الفاتورة: ${(invoice.total || 0).toLocaleString('en-US')} ج.م
-• التاريخ: ${invoice.date || new Date().toLocaleDateString('ar-EG')}
+*رقم الفاتورة:* #${invoice.id}
+*التاريخ:* ${dateStr} ${timeStr ? `(${timeStr})` : ''}
+${customerStr}${staffStr}━━━━━━━━━━━━━━━━━━
+*الأصناف والخدمات:*
+${itemsLines || '• خدمات عامة'}
 ━━━━━━━━━━━━━━━━━━
-📄 تم حفظ نسخة الـ PDF الرسمية؛ نسعد دائماً بخدمتكم!`;
+${discountLine}*الإجمالي المستحق:* ${(invoice.total || 0).toLocaleString('en-US')} ج.م
+*طريقة الدفع:* ${paymentText}
+━━━━━━━━━━━━━━━━━━
+تم توثيق وحفظ نسخة الـ PDF الرسمية للفاتورة.
+نسعد دائماً بخدمتكم في ${shopTitle}!${addressStr}${phoneStr}`;
 
   const waUrl = cleanPhone
     ? `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`
@@ -404,5 +464,7 @@ export const sendInvoicePdfToWhatsApp = async (
 
   window.open(waUrl, '_blank');
 
-  return { ok: true, sharedVia: 'whatsapp_web', fileName };
+  setTimeout(() => URL.revokeObjectURL(fileUrl), 60000);
+
+  return { ok: true, sharedVia: 'whatsapp_web', fileName, pdfUrl: fileUrl };
 };

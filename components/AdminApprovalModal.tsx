@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { Shield, Lock, Keypad, X, Check, AlertTriangle, KeyRound } from './Icons';
 import { useApp } from '../context/AppContext';
 import { User } from '../types';
@@ -126,7 +126,7 @@ export const AdminApprovalModal: React.FC<AdminApprovalModalProps> = ({
         {/* Header */}
         <div className="p-5 pb-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
               <Shield size={20} className="stroke-[2.5]" />
             </div>
             <div>
@@ -150,7 +150,7 @@ export const AdminApprovalModal: React.FC<AdminApprovalModalProps> = ({
         {/* Action Details Banner */}
         <div className="p-4 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-start gap-2.5">
-            <AlertTriangle size={16} className="text-amber-500 shrink-0 mt-0.5" />
+            <AlertTriangle size={16} className="text-rose-500 shrink-0 mt-0.5" />
             <div className="text-xs">
               <p className="font-extrabold text-slate-800 dark:text-slate-200">
                 {actionTitle}
@@ -222,9 +222,9 @@ export const AdminApprovalModal: React.FC<AdminApprovalModalProps> = ({
 
             {/* Keypad Grid */}
             <div className="grid grid-cols-3 gap-2 max-w-[260px] mx-auto">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].map(btn => {
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'DEL'].map(btn => {
                 const isClear = btn === 'C';
-                const isBack = btn === '⌫';
+                const isBack = btn === 'DEL';
                 return (
                   <button
                     key={btn}
@@ -243,7 +243,13 @@ export const AdminApprovalModal: React.FC<AdminApprovalModalProps> = ({
                         : 'bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 shadow-2xs hover:border-primary-400'
                     }`}
                   >
-                    {btn}
+                    {isBack ? (
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414-6.414A2 2 0 0110.828 5H20a2 2 0 012 2v10a2 2 0 01-2 2h-9.172a2 2 0 01-1.414-.586L3 12z" />
+                      </svg>
+                    ) : (
+                      btn
+                    )}
                   </button>
                 );
               })}

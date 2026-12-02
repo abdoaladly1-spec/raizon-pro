@@ -1,5 +1,6 @@
 /* تم فصل هذا الملف من App.tsx (نظام ProCashier) */
 import React, { useState, useRef, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { LayoutDashboard, FileText, Users, Calendar, Package, Settings, LogOut, Plus, Trash2, Printer, Globe, DollarSign, TrendingUp, AlertCircle, Clock, Sun, Moon, Flask, Sparkles, Search, HelpCircle, Keyboard, Award, PauseCircle, X, CreditCard, Scissors, Eye, EyeOff, Keypad, User, ArrowLeft, ChevronRight, Wallet, Banknote, PieChart, Activity, Fingerprint, WifiOff, Wifi, Check, Info, ArrowUp, ArrowDown, Filter, Tag, MapPin, BarChart2, RefreshCw } from './Icons';
 import { Invoice, Item, Reservation, Expense, Note, User as UserType, ClosingReport, Category, Location, Supplier } from '../types';
@@ -36,15 +37,15 @@ export const FilterModal = ({ isOpen, onClose, onApply, initialFilters, showDate
 
     if (!isOpen) return null;
 
-    return (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
-            <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-2xl w-full max-w-md animate-scale-in border border-slate-200 dark:border-slate-700">
+    const content = (
+        <div className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center bg-slate-950/80 backdrop-blur-md animate-fade-in p-4" onClick={onClose}>
+            <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-2xl w-full max-w-md animate-scale-in border border-slate-200 dark:border-slate-700 relative" onClick={e => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xl font-bold flex items-center gap-2">
                         <Filter size={20} className="text-primary-600"/> 
                         {t('filter_search')}
                     </h3>
-                    <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full"><X size={20}/></button>
+                    <button onClick={onClose} className="p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full cursor-pointer"><X size={20}/></button>
                 </div>
 
                 <div className="space-y-4">
@@ -103,5 +104,10 @@ export const FilterModal = ({ isOpen, onClose, onApply, initialFilters, showDate
             </div>
         </div>
     );
+
+    if (typeof document !== 'undefined') {
+        return createPortal(content, document.body);
+    }
+    return content;
 };
 

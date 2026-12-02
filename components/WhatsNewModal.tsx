@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Sparkles, Check, X, ArrowRight, Shield } from './Icons';
 
 interface WhatsNewModalProps {
@@ -29,15 +29,15 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
   return (
     <div className="fixed inset-0 z-[11000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in font-sans select-none" dir="rtl">
       <div 
-        className="relative w-full max-w-md rounded-2xl border border-purple-500/30 shadow-[0_0_50px_rgba(168,85,247,0.35)] overflow-hidden text-slate-100 animate-scale-in"
+        className="relative w-full max-w-md rounded-2xl border border-blue-500/30 shadow-[0_0_50px_rgba(168,85,247,0.35)] overflow-hidden text-slate-100 animate-scale-in"
         style={{
           background: 'linear-gradient(180deg, #161026 0%, #0d0917 100%)'
         }}
       >
         {/* Header decoration */}
         <div className="p-6 pb-4 text-center relative">
-          <div className="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-400/30 text-purple-300 mx-auto flex items-center justify-center text-2xl shadow-lg shadow-purple-500/20 mb-3">
-            <Sparkles size={28} className="text-amber-400 animate-pulse" />
+          <div className="w-14 h-14 rounded-2xl bg-blue-500/20 border border-blue-400/30 text-blue-300 mx-auto flex items-center justify-center text-2xl shadow-lg shadow-purple-500/20 mb-3">
+            <Sparkles size={28} className="text-rose-400 animate-pulse" />
           </div>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold mb-2">
@@ -63,7 +63,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
             ) : (
               defaultFeatures.map((item, idx) => (
                 <div key={idx} className="flex items-start gap-2.5">
-                  <span className="w-5 h-5 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center shrink-0 text-xs font-bold mt-0.5">
+                  <span className="w-5 h-5 rounded-lg bg-blue-500/20 text-blue-300 flex items-center justify-center shrink-0 text-xs font-bold mt-0.5">
                     <Check size={12} />
                   </span>
                   <div>
@@ -81,7 +81,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-black text-sm shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+            className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-blue-500 text-white font-black text-sm shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
           >
             <span>رائع! بدء الاستخدام</span>
             <ArrowRight size={16} />

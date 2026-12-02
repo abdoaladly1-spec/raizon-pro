@@ -410,7 +410,7 @@ export const printXReportThermal = (
 
   const bodyHtml = `
     <div style="text-align: center; font-size: 10px; font-weight: bold; background: #fff3cd; border: 1px dashed #856404; padding: 4px; margin-bottom: 6px; border-radius: 4px;">
-      ⚠️ قراءة استرشادية مؤقتة (X-Report)<br/>
+      تنبيه: قراءة استرشادية مؤقتة (X-Report)<br/>
       الوردية مستمرة ولم يتم تصفير الحسابات
     </div>
 
@@ -990,7 +990,7 @@ export const printStaffPayslipThermal = (
 ) => {
   const now = new Date();
   const dateStr = now.toLocaleDateString('ar-EG', { year: 'numeric', month: 'numeric', day: 'numeric' });
-  const slipId = `PAY-${data.staff.id.slice(0, 6).toUpperCase()}-${Date.now().toString().slice(-4)}`;
+  const slipId = `PAY-${String(data.staff.id || '').slice(0, 6).toUpperCase()}-${Date.now().toString().slice(-4)}`;
   const totalGross = data.totalSalaries + data.totalCommissions;
   const totalCuts = data.totalAdvances + data.totalDeductions;
 
@@ -1110,45 +1110,56 @@ export const printStaffStatementThermal = (
   const dateStr = now.toLocaleDateString('ar-EG', { year: 'numeric', month: 'numeric', day: 'numeric' });
 
   const bodyHtml = `
-    <table class="thermal-table">
+    <table class="thermal-table" style="border: 1px solid #000; margin-bottom: 5px;">
       <tr>
-        <th style="width: 32%;">التاريخ</th>
-        <td dir="ltr" style="font-family: monospace;">${dateStr}</td>
+        <th style="width: 32%; background: #c4c8d0; border-color: #000; text-align: center;">التاريخ</th>
+        <td dir="ltr" style="font-family: monospace; text-align: center; border-color: #000;">${dateStr}</td>
       </tr>
       <tr>
-        <th>الموظف</th>
-        <td style="font-weight: 800;">${staff.name}</td>
+        <th style="background: #c4c8d0; border-color: #000; text-align: center;">الموظف</th>
+        <td style="font-weight: 800; text-align: center; border-color: #000;">${staff.name}</td>
       </tr>
       ${staff.role ? `
       <tr>
-        <th>الوظيفة</th>
-        <td>${staff.role}</td>
+        <th style="background: #c4c8d0; border-color: #000; text-align: center;">الوظيفة</th>
+        <td style="text-align: center; border-color: #000;">${staff.role}</td>
+      </tr>` : ''}
+      ${staff.phone ? `
+      <tr>
+        <th style="background: #c4c8d0; border-color: #000; text-align: center;">الهاتف</th>
+        <td dir="ltr" style="font-family: monospace; text-align: center; border-color: #000;">${staff.phone}</td>
       </tr>` : ''}
     </table>
 
-    <div class="thermal-box">
-      <div class="thermal-row">
-        <span>إجمالي المبيعات المنفذة:</span>
-        <span style="font-family: monospace; font-weight: bold;">${(fin.invoicesTotal || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-      <div class="thermal-row">
-        <span>(+) إجمالي العمولات المكتسبة:</span>
-        <span style="font-family: monospace; font-weight: bold;">+${(fin.totalCommissions || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-      <div class="thermal-row">
-        <span>(-) إجمالي السلف والمسحوبات:</span>
-        <span style="font-family: monospace; font-weight: bold;">-${(fin.totalAdvances || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-      <div class="thermal-row">
-        <span>(-) إجمالي الجزاءات والخصومات:</span>
-        <span style="font-family: monospace; font-weight: bold;">-${(fin.totalDeductions || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-    </div>
+    <table class="thermal-table" style="border: 1px solid #000; margin-bottom: 5px;">
+      <thead>
+        <tr>
+          <th style="background: #c4c8d0; border-color: #000; text-align: center;">البيان</th>
+          <th style="width: 36%; background: #c4c8d0; border-color: #000; text-align: center;">القيمة</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: bold;">(+) العمولات المكتسبة</td>
+          <td style="font-family: monospace; font-weight: bold; text-align: center; border-color: #000;">+${(fin.totalCommissions || 0).toLocaleString('en-US')} ج.م</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: bold;">(-) السلف والمسحوبات</td>
+          <td style="font-family: monospace; font-weight: bold; text-align: center; border-color: #000;">-${(fin.totalAdvances || 0).toLocaleString('en-US')} ج.م</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: bold;">(-) الجزاءات والخصومات</td>
+          <td style="font-family: monospace; font-weight: bold; text-align: center; border-color: #000;">-${(fin.totalDeductions || 0).toLocaleString('en-US')} ج.م</td>
+        </tr>
+      </tbody>
+    </table>
 
-    <div class="thermal-total-banner">
-      <span>صافي المستحق للصرف:</span>
-      <span style="font-family: monospace; font-size: 13px;">${(fin.netDue || 0).toLocaleString('en-US')} ج.م</span>
-    </div>
+    <table class="thermal-table" style="border: 1px solid #000; margin-bottom: 8px;">
+      <tr>
+        <th style="width: 50%; background: #c4c8d0; border-color: #000; text-align: center; font-size: 12px; font-weight: 900;">صافي المستحق للصرف</th>
+        <td style="font-family: monospace; font-size: 13px; font-weight: 900; text-align: center; border-color: #000;">${(fin.netDue || 0).toLocaleString('en-US')} ج.م</td>
+      </tr>
+    </table>
 
     <div class="thermal-signatures">
       <div class="thermal-sign-line">توقيع واستلام الموظف</div>

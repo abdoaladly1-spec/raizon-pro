@@ -1,4 +1,4 @@
-/*
+﻿/*
  * Copyright (c) 2025 Ibrahim Nawar Salon. All Rights Reserved.
  * This software is the confidential and proprietary information of Ibrahim Nawar Salon.
  * Unauthorized copying of this file, via any medium is strictly prohibited.
@@ -10,7 +10,7 @@ import { Intro } from './components/Intro';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import { LayoutDashboard, FileText, Users, Calendar, Package, Settings, LogOut, Plus, Trash2, Printer, Globe, DollarSign, TrendingUp, AlertCircle, Clock, Sun, Moon, Flask, Sparkles, Search, HelpCircle, Keyboard, Award, PauseCircle, X, CreditCard, Scissors, Eye, EyeOff, Keypad, Key, User, Lock, ArrowLeft, ChevronRight, ChevronDown, Wallet, Banknote, PieChart, Activity, Fingerprint, WifiOff, Wifi, Check, Info, ArrowUp, ArrowDown, Filter, Tag, MapPin, BarChart2, RefreshCw, Truck, Bell, AlertTriangle, Shield, Phone, Copy, Building, History, Layers, Smartphone, Laptop, CheckCircle2, Cloud } from './components/Icons';
 import { Invoice, Item, Reservation, Expense, Note, User as UserType, ClosingReport, Category, Location, Supplier } from './types';
-import { testConnection, onSyncStatus, flushQueue, getSyncStatus, pushBackup, fetchBackup, clearSyncError, resetSyncStatus, type SyncStatus } from './lib/serverSync';
+import { testConnection, onSyncStatus, flushQueue, getSyncStatus, getQueue, pushBackup, fetchBackup, clearSyncError, resetSyncStatus, type SyncStatus } from './lib/serverSync';
 import { startAutoBackupScheduler } from './lib/autoBackupScheduler';
 import { Card, Button, Input, ToastContainer, SimpleBarChart, useSound, useLiveTick, ModalShell } from './components/ui';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -22,6 +22,15 @@ import { UpdateModal, type UpdateInfo } from './components/UpdateModal';
 import { WhatsNewModal } from './components/WhatsNewModal';
 import { SupabaseAccountMenu } from './components/SupabaseAccountMenu';
 import { SupabaseOnboardingModal } from './components/SupabaseOnboardingModal';
+import { TouchKeyboard } from './components/TouchKeyboard';
+import { PaymentMethodsConfig } from './components/PaymentMethodsConfig';
+import {
+  DEFAULT_ENABLED_PAYMENT_METHODS,
+  DEFAULT_PAYMENT_FEE_TIERS,
+  DEFAULT_EXTRA_STEP_AMOUNT,
+  DEFAULT_EXTRA_STEP_VALUE,
+  DEFAULT_FEE_PER_1000,
+} from './lib/paymentFees';
 import { 
   isCloudAccountConfigured, 
   getCloudAccount, 
@@ -38,6 +47,7 @@ import { RAIZON_LOGO_URI } from './lib/logoData';
 import { isMainBranch } from './lib/branchUtils';
 import { AdminBranchSelectionScreen } from './components/AdminBranchSelectionScreen';
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal';
+import { ErrorPageView } from './components/ErrorPageView';
 /**
  * تحميل ذكي ومرن للصفحات مع إعادة المحاولة التلقائية والتعافي الفوري من أخطاء الـ Chunks
  */
@@ -105,6 +115,7 @@ const SuppliersPage = lazyWithRetry(() => import('./pages/SuppliersPage').then(m
 const PurchaseOrdersPage = lazyWithRetry(() => import('./pages/PurchaseOrdersPage').then(m => ({ default: m.PurchaseOrdersPage })));
 const InventoryHistoryPage = lazyWithRetry(() => import('./pages/InventoryHistoryPage').then(m => ({ default: m.InventoryHistoryPage })));
 const ClosingHistoryPage = lazyWithRetry(() => import('./pages/ClosingHistoryPage').then(m => ({ default: m.ClosingHistoryPage })));
+const DrawerMovementsPage = lazyWithRetry(() => import('./pages/DrawerMovementsPage').then(m => ({ default: m.DrawerMovementsPage })));
 const NotificationsPage = lazyWithRetry(() => import('./pages/NotificationsPage').then(m => ({ default: m.NotificationsPage })));
 
 // --- Hooks ---
@@ -122,13 +133,11 @@ const ScreenSaver = ({ onActive }: { onActive: () => void }) => {
             onClick={onActive}
             onMouseMove={onActive}
             onKeyDown={onActive}
-            className="fixed inset-0 z-[200] bg-black flex flex-col items-center justify-center cursor-none animate-fade-in overflow-hidden"
+            className="fixed inset-0 z-[200] bg-[#090d16] flex flex-col items-center justify-center cursor-none animate-fade-in overflow-hidden"
         >
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-900/20 via-black to-purple-900/20 animate-pulse"></div>
-            
             {/* ScreenSaver Brand Center */}
             <div className="relative z-10 text-center space-y-8">
-                <div className="w-24 h-24 mx-auto bg-slate-900/80 rounded-3xl flex items-center justify-center backdrop-blur-md border border-slate-800 shadow-xl p-3">
+                <div className="w-24 h-24 mx-auto bg-[#0f1623] rounded-2xl flex items-center justify-center border border-slate-800 shadow-lg p-3">
                     <img src={RAIZON_LOGO_URI} alt="فلير وان - Flare One" className="w-full h-full object-contain" />
                 </div>
                 
@@ -137,11 +146,11 @@ const ScreenSaver = ({ onActive }: { onActive: () => void }) => {
                     <p className="text-xl text-slate-400 font-light">{formatDate(time)}</p>
                 </div>
 
-                <div className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-500">
+                <div className="text-2xl font-bold text-emerald-400">
                     {state.settings.shopName}
                 </div>
                 
-                <p className="text-slate-600 text-sm animate-pulse mt-12">{t('touch_resume')}</p>
+                <p className="text-slate-600 text-sm mt-12">{t('touch_resume')}</p>
             </div>
         </div>
     );
@@ -160,17 +169,17 @@ const getUserAvatarStyle = (user?: { role?: string; username?: string; name?: st
   const role = (user?.role || '').toLowerCase();
   const username = (user?.username || '').toLowerCase();
 
-  // المدير: لون عنبري ذهبي رصين
+  // المدير: لون أصفر ذهبي مميز
   if (role === 'admin' || username === 'admin') {
     return {
       isAdmin: true,
       label: 'مدير النظام',
-      className: 'bg-amber-500 text-slate-950 font-bold',
-      cssBackground: '#f59e0b',
+      className: 'bg-yellow-500 text-slate-950 font-bold',
+      cssBackground: '#eab308',
       textColor: '#0f172a',
-      ringColor: '#f59e0b',
+      ringColor: '#eab308',
       shadowColor: 'transparent',
-      borderColor: '#d97706',
+      borderColor: '#ca8a04',
     };
   }
 
@@ -274,7 +283,7 @@ const formatSyncRelativeTime = (timestamp?: number | null, nowMs: number = Date.
 const MainContent = () => {
   const { 
     logout, t, toggleLanguage, language, currentUser, theme, toggleTheme, updateSettings, triggerOpenCashDrawer, 
-    glassNeon, toggleGlassNeon, state, addToast, addAuditLog,
+    glassNeon, toggleGlassNeon, state, addToast, addAuditLog, addLocation,
     settingsDirty, saveSettingsHandlerRef, discardSettingsHandlerRef 
   } = useApp();
   const [pendingNavigation, setPendingNavigation] = useState<string | null>(null);
@@ -292,6 +301,13 @@ const MainContent = () => {
       return;
     }
     setActiveTab(targetTab as any);
+    try {
+      if (typeof window !== 'undefined') {
+        window.location.hash = `#/${targetTab}`;
+      }
+    } catch {
+      // ignore
+    }
   };
 
   const handleConfirmSaveAndNavigate = async () => {
@@ -316,12 +332,61 @@ const MainContent = () => {
     setPendingNavigation(null);
     if (next) setActiveTab(next as any);
   };
-  const [activeTab, setActiveTab] = useState('dashboard' as 'dashboard' | 'create_invoice' | 'invoices' | 'returns' | 'inventory' | 'categories' | 'locations' | 'suppliers' | 'purchase_orders' | 'inventory_history' | 'clients' | 'debts' | 'reservations' | 'stats' | 'settings' | 'expenses' | 'notifications' | 'staff' | 'closing' | 'closing_history' | 'notes' | 'users' | 'audit_logs');
+  const [activeTab, setActiveTab] = useState('dashboard' as 'dashboard' | 'create_invoice' | 'invoices' | 'returns' | 'inventory' | 'categories' | 'locations' | 'suppliers' | 'purchase_orders' | 'inventory_history' | 'clients' | 'debts' | 'reservations' | 'stats' | 'settings' | 'expenses' | 'drawer_movements' | 'notifications' | 'staff' | 'closing' | 'closing_history' | 'notes' | 'users' | 'audit_logs' | '404' | '403');
   const [showStats, setShowStats] = useState(true);
   const [showSearch, setShowSearch] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 1024 : false);
   const [showNotifications, setShowNotifications] = useState(false);
+
+  // طي الشريط الجانبي تلقائياً على الشاشات الصغيرة وأجهزة الموبايل لضمان اتساع ووضوح الشاشات
+  useEffect(() => {
+    const handleAutoCollapse = () => {
+      if (window.innerWidth < 1024) {
+        setSidebarCollapsed(true);
+      }
+    };
+    window.addEventListener('resize', handleAutoCollapse);
+    return () => window.removeEventListener('resize', handleAutoCollapse);
+  }, []);
+
+  // مزامنة الـ URL Hash لتمكين الروابط المباشرة وتفعيل صفحات 404 و 403
+  useEffect(() => {
+    const handleHashRouting = () => {
+      if (typeof window === 'undefined') return;
+      const rawHash = (window.location.hash || '')
+        .replace(/^#\/?/, '')
+        .split('?')[0]
+        .replace(/\/+$/, '')
+        .toLowerCase()
+        .trim();
+      if (!rawHash || rawHash === 'home' || rawHash === 'index' || rawHash === 'index.html') {
+        setActiveTab('dashboard');
+        return;
+      }
+      if (rawHash === '403' || rawHash === 'forbidden') {
+        setActiveTab('403' as any);
+      } else if (rawHash === '404' || rawHash === 'notfound') {
+        setActiveTab('404' as any);
+      } else {
+        const validTabs = [
+          'dashboard', 'create_invoice', 'invoices', 'returns', 'inventory',
+          'categories', 'locations', 'suppliers', 'purchase_orders', 'inventory_history',
+          'clients', 'debts', 'reservations', 'stats', 'settings', 'expenses', 'drawer_movements',
+          'notifications', 'staff', 'closing', 'closing_history', 'notes', 'users', 'audit_logs'
+        ];
+        if (validTabs.includes(rawHash)) {
+          setActiveTab(rawHash as any);
+        } else {
+          setActiveTab('404' as any);
+        }
+      }
+    };
+
+    handleHashRouting();
+    window.addEventListener('hashchange', handleHashRouting);
+    return () => window.removeEventListener('hashchange', handleHashRouting);
+  }, []);
 
   // حساب التنبيهات الذكية الحية
   const lowStockItems = useMemo(() => state.items.filter(i => i.trackStock && i.quantity <= i.alertThreshold), [state.items]);
@@ -454,33 +519,38 @@ const MainContent = () => {
     return () => window.removeEventListener('keydown', handleKey);
   }, []);
 
-  const navItems = useMemo(() => [
-      { id: 'dashboard', icon: LayoutDashboard, label: t('dashboard'), group: t('nav_group_overview') },
-      { id: 'create_invoice', icon: Plus, label: t('new_invoice'), group: t('nav_group_overview') },
-      { id: 'invoices', icon: FileText, label: t('invoices'), group: t('nav_group_daily') },
-      { id: 'returns', icon: RefreshCw, label: t('returns'), group: t('nav_group_daily') },
-      { id: 'expenses', icon: TrendingUp, label: t('expenses'), group: t('nav_group_daily') },
-      { id: 'notifications', icon: Bell, label: language === 'ar' ? 'الإشعارات' : 'Notifications', group: t('nav_group_daily'), badge: unreadAdminNotificationsCount > 0 ? unreadAdminNotificationsCount : undefined },
-      { id: 'closing', icon: Wallet, label: t('closing'), group: t('nav_group_daily') },
-      { id: 'closing_history', icon: History, label: language === 'ar' ? 'سجل الإقفال' : 'Closing Records', group: t('nav_group_daily') },
-      { id: 'clients', icon: Users, label: t('clients'), group: t('nav_group_daily') },
-      { id: 'debts', icon: CreditCard, label: t('debts') || 'الديون والآجل', group: t('nav_group_daily') },
-      { id: 'reservations', icon: Calendar, label: t('reservations'), group: t('nav_group_daily'), badge: upcomingReservations.length > 0 ? upcomingReservations.length : undefined },
-      { id: 'inventory', icon: Package, label: t('inventory'), group: t('nav_group_inventory') },
-      { id: 'staff', icon: Users, label: t('staff_management'), group: t('nav_group_inventory') },
-      { id: 'stats', icon: BarChart2, label: t('analytics'), group: t('nav_group_system') },
-      { id: 'notes', icon: FileText, label: t('notes'), group: t('nav_group_system') },
-      { id: 'locations', icon: MapPin, label: language === 'ar' ? 'الفروع' : 'Branches', group: t('nav_group_system') },
-      { id: 'settings', icon: Settings, label: t('settings'), group: t('nav_group_system') },
-  ].filter(item => {
-      if (item.id === 'locations') return currentUser?.role === 'admin';
-      if (currentUser?.role === 'admin') return true;
-      if (!currentUser?.permissions) return true;
-      if (item.id === 'closing_history') return currentUser.permissions.includes('closing') || currentUser.permissions.includes('closing_history');
-      if (item.id === 'create_invoice') return currentUser.permissions.includes('create_invoice');
-      if (item.id === 'dashboard') return currentUser.permissions.includes('dashboard');
-      return currentUser.permissions.includes(item.id);
-  }), [t, language, unreadAdminNotificationsCount, currentUser?.role, currentUser?.permissions]);
+  const allNavItems = useMemo(() => [
+      { id: 'dashboard', icon: LayoutDashboard, label: language === 'ar' ? 'الملخص والدرج' : 'Overview & Drawer', group: language === 'ar' ? 'العمليات اليومية' : 'Daily Operations' },
+      { id: 'create_invoice', icon: Plus, label: language === 'ar' ? 'الكاشير السريع' : 'Quick POS', group: language === 'ar' ? 'العمليات اليومية' : 'Daily Operations' },
+      { id: 'reservations', icon: Calendar, label: language === 'ar' ? 'الحجوزات' : 'Appointments', group: language === 'ar' ? 'العمليات اليومية' : 'Daily Operations', badge: upcomingReservations.length > 0 ? upcomingReservations.length : undefined },
+      { id: 'invoices', icon: FileText, label: language === 'ar' ? 'الفواتير' : 'Invoices', group: language === 'ar' ? 'العمليات اليومية' : 'Daily Operations' },
+      { id: 'inventory', icon: Package, label: language === 'ar' ? 'المخزن' : 'Inventory', group: language === 'ar' ? 'العمليات اليومية' : 'Daily Operations', badge: lowStockItems.length > 0 ? lowStockItems.length : undefined },
+      { id: 'closing', icon: Wallet, label: language === 'ar' ? 'تقفيل الوردية' : 'Shift Closing', group: language === 'ar' ? 'العمليات اليومية' : 'Daily Operations' },
+      // الأقسام الإدارية الإضافية (تظهر في الوضع الشامل)
+      { id: 'returns', icon: RefreshCw, label: t('returns'), group: language === 'ar' ? 'إدارة المبيعات' : 'Sales Management' },
+      { id: 'expenses', icon: TrendingUp, label: t('expenses'), group: language === 'ar' ? 'إدارة المبيعات' : 'Sales Management' },
+      { id: 'drawer_movements', icon: Wallet, label: language === 'ar' ? 'الإيداعات والسحوبات' : 'Deposits & Withdrawals', group: language === 'ar' ? 'إدارة المبيعات' : 'Sales Management' },
+      { id: 'closing_history', icon: History, label: language === 'ar' ? 'سجل الإقفال' : 'Closing Records', group: language === 'ar' ? 'إدارة المبيعات' : 'Sales Management' },
+      { id: 'clients', icon: Users, label: t('clients'), group: language === 'ar' ? 'العملاء والفريق' : 'CRM & Team' },
+      { id: 'debts', icon: CreditCard, label: t('debts') || 'الديون والآجل', group: language === 'ar' ? 'العملاء والفريق' : 'CRM & Team' },
+      { id: 'staff', icon: Scissors, label: t('staff_management'), group: language === 'ar' ? 'العملاء والفريق' : 'CRM & Team' },
+      { id: 'stats', icon: BarChart2, label: t('analytics'), group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin' },
+      { id: 'notes', icon: FileText, label: t('notes'), group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin' },
+      { id: 'locations', icon: MapPin, label: language === 'ar' ? 'الفروع' : 'Branches', group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin' },
+      { id: 'settings', icon: Settings, label: t('settings'), group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin' },
+  ], [language, upcomingReservations.length, lowStockItems.length, t]);
+
+  const navItems = useMemo(() => {
+      return allNavItems.filter(item => {
+          if (item.id === 'locations') return currentUser?.role === 'admin';
+          if (currentUser?.role === 'admin') return true;
+          if (!currentUser?.permissions) return true;
+          if (item.id === 'closing_history' || item.id === 'drawer_movements') return currentUser.permissions.includes('closing') || currentUser.permissions.includes(item.id);
+          if (item.id === 'create_invoice') return currentUser.permissions.includes('create_invoice');
+          if (item.id === 'dashboard') return currentUser.permissions.includes('dashboard');
+          return currentUser.permissions.includes(item.id);
+      });
+  }, [allNavItems, currentUser?.role, currentUser?.permissions]);
 
   // توجيه تلقائي للكاشير إلى أول قسم مسموح به عند تسجيل الدخول
   useEffect(() => {
@@ -493,42 +563,56 @@ const MainContent = () => {
   }, [currentUser?.role, currentUser?.permissions, navItems, activeTab]);
 
   const renderContent = () => {
+      // 1. تفعيل صفحة 404 (الصفحة غير موجودة) عند الوصول لرابط غير معرّف
+      if (activeTab === ('404' as any)) {
+          return (
+              <ErrorPageView
+                  mode="404"
+                  onGoHome={() => handleNavigate('dashboard')}
+                  onGoBack={() => window.history.back()}
+                  onNavigateTab={handleNavigate}
+              />
+          );
+      }
+
+      // 2. تفعيل صفحة 403 (الوصول محظور)
+      if (activeTab === ('403' as any)) {
+          return (
+              <ErrorPageView
+                  mode="403"
+                  onGoHome={() => handleNavigate('dashboard')}
+                  onGoBack={() => window.history.back()}
+                  onSwitchUser={logout}
+                  onNavigateTab={handleNavigate}
+              />
+          );
+      }
+
       // حماية الأقسام والتحقق من صلاحية الكاشير قبل العرض
       if (currentUser?.role !== 'admin' && currentUser?.permissions) {
           const isAllowed = 
-              activeTab === 'closing_history' ? (currentUser.permissions.includes('closing') || currentUser.permissions.includes('closing_history')) :
+              activeTab === 'closing_history' || activeTab === 'drawer_movements' ? (currentUser.permissions.includes('closing') || currentUser.permissions.includes(activeTab)) :
               activeTab === 'categories' || activeTab === 'inventory_history' ? currentUser.permissions.includes('inventory') :
               activeTab === 'suppliers' || activeTab === 'purchase_orders' ? currentUser.permissions.includes('suppliers') :
               currentUser.permissions.includes(activeTab);
 
           if (!isAllowed) {
-              const fallback = navItems[0]?.id || (currentUser.permissions.includes('create_invoice') ? 'create_invoice' : 'closing');
+              const currentItem = allNavItems.find(n => n.id === activeTab);
               return (
-                  <div className="flex flex-col items-center justify-center min-h-[60vh] text-center p-6 animate-fade-in">
-                      <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center mb-4">
-                          <Lock size={32} />
-                      </div>
-                      <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-2">
-                          {language === 'ar' ? 'غير مصرح بالدخول لهذا القسم' : 'Access Restricted'}
-                      </h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mb-6 leading-relaxed">
-                          {language === 'ar' 
-                              ? 'حسابك الحالي لا يمتلك الصلاحية الكافية للوصول إلى هذا القسم. يمكنك مراجعة مدير النظام لتعديل صلاحياتك.' 
-                              : 'Your account does not have permission to access this section. Please contact your manager.'}
-                      </p>
-                      <button
-                          onClick={() => setActiveTab(fallback as any)}
-                          className="px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer"
-                      >
-                          {language === 'ar' ? 'الانتقال إلى القسم المصرح لك به' : 'Go to Allowed Section'}
-                      </button>
-                  </div>
+                  <ErrorPageView
+                      mode="403"
+                      restrictedSection={currentItem ? currentItem.label : activeTab}
+                      onGoHome={() => handleNavigate('dashboard')}
+                      onGoBack={() => window.history.back()}
+                      onSwitchUser={logout}
+                      onNavigateTab={handleNavigate}
+                  />
               );
           }
       }
 
       switch(activeTab) {
-          case 'create_invoice': return <CreateInvoice onClose={() => setActiveTab('dashboard')} />;
+          case 'create_invoice': return <CreateInvoice onClose={() => handleNavigate('dashboard')} />;
           case 'invoices': return <InvoicesList />;
           case 'returns': return <ReturnsPage />;
           case 'inventory': return <Inventory />;
@@ -540,9 +624,10 @@ const MainContent = () => {
               return <LocationsPage />;
           }
           case 'suppliers': return <SuppliersPage />;
-          case 'purchase_orders': return <PurchaseOrdersPage />;
+          case 'purchase_orders': return <SuppliersPage />;
           case 'inventory_history': return <InventoryHistoryPage />;
           case 'expenses': return <ExpensesPage />;
+          case 'drawer_movements': return <DrawerMovementsPage />;
           case 'notifications': return <NotificationsPage onNavigate={(tab) => handleNavigate(tab as any)} />;
           case 'staff': return <StaffPage />;
           case 'clients': return <Clients />;
@@ -556,8 +641,16 @@ const MainContent = () => {
           case 'users': return <AdminUsers />;
           case 'audit_logs': return <AuditLogs />;
           case 'dashboard': 
-          default:
               return <Dashboard onNavigate={handleNavigate} showStats={showStats} />;
+          default:
+              return (
+                  <ErrorPageView
+                      mode="404"
+                      onGoHome={() => handleNavigate('dashboard')}
+                      onGoBack={() => window.history.back()}
+                      onNavigateTab={handleNavigate}
+                  />
+              );
       }
   };
 
@@ -566,7 +659,7 @@ const MainContent = () => {
         <AnimatedBackground isDark={theme === 'dark'} />
         <ToastContainer />
         {/* Sidebar */}
-        <aside className={`${sidebarCollapsed ? "w-16" : "w-60"} theme-chrome-sidebar border-e flex flex-col transition-all duration-300 z-20 flex-shrink-0 select-none backdrop-blur-md`}>
+        <aside className={`${sidebarCollapsed ? "w-16" : "w-60"} theme-chrome-sidebar border-e flex flex-col transition-[width] duration-200 z-20 flex-shrink-0 select-none`}>
             {/* Sidebar Top Header */}
             <div className={`h-[72px] flex items-center ${sidebarCollapsed ? 'justify-center px-1.5' : 'justify-between px-3.5'} gap-2 border-b theme-chrome-divider shrink-0`}>
                 {sidebarCollapsed ? (
@@ -621,10 +714,10 @@ const MainContent = () => {
                             <button
                                 onClick={() => { handleNavigate(item.id as any); playBeep(); }}
                                 title={sidebarCollapsed ? item.label : undefined}
-                                className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0 h-10 w-10 mx-auto rounded-full' : 'gap-3 px-3.5 py-2.5 rounded-full'} transition-all duration-200 group relative cursor-pointer m3-state-layer
+                                className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0 h-10 w-10 mx-auto rounded-xl' : 'gap-3 px-3.5 py-2.5 rounded-xl'} transition-colors duration-150 group relative cursor-pointer
                                     ${isActive 
-                                        ? 'bg-primary-500/15 dark:bg-primary-500/22 text-primary-700 dark:text-primary-300 font-bold border border-primary-500/35 dark:border-primary-500/40 shadow-xs ring-1 ring-primary-500/20' 
-                                        : 'text-slate-700 dark:text-slate-300 font-semibold hover:bg-slate-200/50 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
+                                        ? 'bg-primary-500/12 dark:bg-primary-500/18 text-primary-700 dark:text-primary-300 font-bold border border-primary-500/25' 
+                                        : 'text-slate-600 dark:text-slate-300 font-semibold border border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
                                     }`}
                             >
                                 <item.icon size={21} className={`transition-transform duration-200 group-hover:scale-110 shrink-0 ${isActive ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400 group-hover:text-primary-600 dark:group-hover:text-primary-300'}`} />
@@ -644,72 +737,87 @@ const MainContent = () => {
                         </div>
                     );
                 })}
+
             </nav>
 
-            {/* Sidebar Bottom Controls */}
-            <div className={`p-2.5 ${sidebarCollapsed ? 'px-1.5' : 'p-3.5'} border-t theme-chrome-divider space-y-1 shrink-0`}>
-                 <button 
-                    onClick={toggleTheme} 
-                    title={theme === 'dark' ? t('light_mode') : t('dark_mode')}
-                    className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0 h-9' : 'gap-3 px-3 py-2'} rounded-xl text-slate-600 dark:text-slate-400 hover:bg-primary-500/10 dark:hover:bg-primary-950/40 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer`}
-                 >
-                    {theme === 'dark' ? <Sun size={19} className="text-amber-400 shrink-0" /> : <Moon size={19} className="text-primary-600 shrink-0" />}
-                    {!sidebarCollapsed && <span className="text-xs font-semibold truncate">{theme === 'dark' ? t('light_mode') : t('dark_mode')}</span>}
-                 </button>
+            {/* Sidebar Bottom Controls — شريط أدوات هادئ ومختصر */}
+            <div className={`p-2.5 ${sidebarCollapsed ? 'px-1.5' : 'px-3 py-3'} border-t theme-chrome-divider shrink-0`}>
 
-                 <button 
-                    onClick={toggleLanguage} 
-                    title={language === 'ar' ? 'English' : 'العربية'}
-                    className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0 h-9' : 'gap-3 px-3 py-2'} rounded-xl text-slate-600 dark:text-slate-400 hover:bg-primary-500/10 dark:hover:bg-primary-950/40 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer`}
-                 >
-                    <Globe size={19} className="shrink-0 text-slate-400" />
-                    {!sidebarCollapsed && <span className="text-xs font-semibold truncate">{language === 'ar' ? 'English' : 'العربية'}</span>}
-                 </button>
-
-                 <button 
-                    onClick={() => { setShowShortcuts(true); playBeep(); }} 
-                    title={language === 'ar' ? 'دليل اختصارات الكاشير (?)' : 'Keyboard Shortcuts (?)'}
-                    className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0 h-9' : 'gap-3 px-3 py-2'} rounded-xl text-slate-600 dark:text-slate-400 hover:bg-primary-500/10 dark:hover:bg-primary-950/40 hover:text-slate-950 dark:hover:text-white transition-all cursor-pointer`}
-                 >
-                    <Keyboard size={19} className="shrink-0 text-slate-400" />
-                    {!sidebarCollapsed && (
-                        <div className="flex items-center justify-between flex-1 min-w-0">
-                            <span className="text-xs font-semibold truncate">{language === 'ar' ? 'دليل الاختصارات' : 'Shortcuts'}</span>
-                            <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700">?</kbd>
-                        </div>
-                    )}
-                 </button>
-
-                 <button 
-                    onClick={logout} 
-                    title={t('logout')}
-                    className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0 h-9' : 'gap-3 px-3 py-2'} rounded-xl text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 transition-all cursor-pointer font-bold`}
-                 >
-                    <LogOut size={19} className="shrink-0 text-red-500" />
-                    {!sidebarCollapsed && <span className="text-xs truncate">{t('logout')}</span>}
-                 </button>
+                 {sidebarCollapsed ? (
+                    <div className="flex flex-col items-center gap-1">
+                        <button onClick={toggleTheme} title={theme === 'dark' ? t('light_mode') : t('dark_mode')} className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800/60 cursor-pointer">
+                            {theme === 'dark' ? <Sun size={17} className="text-rose-400" /> : <Moon size={17} className="text-primary-600" />}
+                        </button>
+                        <button onClick={toggleLanguage} title={language === 'ar' ? 'English' : 'العربية'} className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800/60 cursor-pointer">
+                            <Globe size={17} />
+                        </button>
+                        <button onClick={logout} title={t('logout')} className="w-9 h-9 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-500/10 cursor-pointer">
+                            <LogOut size={17} />
+                        </button>
+                    </div>
+                 ) : (
+                    <div className="grid grid-cols-4 gap-1 pt-0.5">
+                        <button 
+                            onClick={toggleTheme} 
+                            title={theme === 'dark' ? t('light_mode') : t('dark_mode')}
+                            className="h-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+                        >
+                            {theme === 'dark' ? <Sun size={17} className="text-rose-400" /> : <Moon size={17} className="text-primary-600" />}
+                        </button>
+                        <button 
+                            onClick={toggleLanguage} 
+                            title={language === 'ar' ? 'تغيير اللغة (English)' : 'Switch Language (العربية)'}
+                            className="h-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-colors cursor-pointer text-[11px] font-bold"
+                        >
+                            {language === 'ar' ? 'EN' : 'AR'}
+                        </button>
+                        <button 
+                            onClick={() => { setShowShortcuts(true); playBeep(); }} 
+                            title={language === 'ar' ? 'دليل اختصارات الكاشير (?)' : 'Keyboard Shortcuts (?)'}
+                            className="h-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
+                        >
+                            <Keyboard size={17} />
+                        </button>
+                        <button 
+                            onClick={logout} 
+                            title={t('logout')}
+                            className="h-9 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                        >
+                            <LogOut size={17} />
+                        </button>
+                    </div>
+                 )}
             </div>
         </aside>
 
         {/* Main Content */}
         <main className="flex-1 flex flex-col h-full overflow-hidden relative">
-            {/* Header (الشريط العلوي المطور بتصميم انسيابي فاخر) */}
+            {/* Header (الشريط العلوي المطور بتصميم انسيابي هادئ) */}
             {(() => {
-                const currentNavItem = navItems.find(i => i.id === activeTab);
-                const ActiveTabIcon = currentNavItem?.icon;
+                const currentNavItem = allNavItems.find(i => i.id === activeTab);
+                const fallbackMeta: Record<string, { label: string; group: string; icon: any }> = {
+                    notifications: { label: language === 'ar' ? 'الإشعارات' : 'Notifications', group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin', icon: Bell },
+                    users: { label: language === 'ar' ? 'المستخدمين والصلاحيات' : 'Users & Permissions', group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin', icon: User },
+                    audit_logs: { label: language === 'ar' ? 'سجل العمليات والأمان' : 'Audit Logs', group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin', icon: Shield },
+                    categories: { label: language === 'ar' ? 'التصنيفات' : 'Categories', group: language === 'ar' ? 'المخزن' : 'Inventory', icon: Package },
+                    inventory_history: { label: language === 'ar' ? 'سجل الحركات' : 'Stock History', group: language === 'ar' ? 'المخزن' : 'Inventory', icon: Package },
+                    suppliers: { label: language === 'ar' ? 'الموردين' : 'Suppliers', group: language === 'ar' ? 'المخزن' : 'Inventory', icon: Package },
+                };
+                const resolvedMeta = currentNavItem || fallbackMeta[activeTab];
+                const ActiveTabIcon = resolvedMeta?.icon;
                 return (
-                    <header className="h-[72px] theme-chrome-header backdrop-blur-md border-b flex items-center justify-between px-3 md:px-6 z-10 sticky top-0 shadow-xs transition-colors duration-200">
+                    <header className="h-[72px] theme-chrome-header border-b flex items-center justify-between px-2 sm:px-3 md:px-6 gap-2 z-20 sticky top-0 shadow-xs">
                         {/* Right: Active Page Breadcrumb & Title */}
-                        <div className="flex items-center gap-3 shrink-0">
-                            <div className="w-9 h-9 rounded-xl bg-primary-500/15 border border-primary-500/30 flex items-center justify-center text-primary-600 dark:text-primary-400 shadow-xs">
-                                {ActiveTabIcon ? <ActiveTabIcon size={19} /> : <FileText size={19} />}
+                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary-500/12 border border-primary-500/25 flex items-center justify-center text-primary-600 dark:text-primary-400 shrink-0">
+                                {ActiveTabIcon ? <ActiveTabIcon size={18} /> : <FileText size={18} />}
                             </div>
-                            <div className="flex flex-col text-right">
-                                <h2 className="text-sm md:text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 leading-tight">
-                                    <span>{currentNavItem?.label || t('dashboard')}</span>
+                            <div className="flex flex-col text-right min-w-0">
+                                <h2 className="text-sm md:text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 leading-tight truncate">
+                                    <span className="truncate">{resolvedMeta?.label || t('dashboard')}</span>
                                 </h2>
-                                <span className="text-[10px] font-semibold text-slate-500 dark:text-primary-300/70 font-bold leading-none mt-0.5">
-                                    {currentNavItem?.group || 'فلير وان | Flare One'}
+                                <span className="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-none mt-1 truncate">
+                                    {resolvedMeta?.group || 'فلير وان | Flare One'}
                                 </span>
                             </div>
                         </div>
@@ -732,34 +840,31 @@ const MainContent = () => {
                         </div>
                         
                         {/* Left: Quick Actions & Status Controls */}
-                        <div className="flex items-center gap-2 md:gap-3 shrink-0">
-                             {/* زر الإشعارات: تصميم هادئ محايد بدون تلوين الزر، مع نقطة خضراء لعداد الرسائل فقط */}
+                        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0">
+                             {/* زر الإشعارات: أيقونة جرس هادئة مع عداد مدمج */}
                              <button
                                  type="button"
                                  onClick={() => { setActiveTab('notifications'); playBeep(); }}
-                                 title={language === 'ar' ? `مركز الإشعارات والعمليات الإدارية (${unreadAdminNotificationsCount} غير مقروء)` : `Notifications (${unreadAdminNotificationsCount} unread)`}
-                                 className={`relative flex items-center gap-2 h-9 px-3 rounded-xl border transition-all cursor-pointer shadow-xs ${
+                                 title={language === 'ar' ? `مركز الإشعارات (${unreadAdminNotificationsCount} غير مقروء)` : `Notifications (${unreadAdminNotificationsCount} unread)`}
+                                 className={`relative flex items-center justify-center w-9 h-9 rounded-xl border transition-all cursor-pointer ${
                                      activeTab === 'notifications'
-                                         ? 'bg-slate-200 dark:bg-slate-700/90 text-slate-900 dark:text-white border-slate-300 dark:border-slate-600 font-bold'
-                                         : 'bg-slate-100/90 dark:bg-slate-800/80 border-slate-200/90 dark:border-slate-700/70 text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700/80 hover:text-slate-950 dark:hover:text-white'
+                                         ? 'bg-slate-200 dark:bg-slate-700/90 text-slate-900 dark:text-white border-slate-300 dark:border-slate-600'
+                                         : 'bg-slate-100/80 dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700/80'
                                  }`}
                              >
-                                 <Bell size={15} className="text-slate-500 dark:text-slate-400 shrink-0" />
-                                 <span className="text-xs font-bold hidden sm:inline">
-                                     {language === 'ar' ? 'الإشعارات' : 'Notifications'}
-                                 </span>
-                                 {unreadAdminNotificationsCount > 0 ? (
-                                     <span className="flex items-center justify-center min-w-[19px] h-[19px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-mono font-black shadow-xs ring-1 ring-emerald-400/40">
+                                 <Bell size={16} />
+                                 {unreadAdminNotificationsCount > 0 && (
+                                     <span className="absolute -top-1 -end-1 flex items-center justify-center min-w-[17px] h-[17px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-mono font-black ring-2 ring-white dark:ring-slate-900">
                                          {unreadAdminNotificationsCount > 99 ? '99+' : unreadAdminNotificationsCount}
                                      </span>
-                                 ) : null}
+                                 )}
                              </button>
 
                              {syncStatus.pending > 0 && (
                                 <button
                                     onClick={() => flushQueue({ url: state.settings.serverUrl || '', apiKey: state.settings.serverApiKey || '' })}
                                     title={t('pending_sync')}
-                                    className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 text-xs font-bold border border-amber-500/30 hover:bg-amber-500/25 transition-all cursor-pointer"
+                                    className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/30 hover:bg-rose-500/25 transition-all cursor-pointer"
                                 >
                                     <ArrowUp size={13} className={syncStatus.syncing ? 'animate-pulse' : ''} /> {syncStatus.pending}
                                 </button>
@@ -769,31 +874,14 @@ const MainContent = () => {
                                  <button
                                      onClick={() => setShowSyncInfoModal(true)}
                                      title={language === 'ar' ? `خطأ مزامنة السيرفر (${syncStatus.lastError}) - انقر للتفاصيل أو مسح التنبيه` : `${syncStatus.lastError} - Click for details`}
-                                     className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/30 hover:bg-rose-500/25 transition-all cursor-pointer animate-fade-in"
+                                     className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/30 hover:bg-rose-500/25 transition-all cursor-pointer animate-fade-in whitespace-nowrap"
                                  >
                                      <RefreshCw size={13} className={syncStatus.syncing ? 'animate-spin' : ''} />
                                      <span>{t('sync_retry')}</span>
                                  </button>
                              )}
-                             {!syncStatus.lastError && syncStatus.lastSyncAt && syncStatus.lastSyncAt > 0 && (Date.now() - syncStatus.lastSyncAt <= 24 * 60 * 60 * 1000) && (
-                                 <button
-                                     type="button"
-                                     onClick={() => setShowSyncInfoModal(true)}
-                                     title={language === 'ar' ? `آخر مزامنة ناجحة: ${new Date(syncStatus.lastSyncAt).toLocaleString('ar-EG')} (انقر لعرض التفاصيل)` : `${t('last_sync_at')}: ${new Date(syncStatus.lastSyncAt).toLocaleString()} (Click for details)`}
-                                     className="hidden lg:flex items-center gap-1.5 px-2.5 h-9 rounded-xl bg-primary-500/10 dark:bg-primary-950/20 border border-primary-500/20 dark:border-primary-900/30 text-xs text-slate-700 dark:text-slate-300 font-semibold select-none shadow-2xs hover:bg-primary-500/20 transition-all cursor-pointer"
-                                 >
-                                     <Clock size={12} className="text-primary-500 dark:text-primary-400 shrink-0" />
-                                     <span className="text-[11px] font-sans text-slate-500 dark:text-primary-300/80">
-                                         {language === 'ar' ? 'آخر مزامنة:' : 'Synced:'}
-                                     </span>
-                                     <span className="font-bold text-slate-900 dark:text-primary-200">
-                                         {formatSyncRelativeTime(syncStatus.lastSyncAt, systemClock.getTime(), language)}
-                                     </span>
-                                     <Check size={13} className="text-emerald-500 shrink-0" />
-                                 </button>
-                             )}
                              {!isOnline && (
-                                 <div className="bg-rose-500/90 text-white text-xs px-2.5 h-9 rounded-xl flex items-center gap-1.5 animate-pulse font-bold shadow-xs">
+                                 <div className="bg-rose-500/90 text-white text-xs px-2.5 h-9 rounded-xl flex items-center gap-1.5 font-bold shadow-xs whitespace-nowrap">
                                      <WifiOff size={13} /> {t('offline_status')}
                                  </div>
                              )}
@@ -819,7 +907,7 @@ const MainContent = () => {
                                                  <p className="text-xs md:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">{effectiveUserName}</p>
                                                  <span className="w-2 h-2 bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse shrink-0" title={t('online')}></span>
                                              </div>
-                                             <p className={`text-[11px] font-bold capitalize leading-none mt-0.5 ${avatarStyle.isAdmin ? 'text-amber-500 dark:text-amber-400' : 'text-primary-600 dark:text-primary-300'}`}>
+                                             <p className={`text-[11px] font-bold capitalize leading-none mt-0.5 ${avatarStyle.isAdmin ? 'text-yellow-600 dark:text-yellow-400' : 'text-blue-600 dark:text-blue-300'}`}>
                                                  {t(currentUser?.role || '')}
                                              </p>
                                          </div>
@@ -869,6 +957,8 @@ const MainContent = () => {
                 onCancel={() => setPendingNavigation(null)}
                 isSaving={isNavSaving}
             />
+
+
             {/* Smart Command Palette (Ctrl + K) */}
             <CommandPalette
                 isOpen={showSearch}
@@ -919,11 +1009,11 @@ const MainContent = () => {
                       </span>
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-xs">
-                          <span className="font-bold text-amber-600 dark:text-amber-400 flex items-center gap-2">
+                          <span className="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2">
                             <Wallet size={15} />
                             <span>{language === 'ar' ? 'فتح درج النقدية يدوياً' : 'Open Cash Drawer'}</span>
                           </span>
-                          <kbd className="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-mono text-xs font-black shadow-2xs">F1</kbd>
+                          <kbd className="px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 font-mono text-xs font-black shadow-2xs">F1</kbd>
                         </div>
 
                         <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-xs">
@@ -935,11 +1025,11 @@ const MainContent = () => {
                         </div>
 
                         <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-xs">
-                          <span className="font-bold text-purple-600 dark:text-purple-400 flex items-center gap-2">
+                          <span className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-2">
                             <Tag size={15} />
                             <span>{language === 'ar' ? 'التركيز على حقل الخصم السريع' : 'Quick Discount'}</span>
                           </span>
-                          <kbd className="px-2 py-0.5 rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30 font-mono text-xs font-black shadow-2xs">F9</kbd>
+                          <kbd className="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 font-mono text-xs font-black shadow-2xs">F9</kbd>
                         </div>
 
                         <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-xs">
@@ -1015,11 +1105,11 @@ const MainContent = () => {
                     maxWidth="max-w-md"
                 >
                     <div className="space-y-4 text-right" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                        <div className="p-3.5 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60">
-                            <span className="text-xs font-bold text-purple-900 dark:text-purple-200 block mb-1">
+                        <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60">
+                            <span className="text-xs font-bold text-blue-900 dark:text-blue-200 block mb-1">
                                 {language === 'ar' ? 'حفظ البيانات محلياً:' : 'Local Storage Safety:'}
                             </span>
-                            <p className="text-xs text-purple-700 dark:text-purple-300">
+                            <p className="text-xs text-blue-700 dark:text-blue-300">
                                 {language === 'ar' 
                                     ? 'جميع الفواتير والمبيعات مسجلة ومحفوظة بنجاح 100% داخل هذا الجهاز ولن تُفقد أبداً.' 
                                     : 'All data is safely stored locally on this machine.'}
@@ -1029,7 +1119,7 @@ const MainContent = () => {
                         <div className="space-y-2 text-xs">
                             <div className="flex justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800">
                                 <span className="text-slate-500">{language === 'ar' ? 'فواتير بانتظار الإرسال للسيرفر:' : 'Pending Sync Queue:'}</span>
-                                <span className="font-bold font-mono text-amber-500">{syncStatus.pending} {language === 'ar' ? 'فاتورة' : 'items'}</span>
+                                <span className="font-bold font-mono text-rose-500">{syncStatus.pending} {language === 'ar' ? 'فاتورة' : 'items'}</span>
                             </div>
                             <div className="flex justify-between p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800">
                                 <span className="text-slate-500">{language === 'ar' ? 'عنوان سيرفر المزامنة:' : 'Server URL:'}</span>
@@ -1047,9 +1137,16 @@ const MainContent = () => {
                             {state.settings?.serverUrl && (
                                 <Button 
                                     variant="primary" 
-                                    onClick={() => {
-                                        flushQueue({ url: state.settings.serverUrl || '', apiKey: state.settings.serverApiKey || '' });
-                                        addToast(language === 'ar' ? 'جاري محاولة الاتصال بالسيرفر...' : 'Retrying sync...', 'info');
+                                    onClick={async () => {
+                                        addToast(language === 'ar' ? 'جاري الاتصال ومزامنة الفواتير...' : 'Syncing invoices...', 'info');
+                                        const res = await flushQueue({ url: state.settings.serverUrl || 'http://127.0.0.1:8087', apiKey: state.settings.serverApiKey || '' });
+                                        if (res.sent > 0 || getQueue().length === 0) {
+                                            clearSyncError();
+                                            addToast(language === 'ar' ? `تمت مزامنة الفواتير بنجاح (${res.sent || 1})` : `Invoices synced successfully (${res.sent || 1})`, 'success');
+                                            setShowSyncInfoModal(false);
+                                        } else if (res.errors > 0) {
+                                            addToast(language === 'ar' ? 'تعذر الوصول لسيرفر المزامنة حالياً' : 'Could not reach sync server', 'error');
+                                        }
                                     }}
                                     className="flex-1 justify-center"
                                 >
@@ -1057,24 +1154,19 @@ const MainContent = () => {
                                     <span>{language === 'ar' ? 'إعادة المحاولة الآن' : 'Retry Now'}</span>
                                 </Button>
                             )}
-                            <Button 
-                                variant="secondary" 
-                                onClick={() => {
-                                    clearSyncError();
-                                    resetSyncStatus();
-                                    setShowSyncInfoModal(false);
-                                    addToast(language === 'ar' ? 'تم مسح وتصفير حالة المزامنة بنجاح' : 'Sync status reset successfully', 'info');
-                                }}
+                            <Button
+                                variant="secondary"
+                                onClick={() => setShowSyncInfoModal(false)}
                                 className="flex-1 justify-center"
                             >
-                                {language === 'ar' ? 'مسح وتصفير السجل' : 'Reset Sync Log'}
+                                {language === 'ar' ? 'إغلاق' : 'Close'}
                             </Button>
                         </div>
                     </div>
                 </ModalShell>
             )}
 
-            {/* نافذة تبديل الفرع السريعة للمدير */}
+            {/* نافذة تبديل الفرع السريعة للمدير وإضافة فرع جديد */}
             <AdminBranchSwitcherModal
                 isOpen={showBranchSwitcherModal}
                 onClose={() => setShowBranchSwitcherModal(false)}
@@ -1091,6 +1183,23 @@ const MainContent = () => {
                     } else {
                         addToast(language === 'ar' ? `تم تحويل النظام لإدارة فرع «${loc.name}»` : `Switched to branch: ${loc.name}`, 'success');
                     }
+                }}
+                onAddBranch={(name, address, phone) => {
+                    const newLoc: Location = {
+                        id: String(Date.now()),
+                        name,
+                        address,
+                        phone,
+                        active: true,
+                        isDefault: false,
+                        createdAt: Date.now()
+                    };
+                    addLocation(newLoc);
+                    updateSettings({ currentLocationId: newLoc.id });
+                    if (currentUser) {
+                        sessionStorage.setItem('admin_branch_selected_' + currentUser.id, newLoc.id);
+                    }
+                    addToast(language === 'ar' ? `تم إنشاء فرع «${name}» وتفعيله بنجاح ومزامنته سحابياً` : `Branch "${name}" created and synced`, 'success');
                 }}
             />
         </main>
@@ -1158,7 +1267,7 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
     return (
         <div className="fixed inset-0 bg-slate-900 flex items-center justify-center p-4">
             <div className="bg-white dark:bg-slate-800 p-8 rounded-2xl shadow-2xl max-w-md w-full text-center space-y-6 border border-slate-700">
-                <div className="mx-auto w-16 h-16 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-2xl flex items-center justify-center text-amber-600 dark:text-amber-400 shadow-sm">
+                <div className="mx-auto w-16 h-16 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-2xl flex items-center justify-center text-rose-600 dark:text-rose-400 shadow-sm">
                     <Key size={28} />
                 </div>
                 <div>
@@ -1171,7 +1280,7 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider">{t('product_key')}</label>
                         <div className="relative">
                             <input 
-                                className="w-full p-3 pl-10 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono text-sm tracking-widest uppercase focus:ring-2 focus:ring-amber-500 outline-none transition-all"
+                                className="w-full p-3 pl-10 rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-mono text-sm tracking-widest uppercase focus:ring-2 focus:ring-rose-500 outline-none transition-all"
                                 value={key}
                                 onChange={(e) => setKey(e.target.value)}
                                 placeholder={t('ph_license_key')}
@@ -1212,7 +1321,7 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
                 <button 
                     onClick={handleActivate}
                     disabled={!key}
-                    className="w-full py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold rounded-xl shadow-lg shadow-amber-600/30 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full py-3 bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white font-bold rounded-xl shadow-lg shadow-amber-600/30 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {t('activate_system')}
                 </button>
@@ -1221,7 +1330,7 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
                     <button
                         type="button"
                         onClick={onOpenPatcher}
-                        className="w-full py-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                        className="w-full py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                     >
                         <Shield size={16} />
                         <span>فتح أداة الترخيص المباشر (Patcher للمطور)</span>
@@ -1231,7 +1340,7 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
                 <button
                     type="button"
                     onClick={() => setShowContactDev(true)}
-                    className="w-full py-2.5 rounded-xl border border-purple-500/40 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 dark:text-purple-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    className="w-full py-2.5 rounded-xl border border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 dark:text-blue-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                     <Phone size={15} />
                     <span>تواصل مع المطور</span>
@@ -1247,18 +1356,18 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
             {/* نافذة التواصل مع المطور */}
             {showContactDev && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-scale-in" dir="rtl">
-                    <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-2xl max-w-xs w-full border border-purple-500/40 text-center space-y-4">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-purple-500/30">
-                            <Phone size={24} />
+                    <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-xl max-w-xs w-full border border-slate-200 dark:border-slate-700 text-center space-y-4">
+                        <div className="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center mx-auto shadow-sm">
+                            <Phone size={22} />
                         </div>
                         <div>
                             <h3 className="text-base font-black text-slate-800 dark:text-slate-100">تواصل مع المطور</h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">للحصول على كود التفعيل والدعم الفني</p>
                         </div>
 
-                        <div className="p-3.5 rounded-2xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/60 space-y-1">
+                        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 space-y-1">
                             <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold block">رقم الهاتف / واتساب:</span>
-                            <div className="font-mono text-xl font-black text-purple-600 dark:text-purple-300 tracking-wider" dir="ltr">
+                            <div className="font-mono text-xl font-black text-emerald-600 dark:text-emerald-400 tracking-wider" dir="ltr">
                                 01026695879
                             </div>
                         </div>
@@ -1271,7 +1380,7 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
                                     setCopiedPhone(true);
                                     setTimeout(() => setCopiedPhone(false), 2000);
                                 }}
-                                className="flex-1 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 cursor-pointer"
+                                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                             >
                                 {copiedPhone ? <Check size={14} /> : <Copy size={14} />}
                                 <span>{copiedPhone ? 'تم النسخ!' : 'نسخ الرقم'}</span>
@@ -1300,32 +1409,54 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
     );
 };
 
-// نافذة تبديل الفرع المدار للمدير
+// نافذة تبديل الفرع المدار للمدير وإضافة فروع جديدة
 const AdminBranchSwitcherModal = ({
     isOpen,
     onClose,
     locations,
     currentLocationId,
-    onSelectBranch
+    onSelectBranch,
+    onAddBranch
 }: {
     isOpen: boolean;
     onClose: () => void;
     locations: Location[];
     currentLocationId: string;
     onSelectBranch: (loc: Location) => void;
+    onAddBranch?: (name: string, address?: string, phone?: string) => void;
 }) => {
+    const [isAdding, setIsAdding] = useState(false);
+    const [name, setName] = useState('');
+    const [address, setAddress] = useState('');
+    const [phone, setPhone] = useState('');
+
     if (!isOpen) return null;
+
+    const handleCreateBranch = (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = name.trim();
+        if (!trimmed) return;
+        if (onAddBranch) {
+            onAddBranch(trimmed, address.trim(), phone.trim());
+        }
+        setIsAdding(false);
+        setName('');
+        setAddress('');
+        setPhone('');
+        onClose();
+    };
+
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in" dir="rtl">
-            <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5">
+            <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 font-sans">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2.5">
-                        <span className="p-2 rounded-xl bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400">
+                        <span className="p-2 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
                             <Building size={20} />
                         </span>
                         <div>
-                            <h3 className="font-bold text-slate-900 dark:text-white text-base">تبديل الفرع المدار</h3>
-                            <p className="text-xs text-slate-500 dark:text-slate-400">اختر الفرع الذي ترغب في متابعة عملياته وفواتيره</p>
+                            <h3 className="font-extrabold text-slate-900 dark:text-white text-base">تبديل وإضافة فروع الصالون</h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400">اختار الفرع اللي عايز تشتغل عليه أو أضف فرع جديد</p>
                         </div>
                     </div>
                     <button onClick={onClose} className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
@@ -1333,7 +1464,8 @@ const AdminBranchSwitcherModal = ({
                     </button>
                 </div>
 
-                <div className="space-y-2.5 max-h-[60vh] overflow-y-auto custom-scrollbar">
+                {/* قائمة الفروع */}
+                <div className="space-y-2 max-h-[45vh] overflow-y-auto custom-scrollbar">
                     {locations.map(loc => {
                         const isSelected = loc.id === currentLocationId;
                         return (
@@ -1345,32 +1477,99 @@ const AdminBranchSwitcherModal = ({
                                 }}
                                 className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                                     isSelected
-                                        ? 'border-purple-500 bg-purple-50 dark:bg-purple-950/40 shadow-xs'
+                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 shadow-xs ring-1 ring-blue-500/30'
                                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
                                 }`}
                             >
                                 <div className="flex items-center gap-3">
                                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
-                                        isSelected ? 'bg-purple-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                        isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                     }`}>
                                         <Building size={18} />
                                     </div>
                                     <div>
-                                        <h4 className="font-bold text-sm text-slate-900 dark:text-white">{loc.name}</h4>
-                                        <p className="text-xs text-slate-500 dark:text-slate-400">{loc.address || 'العنوان المسجل للفرع'}</p>
+                                        <h4 className="font-extrabold text-sm text-slate-900 dark:text-white">{loc.name}</h4>
+                                        <p className="text-xs text-slate-500 dark:text-slate-400">{loc.address || 'فرع نشط'}</p>
                                     </div>
                                 </div>
                                 {isSelected ? (
-                                    <span className="flex items-center gap-1 text-xs font-bold text-purple-600 dark:text-purple-400">
-                                        <Check size={16} />
-                                        <span>الفرع النشط</span>
+                                    <span className="flex items-center gap-1 text-xs font-extrabold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-950/60 px-2.5 py-1 rounded-lg">
+                                        <Check size={14} />
+                                        <span>الفرع النشط حالياً</span>
                                     </span>
                                 ) : (
-                                    <span className="text-xs text-slate-400 font-medium">اختيار الفرع ←</span>
+                                    <span className="text-xs text-slate-400 font-bold hover:text-blue-600">اختيار الفرع ←</span>
                                 )}
                             </div>
                         );
                     })}
+                </div>
+
+                {/* قسم إضافة فرع جديد */}
+                {isAdding ? (
+                    <form onSubmit={handleCreateBranch} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3 animate-fade-in">
+                        <div className="flex items-center justify-between">
+                            <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200">بيانات الفرع الجديد:</span>
+                            <button 
+                                type="button" 
+                                onClick={() => setIsAdding(false)} 
+                                className="text-xs text-slate-400 hover:text-slate-600 cursor-pointer"
+                            >
+                                إلغاء
+                            </button>
+                        </div>
+                        <Input
+                            placeholder="اسم الفرع الجديد (مثال: فرع المعادي / فرع 2) *"
+                            value={name}
+                            onChange={(e: any) => setName(e.target.value)}
+                            required
+                            autoFocus
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                            <Input
+                                placeholder="العنوان (اختياري)"
+                                value={address}
+                                onChange={(e: any) => setAddress(e.target.value)}
+                            />
+                            <Input
+                                placeholder="رقم الهاتف (اختياري)"
+                                value={phone}
+                                onChange={(e: any) => setPhone(e.target.value)}
+                            />
+                        </div>
+                        <Button type="submit" variant="primary" className="w-full justify-center font-bold text-xs py-2 inline-flex items-center gap-1.5">
+                            <Building size={14} />
+                            <span>حفظ وتشغيل الفرع الجديد</span>
+                        </Button>
+                    </form>
+                ) : (
+                    <div className="flex items-center gap-2 pt-1">
+                        <button
+                            type="button"
+                            onClick={() => setIsAdding(true)}
+                            className="flex-1 py-2 px-3 rounded-xl border border-dashed border-primary-500/50 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-950/30 text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                            <Plus size={14} />
+                            <span>إضافة فرع جديد</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                window.dispatchEvent(new CustomEvent('procashier:reset-admin-branch'));
+                                onClose();
+                            }}
+                            className="py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                        >
+                            <BarChart2 size={14} />
+                            <span>مركز الفروع الموحد</span>
+                        </button>
+                    </div>
+                )}
+
+                {/* نص توضيحي للعمل على جهاز آخر */}
+                <div className="p-3 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed font-medium flex items-start gap-2">
+                    <Info size={14} className="text-primary-600 dark:text-primary-400 shrink-0 mt-0.5" />
+                    <span><strong>عشان تفتح فرع تاني على جهاز تاني:</strong> ادخل بنفس حسابك (admin) على الجهاز الجديد واختار الفرع، وهيتزامن كل الشغل والفواتير تلقائياً بين الأجهزة.</span>
                 </div>
             </div>
         </div>
@@ -1382,8 +1581,23 @@ const AppContent = () => {
   const isPatcherMode = typeof window !== 'undefined' && window.location.search.includes('mode=patcher');
 
   const { currentUser, state, updateSettings, addLocation, addToast, language, logout } = useApp();
-  const [introFinished, setIntroFinished] = useState(true);
+  const [introFinished, setIntroFinished] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('intro_seen') === 'true';
+    } catch {
+      return true;
+    }
+  });
   const [isCloudConfigured, setIsCloudConfigured] = useState<boolean>(() => isCloudAccountConfigured());
+  const [urlHash, setUrlHash] = useState(() => typeof window !== 'undefined' ? (window.location.hash || '').toLowerCase() : '');
+
+  useEffect(() => {
+    const handleHash = () => {
+      setUrlHash(typeof window !== 'undefined' ? (window.location.hash || '').toLowerCase() : '');
+    };
+    window.addEventListener('hashchange', handleHash);
+    return () => window.removeEventListener('hashchange', handleHash);
+  }, []);
 
   useEffect(() => {
     const handleStorageChange = () => {
@@ -1607,6 +1821,24 @@ const AppContent = () => {
     return <InitialAdminSetupWizard />;
   }
 
+  // إذا كان الرابط يطلب صفحة 404 أو 403، يتم عرضها مباشرة حتى قبل بوابة الفروع
+  if (urlHash.includes('404') || urlHash.includes('403')) {
+    const isMode403 = urlHash.includes('403');
+    return (
+      <ErrorPageView
+        mode={isMode403 ? '403' : '404'}
+        onGoHome={() => {
+          window.location.hash = '#/dashboard';
+        }}
+        onGoBack={() => window.history.back()}
+        onSwitchUser={logout}
+        onNavigateTab={(tab) => {
+          window.location.hash = `#/${tab}`;
+        }}
+      />
+    );
+  }
+
   // عند توفر فرعين فأكثر ولم يختر المدير الفرع بعد تسجيل الدخول، تظهر نافذة تحديد الفرع
   if (currentUser.role === 'admin' && activeLocations.length >= 2 && !adminBranchSelected) {
     const adminDisplayName = (currentUser.name && currentUser.name.trim()) 
@@ -1686,8 +1918,20 @@ const InitialAdminSetupWizard = () => {
 
   const isAdmin = currentUser?.role === 'admin';
 
-  // Step state: 1 = Password change, 2 = Admin Name & Cash Drawer
-  const [step, setStep] = useState<1 | 2>(1);
+  // Step state: 1 = Password change, 2 = Admin Name & Cash Drawer, 3 = Payment Methods & Fees
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  // Step 3: Payment methods & deposit/withdrawal fees
+  const [paymentConfig, setPaymentConfig] = useState({
+    enabledPaymentMethods: state.settings?.enabledPaymentMethods || DEFAULT_ENABLED_PAYMENT_METHODS,
+    paymentFeeMode: (state.settings?.paymentFeeMode || 'none') as 'none' | 'tiered',
+    depositFeeTiers: state.settings?.depositFeeTiers || DEFAULT_PAYMENT_FEE_TIERS,
+    withdrawalFeeTiers: state.settings?.withdrawalFeeTiers || DEFAULT_PAYMENT_FEE_TIERS,
+    depositFeePer1000: state.settings?.depositFeePer1000 ?? DEFAULT_FEE_PER_1000,
+    withdrawalFeePer1000: state.settings?.withdrawalFeePer1000 ?? DEFAULT_FEE_PER_1000,
+    extraFeeStepAmount: state.settings?.extraFeeStepAmount ?? DEFAULT_EXTRA_STEP_AMOUNT,
+    extraFeeStepValue: state.settings?.extraFeeStepValue ?? DEFAULT_EXTRA_STEP_VALUE,
+  });
 
   // Step 1: Password inputs
   const [current, setCurrent] = useState('');
@@ -1781,6 +2025,14 @@ const InitialAdminSetupWizard = () => {
           cashDrawerOpening: cashAmount,
           manualOpeningDate: today,
           firstAdminSetupDone: true,
+          enabledPaymentMethods: paymentConfig.enabledPaymentMethods,
+          paymentFeeMode: paymentConfig.paymentFeeMode,
+          depositFeeTiers: paymentConfig.depositFeeTiers,
+          withdrawalFeeTiers: paymentConfig.withdrawalFeeTiers,
+          depositFeePer1000: paymentConfig.depositFeePer1000,
+          withdrawalFeePer1000: paymentConfig.withdrawalFeePer1000,
+          extraFeeStepAmount: paymentConfig.extraFeeStepAmount,
+          extraFeeStepValue: paymentConfig.extraFeeStepValue,
         });
 
         // الرصيد الافتتاحي مسجل في الإعدادات كأساس لدرج الكاشير (بدون تسجيل حركة إيداع إضافية لتفادي ازدواج الحساب)
@@ -1807,63 +2059,73 @@ const InitialAdminSetupWizard = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#07030e] p-4 text-right relative overflow-hidden select-none" dir="rtl">
-      {/* خلفية جمالية متوهجة */}
-      <div className="absolute inset-0 bg-gradient-to-tr from-purple-950/30 via-black to-amber-950/20 pointer-events-none" />
-      <div className="absolute -top-40 -left-40 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="w-full max-w-lg relative z-10">
+    <div className="min-h-screen flex items-center justify-center bg-[#090d16] p-4 text-right relative overflow-hidden select-none" dir="rtl">
+      <div className="w-full max-w-2xl relative z-10">
         {/* الترويسة والشعار */}
         <div className="text-center mb-6">
-          <div className="w-20 h-20 mx-auto rounded-3xl bg-purple-950/50 border border-purple-500/30 p-2.5 flex items-center justify-center mb-3 shadow-[0_0_30px_rgba(16,185,129,0.25)]">
-            <img src={RAIZON_LOGO_URI} alt="فلير وان - Flare One" className="w-full h-full object-contain filter drop-shadow-[0_2px_8px_rgba(16,185,129,0.4)]" />
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#0f1623] border border-slate-800 p-2.5 flex items-center justify-center mb-3 shadow-sm">
+            <img src={RAIZON_LOGO_URI} alt="فلير وان - Flare One" className="w-full h-full object-contain" />
           </div>
           <h1 dir="rtl" className="text-2xl font-black tracking-tight flex items-center justify-center gap-2">
             <span className="text-white">فلير</span>
             <span className="text-emerald-400">وان</span>
             <span className="text-xs text-slate-400 font-normal ms-1">Flare One</span>
           </h1>
-          <p className="text-xs text-purple-200/80 font-bold mt-1">
+          <p className="text-xs text-slate-400 font-bold mt-1">
             {isAdmin ? 'معالج التهيئة والأمان لأول دخول للنظام' : 'تحديث كلمة المرور الإلزامية'}
           </p>
         </div>
 
         {/* مؤشر الخطوات */}
         {isAdmin && (
-          <div className="flex items-center justify-center gap-3 mb-6 px-4">
-            <div className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-6 px-2">
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
               step === 1
-                ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 ring-2 ring-purple-400/50'
-                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
             }`}>
               <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]">
                 {step > 1 ? <Check size={12} /> : '1'}
               </span>
-              <span>تغيير كلمة المرور</span>
+              <span>كلمة المرور</span>
             </div>
 
-            <div className={`h-0.5 w-8 transition-all ${step === 2 ? 'bg-purple-500' : 'bg-slate-700'}`} />
+            <div className={`h-0.5 w-6 transition-all ${step >= 2 ? 'bg-emerald-500' : 'bg-slate-700'}`} />
 
-            <div className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
               step === 2
-                ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30 ring-2 ring-purple-400/50'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : step > 2
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                 : 'bg-slate-800 text-slate-400 border border-slate-700'
             }`}>
-              <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]">2</span>
-              <span>الاسم الفعلي ورصيد الدرج</span>
+              <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]">
+                {step > 2 ? <Check size={12} /> : '2'}
+              </span>
+              <span>الاسم والدرج</span>
+            </div>
+
+            <div className={`h-0.5 w-6 transition-all ${step === 3 ? 'bg-emerald-500' : 'bg-slate-700'}`} />
+
+            <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold transition-all ${
+              step === 3
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'bg-slate-800 text-slate-400 border border-slate-700'
+            }`}>
+              <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px]">3</span>
+              <span>وسائل الدفع والرسوم</span>
             </div>
           </div>
         )}
 
         {/* البطاقة الرئيسية */}
-        <div className="bg-[#140a24]/90 backdrop-blur-2xl p-6 sm:p-8 rounded-3xl border border-purple-500/20 shadow-2xl space-y-5">
+        <div className="bg-[#0f1623] p-6 sm:p-8 rounded-2xl border border-slate-800 shadow-xl space-y-5">
           {/* الخطوة الأولى: تغيير الباسورد */}
           {step === 1 && (
             <form onSubmit={handleStep1Next} className="space-y-4">
-              <div className="border-b border-purple-900/40 pb-3">
+              <div className="border-b border-slate-800 pb-3">
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-amber-500/20 text-amber-400"><Lock size={16} /></span>
+                  <span className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400"><Lock size={16} /></span>
                   <span>تغيير كلمة المرور الافتراضية (admin)</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
@@ -1877,7 +2139,7 @@ const InitialAdminSetupWizard = () => {
                   كلمة المرور الحالية (الافتراضية: admin)
                 </label>
                 <div className="relative">
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-purple-400 pointer-events-none">
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                     <Lock size={16} />
                   </span>
                   <input
@@ -1885,7 +2147,7 @@ const InitialAdminSetupWizard = () => {
                     value={current}
                     onChange={(e) => setCurrent(e.target.value)}
                     placeholder="أدخل كلمة المرور الحالية (admin)"
-                    className="w-full pr-10 pl-10 py-2.5 rounded-xl border border-purple-900/50 bg-[#1c0f33] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pr-10 pl-10 py-2.5 rounded-xl border border-slate-700 bg-[#0b111c] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     required
                   />
                   <button
@@ -1904,7 +2166,7 @@ const InitialAdminSetupWizard = () => {
                   كلمة المرور الجديدة (6 خانات على الأقل)
                 </label>
                 <div className="relative">
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-purple-400 pointer-events-none">
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                     <Keypad size={16} />
                   </span>
                   <input
@@ -1912,7 +2174,7 @@ const InitialAdminSetupWizard = () => {
                     value={next}
                     onChange={(e) => setNext(e.target.value)}
                     placeholder="أدخل كلمة المرور الجديدة"
-                    className="w-full pr-10 pl-10 py-2.5 rounded-xl border border-purple-900/50 bg-[#1c0f33] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pr-10 pl-10 py-2.5 rounded-xl border border-slate-700 bg-[#0b111c] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     required
                   />
                   <button
@@ -1931,7 +2193,7 @@ const InitialAdminSetupWizard = () => {
                   تأكيد كلمة المرور الجديدة
                 </label>
                 <div className="relative">
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-purple-400 pointer-events-none">
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                     <Check size={16} />
                   </span>
                   <input
@@ -1939,7 +2201,7 @@ const InitialAdminSetupWizard = () => {
                     value={confirm}
                     onChange={(e) => setConfirm(e.target.value)}
                     placeholder="أعد إدخال كلمة المرور الجديدة للتأكيد"
-                    className="w-full pr-10 pl-10 py-2.5 rounded-xl border border-purple-900/50 bg-[#1c0f33] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pr-10 pl-10 py-2.5 rounded-xl border border-slate-700 bg-[#0b111c] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     required
                   />
                   <button
@@ -1962,14 +2224,14 @@ const InitialAdminSetupWizard = () => {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-purple-500 hover:from-purple-500 hover:to-purple-600 text-white text-xs font-extrabold shadow-lg shadow-purple-600/30 cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+                  className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-colors flex items-center justify-center gap-2"
                 >
                   <span>{isAdmin ? 'متابعة: الاسم الفعلي ورصيد الدرج ←' : 'تحديث كلمة المرور والدخول'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={logout}
-                  className="py-3 px-4 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer transition-all"
+                  className="py-3 px-4 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer transition-colors"
                 >
                   تسجيل خروج
                 </button>
@@ -1979,10 +2241,26 @@ const InitialAdminSetupWizard = () => {
 
           {/* الخطوة الثانية: الاسم الفعلي ورصيد الدرج */}
           {step === 2 && (
-            <form onSubmit={handleFinalSave} className="space-y-4">
-              <div className="border-b border-purple-900/40 pb-3">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setError('');
+                if (!realName.trim() || realName.trim().length < 2) {
+                  setError(language === 'ar' ? 'يرجى كتابة الاسم الفعلي للمدير' : 'Please enter admin real name');
+                  return;
+                }
+                const cashNum = parseFloat(drawerCash);
+                if (drawerCash.trim() === '' || isNaN(cashNum) || cashNum < 0) {
+                  setError(language === 'ar' ? 'يرجى إدخال مبلغ صحيح للدرج (0 أو أكثر)' : 'Please enter valid cash amount');
+                  return;
+                }
+                setStep(3);
+              }}
+              className="space-y-4"
+            >
+              <div className="border-b border-slate-800 pb-3">
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <span className="p-1.5 rounded-lg bg-purple-500/20 text-purple-400"><User size={16} /></span>
+                  <span className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400"><User size={16} /></span>
                   <span>الاسم الفعلي للمدير والمبلغ الموجود بالدرج</span>
                 </h2>
                 <p className="text-xs text-slate-400 mt-1 leading-relaxed">
@@ -1996,7 +2274,7 @@ const InitialAdminSetupWizard = () => {
                   الاسم الفعلي للمدير *
                 </label>
                 <div className="relative">
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-purple-400 pointer-events-none">
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
                     <User size={16} />
                   </span>
                   <input
@@ -2004,7 +2282,7 @@ const InitialAdminSetupWizard = () => {
                     value={realName}
                     onChange={(e) => setRealName(e.target.value)}
                     placeholder="مثال: م / عبد الرحمن فتحي العادلي"
-                    className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-purple-900/50 bg-[#1c0f33] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pr-10 pl-4 py-2.5 rounded-xl border border-slate-700 bg-[#0b111c] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     required
                     autoFocus
                   />
@@ -2020,7 +2298,7 @@ const InitialAdminSetupWizard = () => {
                   المبلغ الموجود بالدرج حالياً (الرصيد الافتتاحي) *
                 </label>
                 <div className="relative">
-                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 pointer-events-none">
+                  <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-400 pointer-events-none">
                     <Wallet size={16} />
                   </span>
                   <input
@@ -2030,10 +2308,10 @@ const InitialAdminSetupWizard = () => {
                     value={drawerCash}
                     onChange={(e) => setDrawerCash(e.target.value)}
                     placeholder="0.00 (أدخل مبلغ النقدية الموجود بدرج الكاشير)"
-                    className="w-full pr-10 pl-16 py-2.5 rounded-xl border border-purple-900/50 bg-[#1c0f33] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-purple-500"
+                    className="w-full pr-10 pl-16 py-2.5 rounded-xl border border-slate-700 bg-[#0b111c] text-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500"
                     required
                   />
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-amber-400">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-emerald-400">
                     ج.م
                   </span>
                 </div>
@@ -2051,15 +2329,67 @@ const InitialAdminSetupWizard = () => {
               <div className="pt-2 flex items-center gap-3">
                 <button
                   type="submit"
+                  className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition-colors flex items-center justify-center gap-2"
+                >
+                  <span>متابعة: وسائل الدفع والرسوم ←</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setError(''); setStep(1); }}
+                  className="py-3 px-4 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer transition-colors"
+                >
+                  ← رجوع
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* الخطوة الثالثة: وسائل الدفع ورسوم السحب والإيداع */}
+          {step === 3 && (
+            <form onSubmit={handleFinalSave} className="space-y-4">
+              <div className="border-b border-slate-800 pb-3">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <span className="p-1.5 rounded-lg bg-emerald-500/15 text-emerald-400"><CreditCard size={16} /></span>
+                  <span>تحديد وسائل الدفع ورسوم السحب والإيداع</span>
+                </h2>
+                <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                  اختر وسائل الدفع المتاحة في نقاط البيع وحدد ما إذا كنت تريد تفعيل رسوم السحب والإيداع حسب المبلغ (يمكنك تعديلها لاحقاً من الإعدادات).
+                </p>
+              </div>
+
+              <div className="dark">
+                <PaymentMethodsConfig
+                  enabledMethods={paymentConfig.enabledPaymentMethods}
+                  feeMode={paymentConfig.paymentFeeMode}
+                  depositTiers={paymentConfig.depositFeeTiers}
+                  withdrawalTiers={paymentConfig.withdrawalFeeTiers}
+                  depositFeePer1000={paymentConfig.depositFeePer1000}
+                  withdrawalFeePer1000={paymentConfig.withdrawalFeePer1000}
+                  extraStepAmount={paymentConfig.extraFeeStepAmount}
+                  extraStepValue={paymentConfig.extraFeeStepValue}
+                  onChange={setPaymentConfig}
+                  compact
+                />
+              </div>
+
+              {error && (
+                <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/40 text-rose-300 text-xs font-bold">
+                  {error}
+                </div>
+              )}
+
+              <div className="pt-2 flex items-center gap-3">
+                <button
+                  type="submit"
                   disabled={busy}
-                  className="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-600 to-purple-600 hover:from-amber-400 hover:to-purple-500 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/25 cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2"
+                  className="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs cursor-pointer transition-colors flex items-center justify-center gap-2"
                 >
                   {busy ? <span>جاري الحفظ والتأمين...</span> : <span>حفظ وبدء استخدام النظام</span>}
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setError(''); setStep(1); }}
-                  className="py-3 px-4 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer transition-all"
+                  onClick={() => { setError(''); setStep(2); }}
+                  className="py-3 px-4 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold cursor-pointer transition-colors"
                 >
                   ← رجوع
                 </button>
@@ -2177,7 +2507,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
         const timer = setTimeout(async () => {
             try {
                 const repo = state.settings?.githubRepo || 'abdoaladly1-spec/raizon-pro';
-                const token = state.settings?.githubToken || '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';
+                const token = state.settings?.githubToken || '';
                 const isAutoUpdateOn = state.settings?.autoUpdate !== false;
 
                 if (window.procashier?.checkForUpdates) {
@@ -2636,7 +2966,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
           }}
           aria-label="تبديل المظهر"
         >
-          {isDark ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} className="text-slate-600" />}
+          {isDark ? <Sun size={17} className="text-rose-400" /> : <Moon size={17} className="text-slate-600" />}
         </button>
 
         {/* ═══ CLOUD PROFILE BUTTON (أعلى اليمين) ═══ */}
@@ -2645,49 +2975,49 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
             <button
               type="button"
               onClick={() => setShowCloudMenu(!showCloudMenu)}
-              className="flex items-center gap-2.5 px-3 h-10 rounded-2xl bg-slate-800/85 hover:bg-slate-750 border border-slate-700/80 shadow-lg text-slate-200 transition-all cursor-pointer backdrop-blur-md"
+              className="flex items-center gap-2.5 px-3 h-10 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-xs text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
               title="بيانات الحساب السحابي والفرع المربوط"
             >
-              <div className="relative flex items-center justify-center">
-                <div className="w-7 h-7 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-black text-xs shadow-sm">
+              <div className="relative flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white font-black text-xs shadow-xs">
                   {cloudAccount.username ? cloudAccount.username.substring(0, 2).toUpperCase() : <Cloud size={14} />}
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-slate-900 animate-pulse" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-slate-900" />
               </div>
 
-              <div className="text-right leading-tight hidden xs:block sm:block">
-                <div className="text-xs font-black text-white truncate max-w-[120px]">
+              <div className="text-right leading-tight hidden sm:block min-w-0">
+                <div className="text-xs font-extrabold text-slate-900 dark:text-white truncate max-w-[110px]">
                   {cloudAccount.username}
                 </div>
-                <div className="text-[10px] text-emerald-400 font-bold truncate max-w-[120px] flex items-center gap-1">
-                  <Building size={10} />
-                  <span>{cloudAccount.branchName || 'الفرع الرئيسي'}</span>
+                <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold truncate max-w-[110px] flex items-center gap-1">
+                  <Building size={10} className="shrink-0" />
+                  <span className="truncate">{cloudAccount.branchName || 'الفرع الرئيسي'}</span>
                 </div>
               </div>
 
-              <ChevronDown size={14} className={`text-slate-400 transition-transform duration-200 ${showCloudMenu ? 'rotate-180 text-emerald-400' : ''}`} />
+              <ChevronDown size={14} className={`text-slate-400 transition-transform duration-200 shrink-0 ${showCloudMenu ? 'rotate-180 text-emerald-500' : ''}`} />
             </button>
 
             {/* القائمة الصغيرة المنسدلة */}
             {showCloudMenu && (
-              <div className="absolute top-full mt-2 right-0 w-72 sm:w-80 bg-slate-900/95 dark:bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-3 z-50 text-right backdrop-blur-xl animate-scale-in">
+              <div className="absolute top-full mt-2 right-0 left-auto w-72 sm:w-80 max-w-[calc(100vw-2.5rem)] bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-3 z-50 text-right animate-scale-in">
                 {/* رأس القائمة: اسم الحساب والفرع والجهاز */}
-                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700/50 mb-2.5">
+                <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 mb-2.5">
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] font-bold text-slate-400">الحساب السحابي:</span>
-                    <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">الحساب السحابي:</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                       متصل لحظياً
                     </span>
                   </div>
-                  <div className="font-black text-sm text-white truncate">{cloudAccount.username}</div>
-                  <div className="flex items-center justify-between text-xs text-slate-300 mt-1.5 pt-1.5 border-t border-slate-700/50">
-                    <span className="flex items-center gap-1 text-slate-400">
-                      <Building size={12} className="text-emerald-400" />
+                  <div className="font-extrabold text-sm text-slate-900 dark:text-white truncate">{cloudAccount.username}</div>
+                  <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 mt-1.5 pt-1.5 border-t border-slate-200 dark:border-slate-700/60">
+                    <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                      <Building size={12} className="text-emerald-600 dark:text-emerald-400" />
                       {cloudAccount.branchName}
                     </span>
-                    <span className="flex items-center gap-1 text-slate-400">
-                      <Laptop size={12} className="text-sky-400" />
+                    <span className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                      <Laptop size={12} className="text-sky-600 dark:text-sky-400" />
                       {cloudAccount.deviceName || 'كاشير 1'}
                     </span>
                   </div>
@@ -2699,15 +3029,15 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                   <button
                     type="button"
                     onClick={() => { setShowCloudMenu(false); setShowDevicesModal(true); }}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-800 text-slate-200 hover:text-white transition-colors cursor-pointer text-xs font-bold"
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-xs font-bold"
                   >
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-lg bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center">
                         <Smartphone size={14} />
                       </div>
                       <span>الأجهزة المتصلة</span>
                     </div>
-                    <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-400">
+                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-400">
                       {devicesCount} أجهزة
                     </span>
                   </button>
@@ -2716,26 +3046,26 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                   <button
                     type="button"
                     onClick={() => { setShowCloudMenu(false); setShowBranchesModal(true); }}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-800 text-slate-200 hover:text-white transition-colors cursor-pointer text-xs font-bold"
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white transition-colors cursor-pointer text-xs font-bold"
                   >
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-teal-500/15 text-teal-400 flex items-center justify-center">
+                      <div className="w-7 h-7 rounded-lg bg-teal-500/15 text-teal-600 dark:text-teal-400 flex items-center justify-center">
                         <Building size={14} />
                       </div>
                       <span>الفروع</span>
                     </div>
-                    <span className="text-[11px] text-slate-400 font-bold">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">
                       تبديل الفرع ←
                     </span>
                   </button>
 
-                  <div className="border-t border-slate-800 my-1" />
+                  <div className="border-t border-slate-200 dark:border-slate-800 my-1" />
 
                   {/* زر تسجيل الخروج (يتطلب كلمة مرور المدير) */}
                   <button
                     type="button"
                     onClick={() => { setShowCloudMenu(false); setShowLogoutModal(true); }}
-                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-rose-500/15 text-rose-400 hover:text-rose-300 transition-colors cursor-pointer text-xs font-black"
+                    className="w-full flex items-center justify-between p-2.5 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer text-xs font-bold"
                   >
                     <div className="flex items-center gap-2">
                       <div className="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 flex items-center justify-center">
@@ -2891,25 +3221,26 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                             position:'absolute',
                             left:0,
                             right:0,
-                            marginTop:8,
-                            borderRadius:14,
-                            background: isDark ? '#1e293b' : '#ffffff',
-                            border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
-                            boxShadow: '0 12px 30px rgba(0,0,0,0.2)',
+                            marginTop:6,
+                            borderRadius:12,
+                            background: isDark ? '#0f1623' : '#ffffff',
+                            border: isDark ? '1px solid #1f2b3c' : '1px solid #e2e8f0',
+                            boxShadow: '0 10px 24px rgba(0,0,0,0.28)',
                             zIndex:50,
                             overflow:'hidden'
                           }}>
                             <div style={{
-                              padding:'10px 14px 8px',
-                              borderBottom: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
+                              padding:'8px 12px',
+                              borderBottom: isDark ? '1px solid #1f2b3c' : '1px solid #e2e8f0',
                               display:'flex',
                               alignItems:'center',
-                              justifyContent:'space-between'
+                              justifyContent:'space-between',
+                              background: isDark ? '#111925' : '#f8fafc'
                             }}>
-                              <span style={{ fontSize:11.5, color: isDark ? '#94a3b8' : '#64748b', fontWeight:700 }}>الحسابات المتاحة لتسجيل الدخول</span>
-                              <span style={{ fontSize:10.5, color: '#059669', background: 'rgba(16,185,129,0.1)', padding:'1px 8px', borderRadius:99, fontWeight:800 }}>{availableLoginUsers.length}</span>
+                              <span style={{ fontSize:11, color: isDark ? '#94a3b8' : '#64748b', fontWeight:700 }}>الحسابات المتاحة لتسجيل الدخول</span>
+                              <span style={{ fontSize:10, color: '#10b981', background: 'rgba(16,185,129,0.12)', padding:'1px 7px', borderRadius:99, fontWeight:700 }}>{availableLoginUsers.length}</span>
                             </div>
-                            <div style={{ maxHeight:185, overflowY:'auto', padding:6 }}>
+                            <div style={{ maxHeight:165, overflowY:'auto', padding:5 }}>
                               {availableLoginUsers.map(u => {
                                 const uStyle = getUserAvatarStyle(u);
                                 const isSaved = rememberedUsers.some(ru => ru.username.toLowerCase() === u.username.toLowerCase());
@@ -2917,45 +3248,45 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                                   <div 
                                     key={u.username} 
                                     onClick={() => handleSelectRememberedUser(u)} 
-                                    style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'8px 10px', borderRadius:10, cursor:'pointer', transition:'background .15s' }}
-                                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = isDark ? '#334155' : '#f1f5f9'; }}
+                                    style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'6px 8px', borderRadius:8, cursor:'pointer', transition:'background .15s' }}
+                                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = isDark ? '#1a2537' : '#f1f5f9'; }}
                                     onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
                                   >
-                                    <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+                                    <div style={{ display:'flex', alignItems:'center', gap:9 }}>
                                       <div style={{ 
-                                        width:30, 
-                                        height:30, 
-                                        borderRadius:'50%', 
-                                        background: uStyle.cssBackground, 
+                                        width:26, 
+                                        height:26, 
+                                        borderRadius:8, 
+                                        background: uStyle.isAdmin ? 'rgba(16,185,129,0.14)' : (isDark ? 'rgba(148,163,184,0.12)' : '#f1f5f9'),
                                         display:'flex', 
                                         alignItems:'center', 
                                         justifyContent:'center', 
-                                        fontSize:12, 
+                                        fontSize:11, 
                                         fontWeight:800, 
-                                        color: uStyle.textColor, 
+                                        color: uStyle.isAdmin ? '#eab308' : (isDark ? '#cbd5e1' : '#475569'), 
                                         flexShrink:0,
-                                        border: `1.5px solid ${uStyle.borderColor}`,
+                                        border: uStyle.isAdmin ? '1px solid rgba(234,179,8,0.35)' : (isDark ? '1px solid rgba(148,163,184,0.2)' : '1px solid #e2e8f0'),
                                       }}>
                                         {(u.name||u.username).charAt(0).toUpperCase()}
                                       </div>
                                       <div>
-                                        <div style={{ fontSize:12, fontWeight:700, color: isDark ? '#f8fafc' : '#0f172a', display:'flex', alignItems:'center', gap:6 }}>
+                                        <div style={{ fontSize:11.5, fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', display:'flex', alignItems:'center', gap:6 }}>
                                           <span>{u.name||u.username}</span>
                                           {uStyle.isAdmin ? (
-                                            <span style={{ fontSize:9, fontWeight:800, padding:'1px 6px', borderRadius:99, background: 'rgba(245,158,11,0.15)', color: '#d97706', border: '1px solid rgba(245,158,11,0.4)' }}>
+                                            <span style={{ fontSize:9.5, fontWeight:700, padding:'1px 6px', borderRadius:6, background: 'rgba(234,179,8,0.14)', color: '#eab308', border: '1px solid rgba(234,179,8,0.3)' }}>
                                               مدير النظام
                                             </span>
                                           ) : (
-                                            <span style={{ fontSize:9, fontWeight:700, padding:'1px 6px', borderRadius:99, background: 'rgba(16,185,129,0.1)', color: '#059669', border: '1px solid rgba(16,185,129,0.3)' }}>
+                                            <span style={{ fontSize:9.5, fontWeight:700, padding:'1px 6px', borderRadius:6, background: isDark ? 'rgba(148,163,184,0.12)' : '#f1f5f9', color: isDark ? '#94a3b8' : '#475569', border: isDark ? '1px solid rgba(148,163,184,0.2)' : '1px solid #e2e8f0' }}>
                                               {uStyle.label}
                                             </span>
                                           )}
                                         </div>
-                                        <div style={{ fontSize:10.5, color: isDark ? '#94a3b8' : '#64748b', fontFamily:'monospace' }}>@{u.username}</div>
+                                        <div dir="ltr" style={{ fontSize:10, color: isDark ? '#64748b' : '#64748b', fontFamily:'monospace', textAlign:'right' }}>@{u.username}</div>
                                       </div>
                                     </div>
                                     {isSaved && (
-                                      <button type="button" onClick={e => handleDeleteRememberedUser(e, u.username)} style={{ background:'none', border:'none', cursor:'pointer', color: isDark ? '#64748b' : '#94a3b8', padding:4, borderRadius:8, display:'flex', transition:'color .15s' }}
+                                      <button type="button" onClick={e => handleDeleteRememberedUser(e, u.username)} style={{ background:'none', border:'none', cursor:'pointer', color: isDark ? '#64748b' : '#94a3b8', padding:4, borderRadius:6, display:'flex', transition:'color .15s' }}
                                         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color='#ef4444'; }}
                                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = isDark ? '#64748b' : '#94a3b8'; }}
                                         title="حذف من القائمة المحفوظة"
@@ -3009,7 +3340,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                 {error && (
                   <div role="alert" style={{ display:'flex', alignItems:'center', gap:10, padding:'11px 14px', borderRadius:12, background: isDark ? 'rgba(239,68,68,0.11)' : 'rgba(239,68,68,0.08)', border: isDark ? '1px solid rgba(239,68,68,0.28)' : '1px solid rgba(239,68,68,0.35)', fontSize:13, color: isDark ? '#fca5a5' : '#b91c1c', fontWeight:600, margin:'12px 0 0' }}>
                     <AlertCircle size={15} style={{ color: isDark ? '#f87171' : '#dc2626', flexShrink:0 }} />
-                    <span>{t('login_error')}</span>
+                    <span>{(() => { try { return sessionStorage.getItem('login_error_reason') || t('login_error'); } catch { return t('login_error'); } })()}</span>
                   </div>
                 )}
 
@@ -3090,7 +3421,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
         <UpdateModal
           isOpen={showUpdateModal}
           updateInfo={pendingUpdate}
-          token={state.settings?.githubToken || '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'}
+          token={state.settings?.githubToken || ''}
           autoUpdateEnabled={state.settings?.autoUpdate !== false}
           isDownloadedReady={isUpdateReadyToInstall}
           onClose={() => setShowUpdateModal(false)}
@@ -3171,18 +3502,18 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
           </div>
         )}
 
-        {/* ── 2. نافذة الفروع وتبديل الفرع لهذا الجهاز ── */}
+        {/* ── 2. نافذة عرض الفرع الحالي المربوط به الجهاز (للقراءة فقط لمنع التلاعب) ── */}
         {showBranchesModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4 animate-fade-in font-sans" dir="rtl">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl text-slate-100 animate-scale-in">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl text-slate-100 animate-scale-in">
               <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-400 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
                     <Building size={20} />
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-base text-white">فروع المنشأة</h3>
-                    <p className="text-[11px] text-slate-400">اختر الفرع لربط هذا الجهاز به</p>
+                    <h3 className="font-extrabold text-base text-white">الفرع الحالي للجهاز</h3>
+                    <p className="text-[11px] text-slate-400">الفرع المربوط به هذا الجهاز حالياً</p>
                   </div>
                 </div>
                 <button
@@ -3194,79 +3525,34 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                 </button>
               </div>
 
-              <div className="space-y-2 max-h-60 overflow-y-auto custom-scrollbar my-4">
-                {(state.locations || []).map((b) => {
-                  const isCurrent = String(b.id) === String(cloudAccount?.branchId);
+              <div className="space-y-2 my-4">
+                {(() => {
+                  const matchedBranch = (state.locations || []).find(b => String(b.id) === String(cloudAccount?.branchId));
+                  const branchName = matchedBranch?.name || cloudAccount?.branchName || 'الفرع الرئيسي';
+                  const branchAddress = matchedBranch?.address || 'فرع نشط';
                   return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => handleSwitchBranch(String(b.id), b.name)}
-                      className={`w-full p-3 rounded-2xl flex items-center justify-between border transition-all cursor-pointer text-right ${
-                        isCurrent 
-                          ? 'bg-emerald-500/15 border-emerald-500/50 text-white' 
-                          : 'bg-slate-800/60 border-slate-700/60 hover:bg-slate-800 text-slate-200'
-                      }`}
-                    >
+                    <div className="w-full p-3.5 rounded-2xl flex items-center justify-between border bg-emerald-500/15 border-emerald-500/50 text-white text-right">
                       <div className="flex items-center gap-3">
-                        <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${isCurrent ? 'bg-emerald-500 text-white' : 'bg-slate-700 text-slate-300'}`}>
+                        <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-emerald-600 text-white">
                           <Building size={16} />
                         </div>
                         <div>
-                          <span className="font-bold text-sm block">{b.name}</span>
-                          <span className="text-[11px] text-slate-400">{b.address || 'فرع نشط'}</span>
+                          <span className="font-bold text-sm block">{branchName}</span>
+                          <span className="text-[11px] text-slate-300">{branchAddress}</span>
                         </div>
                       </div>
-                      {isCurrent ? (
-                        <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">
-                          <Check size={14} /> الفرع الحالي
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400 font-semibold">تحويل الجهاز ←</span>
-                      )}
-                    </button>
+                      <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">
+                        <Check size={14} /> الفرع الحالي
+                      </span>
+                    </div>
                   );
-                })}
+                })()}
               </div>
 
-              {isAddingBranch ? (
-                <form onSubmit={handleAddBranchSubmit} className="mt-3 p-3 rounded-2xl bg-slate-800/80 border border-slate-700 space-y-2">
-                  <label className="text-xs font-bold text-slate-300 block">اسم الفرع الجديد:</label>
-                  <input
-                    type="text"
-                    value={newBranchName}
-                    onChange={e => setNewBranchName(e.target.value)}
-                    placeholder="مثال: فرع مدينة نصر"
-                    className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs outline-none focus:border-teal-500"
-                    autoFocus
-                    required
-                  />
-                  <div className="flex items-center gap-2 pt-1">
-                    <button
-                      type="submit"
-                      className="flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs cursor-pointer transition-colors"
-                    >
-                      حفظ وتحديد الفرع
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setIsAddingBranch(false)}
-                      className="px-3 py-2 rounded-xl bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer"
-                    >
-                      إلغاء
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsAddingBranch(true)}
-                  className="w-full mt-2 py-2.5 rounded-xl border border-dashed border-slate-700 hover:border-teal-500/60 text-slate-300 hover:text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Plus size={14} />
-                  <span>إضافة فرع جديد للمنشأة</span>
-                </button>
-              )}
+              <div className="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70 text-[11px] text-slate-400 flex items-center gap-2">
+                <Lock size={14} className="text-slate-400 shrink-0" />
+                <span>تبديل الفرع أو إضافة فرع جديد متاح فقط بعد تسجيل الدخول بحساب المدير العام.</span>
+              </div>
             </div>
           </div>
         )}
@@ -3294,7 +3580,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                 </button>
               </div>
 
-              <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-semibold mb-4 leading-relaxed">
+              <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-rose-300 text-xs font-semibold mb-4 leading-relaxed">
                 يتطلب فك ارتباط الجهاز كلمة مرور المدير لمنع فك الربط بالخطأ أو بدون إذن الإدارة.
               </div>
 
@@ -3381,7 +3667,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                 {['1','2','3','4','5','6','7','8','9','','0',''].map((n, idx) => {
                   if (n === '') {
                     if (idx === 10) return <button key={idx} type="button" onClick={() => setPin(p => p + '0')} style={{ padding:'12px 0', borderRadius:10, background: isDark ? '#0f172a' : '#f8fafc', border: isDark ? '1px solid #334155' : '1px solid #e2e8f0', color: isDark ? '#fff' : '#0f172a', fontWeight:800, fontSize:17, cursor:'pointer', fontFamily:'inherit' }}>0</button>;
-                    if (idx === 11) return <button key={idx} type="button" onClick={() => setPin(p => p.slice(0,-1))} style={{ padding:'12px 0', borderRadius:10, background: isDark ? '#0f172a' : '#f8fafc', border: isDark ? '1px solid #334155' : '1px solid #e2e8f0', color: isDark ? '#94a3b8' : '#64748b', fontWeight:700, fontSize:15, cursor:'pointer', fontFamily:'inherit' }}>⌫</button>;
+                    if (idx === 11) return <button key={idx} type="button" onClick={() => setPin(p => p.slice(0,-1))} style={{ padding:'12px 0', borderRadius:10, background: isDark ? '#0f172a' : '#f8fafc', border: isDark ? '1px solid #334155' : '1px solid #e2e8f0', color: isDark ? '#94a3b8' : '#64748b', fontWeight:700, fontSize:15, cursor:'pointer', fontFamily:'inherit' }}>مسح</button>;
                     return <span key={idx} />;
                   }
                   return <button key={idx} type="button" onClick={() => { if (pin.length < 6) setPin(p => p + n); }} style={{ padding:'12px 0', borderRadius:10, background: isDark ? '#0f172a' : '#f8fafc', border: isDark ? '1px solid #334155' : '1px solid #e2e8f0', color: isDark ? '#fff' : '#0f172a', fontWeight:800, fontSize:17, cursor:'pointer', fontFamily:'inherit', transition:'background .15s' }}>{n}</button>;
@@ -3404,6 +3690,7 @@ const App = () => {
     <ErrorBoundary onReset={() => window.location.reload()}>
       <AppProvider>
         <AppContent />
+        <TouchKeyboard />
       </AppProvider>
     </ErrorBoundary>
   );

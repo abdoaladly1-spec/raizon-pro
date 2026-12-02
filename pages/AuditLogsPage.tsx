@@ -1,12 +1,15 @@
-/* تم فصل هذا الملف من App.tsx (نظام ProCashier) */
+﻿/* تم فصل هذا الملف من App.tsx (نظام ProCashier) */
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Search, FileText, AlertTriangle, XCircle, RefreshCw, Wallet, AlertCircle, User, Check, Download } from '../components/Icons';
 import { Card } from '../components/ui';
 import { translateAuditLogToAr, ACTION_CATEGORIES_AR, exportAuditLogsToCsv } from '../lib/auditLogAr';
+import { belongsToBranch } from '../lib/analytics';
 
 export const AuditLogs = () => {
   const { state, t, language, formatDateTime, formatDate, formatTime, formatNumber } = useApp();
+  const activeLocationId = String(state.settings?.currentLocationId || state.locations?.[0]?.id || '1');
+  const activeBranchName = state.locations?.find(l => String(l.id) === activeLocationId)?.name;
   const [activeTab, setActiveTab] = useState<'all' | 'suspicious'>('suspicious');
   const [query, setQuery] = useState('');
   const [action, setAction] = useState('all');
@@ -32,8 +35,8 @@ export const AuditLogs = () => {
 
     const items: SuspiciousItem[] = [];
 
-    // 1. الفواتير الملغاة
-    (state.invoices || []).filter(inv => inv.status === 'void').forEach(inv => {
+    // 1. الفواتير الملغاة (للفرع الحالي فقط)
+    (state.invoices || []).filter(inv => inv.status === 'void' && belongsToBranch(inv, activeLocationId, activeBranchName)).forEach(inv => {
       items.push({
         id: `void-${inv.id}`,
         timestamp: inv.timestamp || (inv.date ? new Date(inv.date).getTime() : Date.now()),
@@ -47,8 +50,8 @@ export const AuditLogs = () => {
       });
     });
 
-    // 2. عمليات المرتجع
-    (state.returns || []).forEach(ret => {
+    // 2. عمليات المرتجع (للفرع الحالي فقط)
+    (state.returns || []).filter(ret => belongsToBranch(ret, activeLocationId, activeBranchName)).forEach(ret => {
       items.push({
         id: `ret-${ret.id || ret.uid}`,
         timestamp: ret.timestamp || (ret.date ? new Date(ret.date).getTime() : Date.now()),
@@ -62,8 +65,8 @@ export const AuditLogs = () => {
       });
     });
 
-    // 3. مسحوبات الدرج اليدوية
-    (state.drawerMovements || []).filter(m => m.type === 'withdrawal').forEach(mov => {
+    // 3. مسحوبات الدرج اليدوية (للفرع الحالي فقط)
+    (state.drawerMovements || []).filter(m => m.type === 'withdrawal' && belongsToBranch(m, activeLocationId, activeBranchName)).forEach(mov => {
       items.push({
         id: `draw-${mov.id}`,
         timestamp: mov.timestamp || (mov.date ? new Date(mov.date).getTime() : Date.now()),
@@ -77,8 +80,8 @@ export const AuditLogs = () => {
       });
     });
 
-    // 4. تقفيلات اليومية التي تحتوي على عجز في الخزينة
-    (state.closingReports || []).filter(c => (c.difference || 0) < 0).forEach(c => {
+    // 4. تقفيلات اليومية التي تحتوي على عجز في الخزينة (للفرع الحالي فقط)
+    (state.closingReports || []).filter(c => (c.difference || 0) < 0 && belongsToBranch(c, activeLocationId, activeBranchName)).forEach(c => {
       items.push({
         id: `closing-diff-${c.id}`,
         timestamp: c.timestamp || (c.date ? new Date(c.date).getTime() : Date.now()),
@@ -231,26 +234,26 @@ export const AuditLogs = () => {
           </div>
 
           {/* 2. المرتجعات المالية */}
-          <div className="p-4 rounded-2xl bg-slate-900/80 border border-amber-500/30 shadow-sm relative overflow-hidden">
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-rose-500/30 shadow-sm relative overflow-hidden">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-400">{language === 'ar' ? 'المرتجعات المالية' : 'Refunds'}</span>
-              <span className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-sm font-bold"><RefreshCw size={16} /></span>
+              <span className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm font-bold"><RefreshCw size={16} /></span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-amber-400">{metrics.returnsCount}</span>
+              <span className="text-2xl font-bold text-rose-400">{metrics.returnsCount}</span>
               <span className="text-xs font-bold text-slate-400">({formatNumber(metrics.returnsTotal)} {t('egp')})</span>
             </div>
             <p className="text-[11px] text-slate-500 mt-1">{language === 'ar' ? 'إجمالي المبالغ المستردة للعملاء' : 'Total money refunded to clients'}</p>
           </div>
 
           {/* 3. مسحوبات الدرج اليدوية */}
-          <div className="p-4 rounded-2xl bg-slate-900/80 border border-purple-500/30 shadow-sm relative overflow-hidden">
+          <div className="p-4 rounded-2xl bg-slate-900/80 border border-blue-500/30 shadow-sm relative overflow-hidden">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-400">{language === 'ar' ? 'مسحوبات الدرج اليدوية' : 'Drawer Withdrawals'}</span>
-              <span className="w-8 h-8 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center text-sm font-bold"><Wallet size={16} /></span>
+              <span className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-sm font-bold"><Wallet size={16} /></span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-purple-400">{metrics.withdrawalsCount}</span>
+              <span className="text-2xl font-bold text-blue-400">{metrics.withdrawalsCount}</span>
               <span className="text-xs font-bold text-slate-400">({formatNumber(metrics.withdrawalsTotal)} {t('egp')})</span>
             </div>
             <p className="text-[11px] text-slate-500 mt-1">{language === 'ar' ? 'سحب نقدية بدون فاتورة أو مصروف رسمي' : 'Manual cash taken out of drawer'}</p>

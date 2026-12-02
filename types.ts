@@ -284,6 +284,9 @@ export interface Invoice {
   discountAmount?: number;
   discountReason?: string;
   taxPercent: number;
+  taxType?: 'percentage' | 'fixed';
+  taxAmount?: number;
+  paymentFee?: number;
   total: number;
   date: string;
   timestamp: number;
@@ -402,6 +405,8 @@ export interface DrawerMovement {
   date: string;
   timestamp: number;
   user: string;
+  /** قناة الحركة: درج النقدية أو المحفظة أو إنستاباي/بنكي (الافتراضي درج) */
+  channel?: 'drawer' | 'wallet' | 'instapay';
   /** معرف الفرع الخاص بحركة الدرج */
   locationId?: string;
 }
@@ -410,13 +415,19 @@ export interface Reservation {
   id: string;
   customerId: number;
   customerName: string;
+  phone?: string;
   date: string;
   time: string;
   notes: string;
   serviceName?: string;
   status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
   staffId?: string;
+  staffName?: string;
+  staff_name?: string;
+  branchName?: string;
+  branch_name?: string;
   locationId: string;
+  payload?: any;
 }
 
 export interface Staff {
@@ -427,7 +438,7 @@ export interface Staff {
   active: boolean;
   locationIds: string[];
   services?: string[];
-  commissionType?: 'percent' | 'fixed' | 'none' | 'daily';
+  commissionType?: 'percent' | 'fixed' | 'none' | 'daily' | 'salary_commission';
   commissionValue?: number;
   dailyRate?: number;
   nationalId?: string;
@@ -482,6 +493,20 @@ export interface StaffPayment {
   locationId?: string;
 }
 
+export interface PaymentFeeTier {
+  id: string;
+  minAmount: number;
+  maxAmount: number | null;
+  fee: number;
+}
+
+export interface EnabledPaymentMethods {
+  cash: boolean;
+  card: boolean;
+  wallet: boolean;
+  credit: boolean;
+}
+
 export interface AppState {
   locations: Location[];
   categories: Category[];
@@ -504,6 +529,8 @@ export interface AppState {
   inventoryHistory: InventoryHistory[];
   purchaseOrders: PurchaseOrder[];
   customerPayments?: CustomerPayment[];
+  /** إعدادات مستقلة لكل فرع (الاسم، الهاتف، العنوان، الطابعة، الضريبة، الخصم، الدرج) */
+  branchSettingsMap?: Record<string, Record<string, any>>;
   settings: {
     firstAdminSetupDone?: boolean;
     shopName: string;
@@ -518,6 +545,15 @@ export interface AppState {
     enableSound: boolean;
     enableScreenSaver: boolean;
     touchMode: boolean;
+    touchKeyboardMode?: 'on_type' | 'on_click';
+    enabledPaymentMethods?: EnabledPaymentMethods;
+    paymentFeeMode?: 'none' | 'tiered';
+    depositFeeTiers?: PaymentFeeTier[];
+    withdrawalFeeTiers?: PaymentFeeTier[];
+    depositFeePer1000?: number;
+    withdrawalFeePer1000?: number;
+    extraFeeStepAmount?: number;
+    extraFeeStepValue?: number;
     themeColor: 'blue' | 'ocean' | 'sunset' | 'forest' | 'midnight' | 'luxury' | 'purple';
     backgroundStyle?: 'emerald' | 'aurora' | 'sunset' | 'tech_grid' | 'minimal';
     loyaltyEnabled: boolean;

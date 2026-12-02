@@ -1,4 +1,4 @@
-/* صفحة سجل الفواتير والمبيعات مع المعاينة التفصيلية ودعم الموبايل — RaiZon Pro */
+﻿/* صفحة سجل الفواتير والمبيعات مع المعاينة التفصيلية ودعم الموبايل — فلير وان Flare One */
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -44,6 +44,7 @@ import { InvoiceReceipt } from '../components/InvoiceReceipt';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { PrintActions, openInvoiceWhatsApp } from '../components/PrintActions';
 import { AdminApprovalModal } from '../components/AdminApprovalModal';
+import { ReturnsPage } from './ReturnsPage';
 
 // تنسيق الوقت النسبي
 const formatRelativeTime = (timestamp: number, language: 'ar' | 'en'): string => {
@@ -79,6 +80,7 @@ export const InvoicesList = () => {
     const { state, t, language, currentUser, addToast, voidInvoice } = useApp();
     const { playBeep } = useSound();
 
+    const [subTab, setSubTab] = useState<'invoices' | 'returns'>('invoices');
     const [showFilterModal, setShowFilterModal] = useState(false);
     const [activeFilters, setActiveFilters] = useState({ search: '', startDate: '', endDate: '', staffId: '', branchName: '' });
     const [printInvoice, setPrintInvoice] = useState<Invoice | null>(null);
@@ -87,12 +89,8 @@ export const InvoicesList = () => {
     const [invoiceToVoid, setInvoiceToVoid] = useState<Invoice | null>(null);
     const [showApprovalModalForVoid, setShowApprovalModalForVoid] = useState(false);
 
-    // حالة توسيع تفاصيل الفاتورة (Expandable Details)
-    const [expandedInvoiceId, setExpandedInvoiceId] = useState<number | null>(null);
-
-    const toggleExpand = (invoiceId: number) => {
-        setExpandedInvoiceId(prev => (prev === invoiceId ? null : invoiceId));
-    };
+    // حالة عرض تفاصيل الفاتورة في نافذة منبثقة مستقلة
+    const [selectedDetailInvoice, setSelectedDetailInvoice] = useState<Invoice | null>(null);
 
     useEffect(() => {
         const handleOutsideClick = () => setActiveMenuId(null);
@@ -113,22 +111,126 @@ export const InvoicesList = () => {
     const isNonAdmin = currentUser?.role !== 'admin';
     const assignedBranch = currentUser?.locationId ? state.locations.find(l => l.id === currentUser.locationId)?.name : null;
 
+    const [quickFilter, setQuickFilter] = useState<'all' | 'today' | 'yesterday' | 'cash' | 'card' | 'wallet' | 'debt' | 'void'>('all');
     const [currentPage, setCurrentPage] = useState(1);
     const PAGE_SIZE = 50;
 
-    const filtered = useMemo(() => {
+    const todayStr = useMemo(() => {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }, []);
+
+    const yesterdayStr = useMemo(() => {
+        const d = new Date(Date.now() - 86400000);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }, []);
+
+    // تصفية فواتير الفرع الحالي أولاً لحساب مؤشرات الـ KPIs بدقة
+    const branchInvoices = useMemo(() => {
         return state.invoices.filter(i => {
-            // عزل تام إجباري للفرع الحالي: تظهر فقط فواتير الفرع النشط
             const belongsToActiveBranch =
                 String(i.locationId || '1') === activeLocationId ||
                 (activeBranch && i.branchName && i.branchName === activeBranch.name);
+            if (!belongsToActiveBranch) return false;
+            if (isNonAdmin && assignedBranch && i.branchName && i.branchName !== assignedBranch) return false;
+            return true;
+        });
+    }, [state.invoices, activeLocationId, activeBranch, isNonAdmin, assignedBranch]);
 
-            if (!belongsToActiveBranch) {
-                return false;
+    // حساب ملخصات بطاقات الـ KPIs التفاعلية بدقة رياضية 100%
+    const kpiSummary = useMemo(() => {
+        let totalRevenue = 0;
+        let activeCount = 0;
+        let cashTotal = 0;
+        let cardTotal = 0;
+        let debtTotal = 0;
+        let voidCount = 0;
+        let voidAmount = 0;
+
+        let todayCount = 0;
+        let todayRevenue = 0;
+        let yesterdayCount = 0;
+        let cashCount = 0;
+        let cardCount = 0;
+        let walletCount = 0;
+        let debtCount = 0;
+
+        for (const inv of branchInvoices) {
+            const isVoidOrRefund = inv.status === 'void' || inv.status === 'refunded';
+            const invDate = inv.date ? inv.date.slice(0, 10) : '';
+            const p = paymentOf(inv);
+
+            if (isVoidOrRefund) {
+                voidCount++;
+                voidAmount += (inv.total || 0);
+            } else {
+                activeCount++;
+                totalRevenue += (inv.total || 0);
+
+                if (invDate === todayStr) {
+                    todayCount++;
+                    todayRevenue += (inv.total || 0);
+                } else if (invDate === yesterdayStr) {
+                    yesterdayCount++;
+                }
+
+                const hasCash = p.parts.some(x => x.method === 'cash');
+                const hasCard = p.parts.some(x => x.method === 'card');
+                const hasWallet = p.parts.some(x => x.method === 'wallet');
+                const hasDebt = p.parts.some(x => x.method === 'credit');
+
+                if (hasCash) cashCount++;
+                if (hasCard) cardCount++;
+                if (hasWallet) walletCount++;
+                if (hasDebt) debtCount++;
+
+                for (const part of p.parts) {
+                    if (part.method === 'cash') cashTotal += (part.amount || 0);
+                    else if (part.method === 'card') cardTotal += (part.amount || 0);
+                    else if (part.method === 'credit') debtTotal += (part.amount || 0);
+                }
             }
-            if (isNonAdmin && assignedBranch && i.branchName && i.branchName !== assignedBranch) {
-                return false;
-            }
+        }
+
+        return {
+            totalRevenue,
+            activeCount,
+            cashTotal,
+            cardTotal,
+            debtTotal,
+            voidCount,
+            voidAmount,
+            todayCount,
+            todayRevenue,
+            yesterdayCount,
+            cashCount,
+            cardCount,
+            walletCount,
+            debtCount,
+            allCount: branchInvoices.length
+        };
+    }, [branchInvoices, todayStr, yesterdayStr]);
+
+    const filtered = useMemo(() => {
+        return branchInvoices.filter(i => {
+            const isVoid = i.status === 'void' || i.status === 'refunded';
+            const invDate = i.date ? i.date.slice(0, 10) : '';
+            const p = paymentOf(i);
+
+            // تطبيق الفلتر السريع
+            if (quickFilter === 'today' && invDate !== todayStr) return false;
+            if (quickFilter === 'yesterday' && invDate !== yesterdayStr) return false;
+            if (quickFilter === 'cash' && !p.parts.some(x => x.method === 'cash')) return false;
+            if (quickFilter === 'card' && !p.parts.some(x => x.method === 'card')) return false;
+            if (quickFilter === 'wallet' && !p.parts.some(x => x.method === 'wallet')) return false;
+            if (quickFilter === 'debt' && !p.parts.some(x => x.method === 'credit')) return false;
+            if (quickFilter === 'void' && !isVoid) return false;
 
             const matchesSearch = activeFilters.search
                 ? i.customerName.toLowerCase().includes(activeFilters.search.toLowerCase()) ||
@@ -153,12 +255,12 @@ export const InvoicesList = () => {
 
             return matchesSearch && matchesDate && matchesStaff;
         });
-    }, [state.invoices, activeLocationId, activeBranch, isNonAdmin, assignedBranch, activeFilters]);
+    }, [branchInvoices, quickFilter, todayStr, yesterdayStr, activeFilters]);
 
     // إعادة التعيين للصفحة الأولى عند تغيير الفلاتر
     useEffect(() => {
         setCurrentPage(1);
-    }, [activeFilters]);
+    }, [activeFilters, quickFilter]);
 
     const totalPages = Math.ceil(filtered.length / PAGE_SIZE) || 1;
     const paginatedInvoices = useMemo(() => {
@@ -238,8 +340,8 @@ export const InvoicesList = () => {
             } else {
                 addToast(
                     language === 'ar'
-                        ? `تم تحميل ملف الفاتورة PDF (${res.fileName}) وفتح الواتساب! يمكنك الآن إرفاق الـ PDF في المحادثة مباشرة`
-                        : `Downloaded ${res.fileName} and opened WhatsApp. You can now attach the PDF!`,
+                        ? `تم تجهيز الفاتورة وفتح الواتساب وتنزيل ملف الـ PDF (${res.fileName}) لمشاركته في المحادثة`
+                        : `Downloaded ${res.fileName} and opened WhatsApp to attach and share`,
                     'success'
                 );
             }
@@ -272,7 +374,7 @@ export const InvoicesList = () => {
                                     invoice.status === 'void'
                                         ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                                         : invoice.status === 'refunded'
-                                        ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                                        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                                         : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                                 }`}>
                                     {invoice.status === 'void' ? (language === 'ar' ? 'ملغاة' : 'Void') :
@@ -346,7 +448,7 @@ export const InvoicesList = () => {
                     {/* Staff & Operational Info Card */}
                     <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
                         <span className="flex items-center gap-1 text-xs font-bold text-slate-400 mb-1">
-                            <Scissors size={13} className="text-amber-500" />
+                            <Scissors size={13} className="text-rose-500" />
                             <span>{language === 'ar' ? 'الموظف والفرع' : 'Staff & Branch'}</span>
                         </span>
                         <div className="flex justify-between items-center text-xs">
@@ -398,7 +500,7 @@ export const InvoicesList = () => {
                         {(invoice.change !== undefined && invoice.change > 0) && (
                             <div className="flex justify-between items-center text-xs">
                                 <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'الباقي للعميل:' : 'Change:'}</span>
-                                <span className="font-mono font-bold text-amber-600 dark:text-amber-400">{invoice.change} {t('egp')}</span>
+                                <span className="font-mono font-bold text-rose-600 dark:text-rose-400">{invoice.change} {t('egp')}</span>
                             </div>
                         )}
                     </div>
@@ -495,20 +597,56 @@ export const InvoicesList = () => {
 
     return (
         <div className="space-y-6 animate-fade-in pb-16">
+            {/* التبويب الموحّد بين سجل الفواتير والمرتجعات */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
+                    <button
+                        type="button"
+                        onClick={() => setSubTab('invoices')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                            subTab === 'invoices'
+                                ? 'bg-primary-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                    >
+                        <FileText size={15} />
+                        <span>{language === 'ar' ? 'سجل الفواتير' : 'Invoices'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setSubTab('returns')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                            subTab === 'returns'
+                                ? 'bg-primary-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                    >
+                        <RefreshCw size={15} />
+                        <span>{t('returns')}</span>
+                    </button>
+                </div>
+            </div>
+
+            {subTab === 'returns' ? (
+                <ReturnsPage />
+            ) : (
+                <>
             {/* Header & Controls */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm">
-                <div>
-                    <h2 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-                        <span className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-primary-500 to-emerald-500 text-white flex items-center justify-center shadow-md shadow-primary-500/20">
-                            <FileText size={20} />
-                        </span>
-                        <span>{t('invoices')}</span>
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {language === 'ar'
-                            ? 'سجل الفواتير والمبيعات اليومية مع المعاينة التفصيلية لكافة البنود والدفع'
-                            : 'Invoices log and sales records with expandable itemized breakdowns'}
-                    </p>
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-3.5 sm:p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-xs">
+                <div className="flex items-center gap-2.5">
+                    <span className="w-9 h-9 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                        <FileText size={18} />
+                    </span>
+                    <div>
+                        <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-slate-100 leading-tight">
+                            {t('invoices')}
+                        </h2>
+                        <p className="hidden sm:block text-[11px] text-slate-500 dark:text-slate-400">
+                            {language === 'ar'
+                                ? 'اضغط على أي فاتورة عشان تشوف تفاصيلها كاملة'
+                                : 'Click any invoice to view full details'}
+                        </p>
+                    </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
@@ -582,6 +720,189 @@ export const InvoicesList = () => {
                 staffList={state.staff}
             />
 
+            {/* 4 Interactive KPI Cards with 1-Click Filtering */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                {/* Card 1: Today's Revenue */}
+                <div
+                    onClick={() => setQuickFilter(prev => prev === 'today' ? 'all' : 'today')}
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group select-none ${
+                        quickFilter === 'today'
+                            ? 'bg-emerald-500/10 border-emerald-500/50 shadow-md shadow-emerald-500/10 ring-2 ring-emerald-500/30'
+                            : 'bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800/80 hover:border-emerald-500/40 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'مبيعات اليوم' : "Today's Sales"}
+                        </span>
+                        <span className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                            <DollarSign size={16} />
+                        </span>
+                    </div>
+                    <div className="mt-2 flex items-baseline gap-1.5">
+                        <span className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                            {round2(kpiSummary.todayRevenue)}
+                        </span>
+                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                            {t('egp')}
+                        </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{language === 'ar' ? `${kpiSummary.todayCount} فاتورة اليوم` : `${kpiSummary.todayCount} today`}</span>
+                        <span className="font-mono text-slate-400">{language === 'ar' ? 'إجمالي:' : 'Total:'} {round2(kpiSummary.totalRevenue)}</span>
+                    </div>
+                    {quickFilter === 'today' && (
+                        <div className="absolute top-2 start-2 w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                    )}
+                </div>
+
+                {/* Card 2: Total Invoices */}
+                <div
+                    onClick={() => setQuickFilter('all')}
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group select-none ${
+                        quickFilter === 'all'
+                            ? 'bg-primary-500/10 border-primary-500/50 shadow-md shadow-primary-500/10 ring-2 ring-primary-500/30'
+                            : 'bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800/80 hover:border-primary-500/40 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'إجمالي الفواتير' : 'Total Invoices'}
+                        </span>
+                        <span className="w-8 h-8 rounded-xl bg-primary-500/15 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                            <FileText size={16} />
+                        </span>
+                    </div>
+                    <div className="mt-2 flex items-baseline gap-1.5">
+                        <span className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                            {kpiSummary.activeCount}
+                        </span>
+                        <span className="text-xs font-bold text-slate-400">
+                            {language === 'ar' ? 'فاتورة' : 'invoices'}
+                        </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{language === 'ar' ? 'المعروض حالياً:' : 'Filtered:'} <strong className="font-mono text-primary-500">{filtered.length}</strong></span>
+                        <span>{language === 'ar' ? 'نقرة للكل' : 'Click for all'}</span>
+                    </div>
+                    {quickFilter === 'all' && (
+                        <div className="absolute top-2 start-2 w-2 h-2 rounded-full bg-primary-500 animate-pulse" />
+                    )}
+                </div>
+
+                {/* Card 3: Cash vs Card */}
+                <div
+                    onClick={() => setQuickFilter(prev => prev === 'cash' ? 'card' : prev === 'card' ? 'all' : 'cash')}
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group select-none ${
+                        quickFilter === 'cash' || quickFilter === 'card'
+                            ? 'bg-sky-500/10 border-sky-500/50 shadow-md shadow-sky-500/10 ring-2 ring-sky-500/30'
+                            : 'bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800/80 hover:border-sky-500/40 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'كاش / فيزا' : 'Cash / Card'}
+                        </span>
+                        <span className="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                            <CreditCard size={16} />
+                        </span>
+                    </div>
+                    <div className="mt-2 flex items-baseline justify-between gap-1">
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-lg font-black font-mono text-emerald-600 dark:text-emerald-400">
+                                {round2(kpiSummary.cashTotal)}
+                            </span>
+                            <span className="text-[10px] text-slate-400">{language === 'ar' ? 'كاش' : 'Cash'}</span>
+                        </div>
+                        <span className="text-slate-300 dark:text-slate-700">|</span>
+                        <div className="flex items-baseline gap-1">
+                            <span className="text-lg font-black font-mono text-sky-600 dark:text-sky-400">
+                                {round2(kpiSummary.cardTotal)}
+                            </span>
+                            <span className="text-[10px] text-slate-400">{language === 'ar' ? 'فيزا' : 'Card'}</span>
+                        </div>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{language === 'ar' ? `${kpiSummary.cashCount} كاش` : `${kpiSummary.cashCount} cash`}</span>
+                        <span>{language === 'ar' ? `${kpiSummary.cardCount} فيزا` : `${kpiSummary.cardCount} card`}</span>
+                    </div>
+                    {(quickFilter === 'cash' || quickFilter === 'card') && (
+                        <div className="absolute top-2 start-2 w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
+                    )}
+                </div>
+
+                {/* Card 4: Void & Refunded */}
+                <div
+                    onClick={() => setQuickFilter(prev => prev === 'void' ? 'all' : 'void')}
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group select-none ${
+                        quickFilter === 'void'
+                            ? 'bg-rose-500/10 border-rose-500/50 shadow-md shadow-rose-500/10 ring-2 ring-rose-500/30'
+                            : 'bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800/80 hover:border-rose-500/40 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
+                    }`}
+                >
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'الملغاة والمرتجعة' : 'Void / Refunded'}
+                        </span>
+                        <span className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                            <AlertCircle size={16} />
+                        </span>
+                    </div>
+                    <div className="mt-2 flex items-baseline gap-1.5">
+                        <span className="text-2xl font-black font-mono text-rose-600 dark:text-rose-400">
+                            {kpiSummary.voidCount}
+                        </span>
+                        <span className="text-xs font-bold text-slate-400">
+                            {language === 'ar' ? 'فاتورة' : 'invoices'}
+                        </span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{language === 'ar' ? 'مسترجع:' : 'Voided:'}</span>
+                        <span className="font-mono font-bold text-rose-500">{round2(kpiSummary.voidAmount)} {t('egp')}</span>
+                    </div>
+                    {quickFilter === 'void' && (
+                        <div className="absolute top-2 start-2 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                    )}
+                </div>
+            </div>
+
+            {/* Quick Filter Pills Bar with Live Counters */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs font-bold">
+                {[
+                    { id: 'all', label: language === 'ar' ? 'الكل' : 'All', count: kpiSummary.allCount },
+                    { id: 'today', label: language === 'ar' ? 'اليوم' : 'Today', count: kpiSummary.todayCount },
+                    { id: 'yesterday', label: language === 'ar' ? 'أمس' : 'Yesterday', count: kpiSummary.yesterdayCount },
+                    { id: 'cash', label: language === 'ar' ? 'نقداً (كاش)' : 'Cash', count: kpiSummary.cashCount },
+                    { id: 'card', label: language === 'ar' ? 'فيزا / بطاقة' : 'Card', count: kpiSummary.cardCount },
+                    { id: 'wallet', label: language === 'ar' ? 'محفظة' : 'Wallet', count: kpiSummary.walletCount },
+                    { id: 'debt', label: language === 'ar' ? 'آجل / ذمم' : 'Debt', count: kpiSummary.debtCount },
+                    { id: 'void', label: language === 'ar' ? 'ملغاة / مرتجعة' : 'Void / Refunded', count: kpiSummary.voidCount },
+                ].map(pill => {
+                    const isActive = quickFilter === pill.id;
+                    return (
+                        <button
+                            key={pill.id}
+                            type="button"
+                            onClick={() => setQuickFilter(pill.id as any)}
+                            className={`px-3.5 py-2 rounded-xl border flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap text-xs font-bold ${
+                                isActive
+                                    ? 'bg-primary-600 text-white border-primary-600 shadow-sm shadow-primary-600/20'
+                                    : 'bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-primary-500/40 hover:text-primary-600 dark:hover:text-primary-400'
+                            }`}
+                        >
+                            <span>{pill.label}</span>
+                            <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-black ${
+                                isActive
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                            }`}>
+                                {pill.count}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+
             {/* Invoices Listing Container */}
             <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm overflow-hidden" id="invoices-table">
                 {filtered.length === 0 ? (
@@ -594,33 +915,34 @@ export const InvoicesList = () => {
                     <>
                         {/* 1. Mobile Cards View (Optimized for Mobile/Touch Screens) */}
                         <div className="block md:hidden divide-y divide-slate-100 dark:divide-slate-800">
-                            {paginatedInvoices.map(invoice => {
-                                const isExpanded = expandedInvoiceId === invoice.id;
+                            {paginatedInvoices.map((invoice, idx) => {
+                                const rowKey = `inv-mobile-${invoice.id}-${invoice.timestamp || idx}`;
+                                const isSelected = selectedDetailInvoice?.id === invoice.id && selectedDetailInvoice?.timestamp === invoice.timestamp;
                                 const p = paymentOf(invoice);
 
                                 return (
                                     <div
-                                        key={invoice.id}
+                                        key={rowKey}
                                         className={`p-4 transition-colors ${
-                                            isExpanded
+                                            isSelected
                                                 ? 'bg-primary-500/5 dark:bg-primary-500/10'
                                                 : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                                         }`}
                                     >
                                         {/* Card Top Row: ID, Date, Amount */}
                                         <div
-                                            onClick={() => toggleExpand(invoice.id)}
+                                            onClick={() => setSelectedDetailInvoice(invoice)}
                                             className="flex items-start justify-between gap-3 cursor-pointer select-none"
                                         >
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     type="button"
-                                                    onClick={(e) => { e.stopPropagation(); toggleExpand(invoice.id); }}
-                                                    className={`w-7 h-7 rounded-lg flex items-center justify-center transition-transform ${
-                                                        isExpanded ? 'bg-primary-600 text-white rotate-180' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                                                    onClick={(e) => { e.stopPropagation(); setSelectedDetailInvoice(invoice); }}
+                                                    className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors ${
+                                                        isSelected ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-500'
                                                     }`}
                                                 >
-                                                    <ChevronDown size={16} />
+                                                    <Eye size={14} />
                                                 </button>
                                                 <div>
                                                     <div className="flex items-center gap-2">
@@ -651,11 +973,11 @@ export const InvoicesList = () => {
                                         <div className="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
                                             <button
                                                 type="button"
-                                                onClick={() => toggleExpand(invoice.id)}
-                                                className="text-xs font-bold text-primary-600 dark:text-primary-400 flex items-center gap-1 cursor-pointer py-1"
+                                                onClick={() => setSelectedDetailInvoice(invoice)}
+                                                className="text-xs font-bold text-primary-600 dark:text-primary-400 flex items-center gap-1.5 cursor-pointer py-1"
                                             >
-                                                <span>{isExpanded ? (language === 'ar' ? 'إخفاء التفاصيل' : 'Hide Details') : (language === 'ar' ? 'عرض تفاصيل الفاتورة' : 'View Full Details')}</span>
-                                                <ChevronDown size={14} className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                                                <Eye size={14} />
+                                                <span>{language === 'ar' ? 'عرض تفاصيل الفاتورة' : 'View Full Details'}</span>
                                             </button>
 
                                             <div className="flex items-center gap-1.5">
@@ -664,8 +986,8 @@ export const InvoicesList = () => {
                                                     onClick={(e) => { e.stopPropagation(); openReprint(invoice); }}
                                                     className="px-2.5 py-1.5 text-xs font-bold rounded-xl text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/30 border border-primary-200 dark:border-primary-800/50 flex items-center gap-1 cursor-pointer"
                                                 >
-                                                    <Printer size={13} />
-                                                    <span>{t('save_print')}</span>
+                                                    <Eye size={13} />
+                                                    <span>{language === 'ar' ? 'معاينة' : 'Preview'}</span>
                                                 </button>
 
                                                 <button
@@ -690,12 +1012,6 @@ export const InvoicesList = () => {
                                             </div>
                                         </div>
 
-                                        {/* Expanded view on mobile */}
-                                        {isExpanded && (
-                                            <div className="mt-3">
-                                                {renderInvoiceDetails(invoice)}
-                                            </div>
-                                        )}
                                     </div>
                                 );
                             })}
@@ -704,107 +1020,122 @@ export const InvoicesList = () => {
                         {/* 2. Desktop Table View with Expandable Rows */}
                         <div className="hidden md:block overflow-x-auto">
                             <table className="w-full text-sm text-right text-slate-600 dark:text-slate-300">
-                                <thead className="text-xs text-slate-500 dark:text-slate-400 font-semibold bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700/80">
+                                <thead className="text-xs text-slate-500 dark:text-slate-400 font-semibold bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700/80 whitespace-nowrap">
                                     <tr>
-                                        <th className="px-4 py-3.5 w-10 text-center"></th>
-                                        <th className="px-4 py-3.5">#</th>
-                                        <th className="px-4 py-3.5">{t('customer_name')}</th>
-                                        <th className="px-4 py-3.5">{t('date')}</th>
-                                        <th className="px-4 py-3.5">{t('total')}</th>
-                                        <th className="px-4 py-3.5">{t('payment_details')}</th>
-                                        <th className="px-4 py-3.5">{t('barber')}</th>
-                                        <th className="px-4 py-3.5">{t('created_by')}</th>
-                                        <th className="px-4 py-3.5 text-center">{t('actions')}</th>
+                                        <th className="px-2 py-3 w-8 text-center"></th>
+                                        <th className="px-2 py-3">#</th>
+                                        <th className="px-2.5 py-3">{t('customer_name')}</th>
+                                        <th className="px-2.5 py-3">{t('date')}</th>
+                                        <th className="px-2.5 py-3">{t('total')}</th>
+                                        <th className="px-2.5 py-3">{t('payment_details')}</th>
+                                        <th className="px-2.5 py-3">{t('barber')}</th>
+                                        <th className="px-2.5 py-3">{t('created_by')}</th>
+                                        <th className="px-2.5 py-3 text-center">{t('actions')}</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
-                                    {paginatedInvoices.map(invoice => {
-                                        const isExpanded = expandedInvoiceId === invoice.id;
+                                    {paginatedInvoices.map((invoice, idx) => {
+                                        const rowKey = `inv-desktop-${invoice.id}-${invoice.timestamp || idx}`;
+                                        const isSelected = selectedDetailInvoice?.id === invoice.id && selectedDetailInvoice?.timestamp === invoice.timestamp;
                                         const p = paymentOf(invoice);
                                         const label = t(p.method);
 
                                         return (
-                                            <React.Fragment key={invoice.id}>
+                                            <React.Fragment key={rowKey}>
                                                 <tr
-                                                    onClick={() => toggleExpand(invoice.id)}
+                                                    onClick={() => setSelectedDetailInvoice(invoice)}
                                                     className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer ${
-                                                        isExpanded ? 'bg-primary-500/5 dark:bg-primary-500/10' : ''
+                                                        isSelected ? 'bg-primary-500/5 dark:bg-primary-500/10' : ''
                                                     }`}
                                                 >
-                                                    {/* Toggle Expand Icon */}
-                                                    <td className="px-3 py-3.5 text-center">
+                                                    {/* Open Details Modal Icon */}
+                                                    <td className="px-2 py-3 text-center">
                                                         <button
                                                             type="button"
-                                                            onClick={(e) => { e.stopPropagation(); toggleExpand(invoice.id); }}
-                                                            className={`w-6 h-6 rounded-lg flex items-center justify-center transition-transform ${
-                                                                isExpanded ? 'bg-primary-600 text-white rotate-180' : 'text-slate-400 hover:text-slate-600'
+                                                            onClick={(e) => { e.stopPropagation(); setSelectedDetailInvoice(invoice); }}
+                                                            className={`w-6 h-6 rounded-lg flex items-center justify-center transition-colors ${
+                                                                isSelected ? 'bg-primary-600 text-white' : 'text-slate-400 hover:text-primary-600'
                                                             }`}
-                                                            title={language === 'ar' ? 'عرض / إخفاء تفاصيل الفاتورة' : 'Toggle details'}
+                                                            title={language === 'ar' ? 'عرض تفاصيل الفاتورة' : 'View details'}
                                                         >
-                                                            <ChevronDown size={15} />
+                                                            <Eye size={14} />
                                                         </button>
                                                     </td>
 
-                                                    {/* Invoice ID */}
-                                                    <td className="px-4 py-3.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
+                                                    {/* Invoice ID & Status */}
+                                                    <td className="px-2 py-3 font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap text-xs">
                                                         <span className="font-bold">
-                                                            #{invoice.id}
+                                                             #{invoice.id}
                                                         </span>
+                                                        {invoice.status === 'void' && (
+                                                            <span className="ms-1 px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500 font-bold border border-rose-500/30">
+                                                                {language === 'ar' ? 'ملغاة' : 'Void'}
+                                                            </span>
+                                                        )}
+                                                        {invoice.status === 'refunded' && (
+                                                            <span className="ms-1 px-1.5 py-0.5 rounded text-[10px] bg-rose-500/15 text-rose-500 font-bold border border-rose-500/30">
+                                                                {language === 'ar' ? 'مرتجعة' : 'Refund'}
+                                                            </span>
+                                                        )}
                                                     </td>
 
                                                     {/* Customer Name */}
-                                                    <td className="px-4 py-3.5 font-medium">
+                                                    <td className="px-2.5 py-3 font-medium max-w-[145px]">
                                                         <button
                                                             type="button"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 setSelectedCustomer(getInvoiceCustomer(invoice));
                                                             }}
-                                                            className="text-slate-900 dark:text-slate-100 hover:text-primary-600 dark:hover:text-primary-400 font-bold hover:underline cursor-pointer text-right flex items-center gap-1.5 transition-colors group"
+                                                            className="text-slate-900 dark:text-slate-100 hover:text-primary-600 dark:hover:text-primary-400 font-bold hover:underline cursor-pointer text-right inline-flex items-center gap-1 transition-colors group max-w-full"
                                                             title={language === 'ar' ? 'فتح ملف العميل وعرض كافة فواتيره' : 'Open Customer Profile'}
                                                         >
-                                                            <span>{invoice.customerName}</span>
-                                                            <User size={13} className="text-primary-500 opacity-60 group-hover:opacity-100 transition-opacity" />
+                                                            <span className="truncate">{invoice.customerName}</span>
+                                                            <User size={12} className="text-primary-500 opacity-60 group-hover:opacity-100 transition-opacity shrink-0" />
                                                         </button>
                                                     </td>
 
                                                     {/* Date */}
-                                                    <td className="px-4 py-3.5 text-slate-500 dark:text-slate-400 text-xs font-mono">{invoice.date}</td>
+                                                    <td className="px-2.5 py-3 text-slate-500 dark:text-slate-400 text-xs font-mono whitespace-nowrap" dir="ltr">{invoice.date}</td>
 
                                                     {/* Total */}
-                                                    <td className="px-4 py-3.5 font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap font-mono">
+                                                    <td className="px-2.5 py-3 font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap font-mono text-xs sm:text-sm">
                                                         {invoice.total} {t('egp')}
                                                     </td>
 
                                                     {/* Payment Details */}
-                                                    <td className="px-4 py-3.5 text-slate-700 dark:text-slate-300">
+                                                    <td className="px-2.5 py-3 text-slate-700 dark:text-slate-300 whitespace-nowrap">
                                                         {p.parts.length > 1 ? (
-                                                            <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
-                                                                {label} · {p.parts.map(x => `${t(x.method)} ${round2(x.amount)}`).join(' + ')}
+                                                            <span
+                                                                title={p.parts.map(x => `${t(x.method)} ${round2(x.amount)}`).join(' + ')}
+                                                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-500/10 text-blue-600 dark:text-blue-300 border border-blue-500/25 whitespace-nowrap"
+                                                            >
+                                                                {label}
                                                             </span>
                                                         ) : (
-                                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 border border-primary-200/50 dark:border-primary-800/40">
+                                                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 border border-primary-200/50 dark:border-primary-800/40 whitespace-nowrap">
                                                                 {label}
                                                             </span>
                                                         )}
                                                     </td>
 
                                                     {/* Staff */}
-                                                    <td className="px-4 py-3.5 text-slate-700 dark:text-slate-300">{invoice.staffName || '-'}</td>
+                                                    <td className="px-2.5 py-3 text-slate-700 dark:text-slate-300 max-w-[110px] truncate text-xs" title={invoice.staffName || '-'}>{invoice.staffName || '-'}</td>
 
                                                     {/* Created By */}
-                                                    <td className="px-4 py-3.5 text-slate-400 text-xs">{invoice.createdBy}</td>
+                                                    <td className="px-2.5 py-3 text-slate-500 dark:text-slate-400 text-xs max-w-[90px] truncate" title={invoice.createdBy}>{invoice.createdBy}</td>
 
                                                     {/* Actions */}
-                                                    <td className="px-4 py-3.5 text-center relative" onClick={(e) => e.stopPropagation()}>
+                                                    <td className="px-2.5 py-3 text-center relative whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                                         <div className="flex items-center justify-center gap-1.5">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => openReprint(invoice)}
-                                                                className="px-2.5 py-1 text-xs font-bold rounded-lg text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/30 transition-colors border border-primary-200 dark:border-primary-800/50 cursor-pointer flex items-center gap-1"
+                                                                className="px-2.5 py-1.5 text-xs font-bold rounded-lg text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/30 transition-colors border border-primary-200 dark:border-primary-800/50 cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                                                                title={language === 'ar' ? 'معاينة وطباعة الفاتورة' : 'Preview & Print'}
                                                             >
-                                                                <Printer size={13} />
-                                                                <span>{t('save_print')}</span>
+                                                                <Eye size={13} className="shrink-0" />
+                                                                <span>{language === 'ar' ? 'معاينة' : 'Preview'}</span>
                                                             </button>
 
                                                             <div className="relative">
@@ -827,10 +1158,10 @@ export const InvoicesList = () => {
                                                                     >
                                                                         <button
                                                                             type="button"
-                                                                            onClick={() => { setActiveMenuId(null); toggleExpand(invoice.id); }}
+                                                                            onClick={() => { setActiveMenuId(null); setSelectedDetailInvoice(invoice); }}
                                                                             className="w-full px-3 py-2 text-right hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 cursor-pointer"
                                                                         >
-                                                                            <Eye size={14} className="text-indigo-500" />
+                                                                            <Eye size={14} className="text-blue-500" />
                                                                             <span>{language === 'ar' ? 'عرض التفاصيل' : 'View Details'}</span>
                                                                         </button>
                                                                         <button
@@ -846,7 +1177,7 @@ export const InvoicesList = () => {
                                                                             onClick={() => { setActiveMenuId(null); openReprint(invoice); }}
                                                                             className="w-full px-3 py-2 text-right hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center gap-2 text-slate-700 dark:text-slate-200 cursor-pointer"
                                                                         >
-                                                                            <FileText size={14} className="text-amber-500" />
+                                                                            <FileText size={14} className="text-rose-500" />
                                                                             <span>{language === 'ar' ? 'حفظ PDF' : 'Save PDF'}</span>
                                                                         </button>
                                                                         <button
@@ -880,15 +1211,6 @@ export const InvoicesList = () => {
                                                         </div>
                                                     </td>
                                                 </tr>
-
-                                                {/* Expanded Detail Row on Desktop */}
-                                                {isExpanded && (
-                                                    <tr className="bg-slate-50/50 dark:bg-slate-900/60 border-b border-primary-500/20">
-                                                        <td colSpan={9} className="p-4 sm:p-5">
-                                                            {renderInvoiceDetails(invoice)}
-                                                        </td>
-                                                    </tr>
-                                                )}
                                             </React.Fragment>
                                         );
                                     })}
@@ -967,7 +1289,7 @@ export const InvoicesList = () => {
                 title={language === 'ar' ? 'تأكيد إلغاء الفاتورة واستعادة المخزون' : 'Confirm Void Invoice'}
                 message={invoiceToVoid ? (
                     language === 'ar'
-                        ? `هل أنت متأكد من إلغاء الفاتورة #${invoiceToVoid.id} بقيمة ${invoiceToVoid.total} ج.م؟\nسيتم استرجاع كميات جميع الأصناف المباعة إلى المخزون تلقائياً وعكس مديونية العميل.`
+                        ? `متأكد إنك عايز تلغي الفاتورة #${invoiceToVoid.id} بقيمة ${invoiceToVoid.total} ج.م؟\nهيرجع كل صنف اتباع للمخزن تلقائياً ويتلغي أي حساب آجل عليها.`
                         : `Are you sure you want to void invoice #${invoiceToVoid.id}? Stock will be restored automatically.`
                 ) : ''}
                 confirmText={language === 'ar' ? 'نعم، إلغاء الفاتورة' : 'Void Invoice'}
@@ -1010,6 +1332,20 @@ export const InvoicesList = () => {
                     }
                 }}
             />
+            {/* نافذة تفاصيل الفاتورة الكاملة */}
+            {selectedDetailInvoice && (
+                <ModalShell
+                    title={language === 'ar' ? `تفاصيل الفاتورة #${selectedDetailInvoice.id}` : `Invoice Details #${selectedDetailInvoice.id}`}
+                    onClose={() => setSelectedDetailInvoice(null)}
+                    maxWidth="max-w-4xl"
+                >
+                    <div className="max-h-[80vh] overflow-y-auto custom-scrollbar pe-1">
+                        {renderInvoiceDetails(selectedDetailInvoice)}
+                    </div>
+                </ModalShell>
+            )}
+                </>
+            )}
         </div>
     );
 };

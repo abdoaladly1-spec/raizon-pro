@@ -1,15 +1,16 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { ArrowLeft } from './Icons';
-import { RAIZON_LOGO_URI } from '../lib/logoData';
-import { AnimatedBackground } from './AnimatedBackground';
+import { ArrowLeft, Check } from './Icons';
+import { FLARE_ONE_LOGO_URI } from '../lib/logoData';
 
 export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
   const [progress, setProgress] = useState(0);
-  const [statusText, setStatusText] = useState('جاري التهيئة...');
+  const [statusText, setStatusText] = useState('جاري تجهيز النظام...');
   const [isDone, setIsDone] = useState(false);
+  const [isExiting, setIsExiting] = useState(false);
 
-  const handleSkip = useCallback(() => {
-    onComplete();
+  const handleComplete = useCallback(() => {
+    setIsExiting(true);
+    setTimeout(onComplete, 260);
   }, [onComplete]);
 
   // استماع للوحة المفاتيح للتخطي الفوري
@@ -17,303 +18,135 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape') {
         e.preventDefault();
-        handleSkip();
+        handleComplete();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleSkip]);
+  }, [handleComplete]);
 
-  // تسلسل مراحل التحميل والتشغيل
+  // تسلسل سريع وواقعي لمراحل التشغيل (حوالي 2.4 ثانية)
   useEffect(() => {
     const steps = [
-      { text: 'جاري التحقق من وجود تحديثات...', value: 12 },
-      { text: 'جاري فحص السيرفرات...', value: 32 },
-      { text: 'جاري التحقق الأمني وتشفير البيانات...', value: 52 },
-      { text: 'جاري ربط التخزين السحابي...', value: 72 },
-      { text: 'جاري تحميل الواجهة ونقاط البيع...', value: 90 },
-      { text: 'جاري تشغيل النظام...', value: 100 }
+      { text: 'جاري تجهيز النظام...', value: 25, delay: 420 },
+      { text: 'جاري ربط الفروع وقاعدة البيانات...', value: 58, delay: 480 },
+      { text: 'جاري تحميل الكاشير والحجوزات...', value: 88, delay: 460 },
+      { text: 'جاهز للعمل', value: 100, delay: 380 }
     ];
 
     let idx = 0;
-    let timerId: NodeJS.Timeout;
+    let timerId: ReturnType<typeof setTimeout>;
 
     const run = () => {
       if (idx >= steps.length) {
-        setStatusText('تم التشغيل بنجاح');
         setIsDone(true);
-        timerId = setTimeout(onComplete, 750);
+        timerId = setTimeout(handleComplete, 420);
         return;
       }
       const s = steps[idx];
       setStatusText(s.text);
       setProgress(s.value);
       idx++;
-      const delay = 850 + Math.random() * 800;
-      timerId = setTimeout(run, delay);
+      timerId = setTimeout(run, s.delay);
     };
 
-    const startTimer = setTimeout(run, 600);
+    const startTimer = setTimeout(run, 220);
 
     return () => {
       clearTimeout(startTimer);
       clearTimeout(timerId);
     };
-  }, [onComplete]);
+  }, [handleComplete]);
 
   return (
-    <div className="fixed inset-0 w-screen h-screen bg-[#060a14] text-[#f8fafc] flex items-center justify-center z-[9999] overflow-hidden select-none font-cairo font-sans" dir="rtl">
-      
-      {/* خلفية التدرجات الشبكية الراقية (Apple-Grade Gradient Mesh) */}
-      <AnimatedBackground isDark={true} variant="login" />
+    <div
+      className={`fixed inset-0 w-screen h-screen bg-[#080A0F] text-slate-100 flex flex-col items-center justify-center z-[9999] overflow-hidden select-none font-cairo transition-opacity duration-300 ${
+        isExiting ? 'opacity-0 pointer-events-none' : 'opacity-100'
+      }`}
+      dir="rtl"
+    >
+      {/* إضاءة خلفية هادئة ومحدودة بدون تشتيت */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(600px circle at 50% 42%, rgba(16, 185, 129, 0.08), transparent 70%)'
+        }}
+      />
 
-      <style>{`
-        /* البطاقة الزجاجية الراقية */
-        .intro-splash-card {
-          position: relative;
-          z-index: 10;
-          width: 440px;
-          max-width: 92vw;
-          padding: 38px 32px 30px;
-          border-radius: 28px;
-          background: rgba(15, 23, 42, 0.65);
-          backdrop-filter: blur(24px) saturate(140%);
-          -webkit-backdrop-filter: blur(24px) saturate(140%);
-          border: 1px solid rgba(255, 255, 255, 0.08);
-          box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.04);
-          text-align: center;
-          animation: introCardIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }
-
-        @keyframes introCardIn {
-          from { opacity: 0; transform: translateY(24px) scale(0.97); }
-          to { opacity: 1; transform: translateY(0) scale(1); }
-        }
-
-        /* حاوية الشعار النظيفة والاحترافية */
-        .intro-logo-wrap {
-          width: 96px;
-          height: 96px;
-          margin: 0 auto 20px;
-          border-radius: 22px;
-          background: linear-gradient(145deg, rgba(16, 185, 129, 0.15), rgba(15, 23, 42, 0.85));
-          border: 1px solid rgba(255, 255, 255, 0.1);
-          box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          position: relative;
-        }
-
-        .intro-logo-inner {
-          position: relative;
-          width: 80px;
-          height: 80px;
-          border-radius: 18px;
-          background: rgba(11, 18, 33, 0.9);
-          border: 1px solid rgba(16, 185, 129, 0.2);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          z-index: 1;
-        }
-
-        .intro-logo-inner img {
-          width: 56px;
-          height: 56px;
-          object-fit: contain;
-          display: block;
-          filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.35));
-        }
-
-        /* شريط التحميل الأنيق والرفيع */
-        .intro-progress-track {
-          height: 6px;
-          border-radius: 999px;
-          background: rgba(255, 255, 255, 0.08);
-          box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
-          overflow: hidden;
-          position: relative;
-          margin-bottom: 18px;
-        }
-
-        .intro-progress-fill {
-          height: 100%;
-          border-radius: 999px;
-          background: linear-gradient(90deg, #059669 0%, #10b981 50%, #14b8a6 100%);
-          box-shadow: 0 0 14px rgba(16, 185, 129, 0.4);
-          transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-          position: relative;
-          overflow: hidden;
-        }
-        .intro-progress-fill::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-          animation: introShimmer 2s infinite;
-        }
-        @keyframes introShimmer {
-          0% { transform: translateX(-100%); }
-          100% { transform: translateX(100%); }
-        }
-
-        /* سطر الحالة */
-        .intro-status-row {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          min-height: 24px;
-          font-size: 13px;
-          color: #e2e8f0;
-          padding: 0 2px;
-        }
-
-        .intro-spinner {
-          width: 14px;
-          height: 14px;
-          border: 2px solid rgba(255, 255, 255, 0.15);
-          border-top-color: #10b981;
-          border-radius: 50%;
-          animation: introSpin 0.85s linear infinite;
-        }
-        @keyframes introSpin {
-          to { transform: rotate(360deg); }
-        }
-
-        /* التذييل ومعلومات المطور */
-        .intro-footer {
-          position: fixed;
-          bottom: 16px;
-          z-index: 20;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          gap: 6px;
-          text-align: center;
-        }
-
-        .dev-credit-badge {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 7px 18px;
-          border-radius: 999px;
-          background: rgba(15, 23, 42, 0.72);
-          border: 1px solid rgba(139, 92, 246, 0.35);
-          box-shadow: 0 4px 25px rgba(0, 0, 0, 0.5), 0 0 18px rgba(139, 92, 246, 0.2);
-          backdrop-filter: blur(14px);
-          -webkit-backdrop-filter: blur(14px);
-          font-size: 13px;
-          color: #e2e8f0;
-        }
-
-        .dev-credit-label {
-          color: #94a3b8;
-          font-size: 12px;
-          font-weight: 600;
-        }
-
-        .dev-credit-name {
-          color: #fbbf24;
-          font-weight: 700;
-          text-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
-        }
-
-        .dev-credit-sep {
-          opacity: 0.4;
-          color: #94a3b8;
-        }
-
-        .dev-credit-phone {
-          color: #38bdf8;
-          font-weight: 700;
-          font-family: ui-monospace, monospace;
-          text-decoration: none;
-          letter-spacing: 0.5px;
-          text-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
-        }
-
-        .dev-credit-phone:hover {
-          text-decoration: underline;
-          color: #7dd3fc;
-        }
-
-        .intro-copyright {
-          font-size: 11px;
-          color: #64748b;
-          letter-spacing: 0.3px;
-        }
-      `}</style>
-
-      {/* زر التخطي السريع بالأعلى */}
+      {/* زر التخطي السريع */}
       <button
         type="button"
-        onClick={handleSkip}
-        className="fixed top-6 left-6 z-30 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/70 hover:bg-slate-800 text-slate-300 hover:text-white border border-white/10 text-xs font-semibold transition-all cursor-pointer backdrop-blur-md group active:scale-95 shadow-md"
-        title="اضغط Space أو انقر للتخطي"
+        onClick={handleComplete}
+        className="fixed top-6 left-6 z-30 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 text-xs font-bold transition-colors cursor-pointer"
+        title="اضغط Space أو Enter للتخطي"
       >
         <span>تخطي</span>
-        <ArrowLeft size={13} className="group-hover:-translate-x-0.5 transition-transform" />
+        <ArrowLeft size={13} />
       </button>
 
-      {/* البطاقة الزجاجية الأنيقة */}
-      <div className="intro-splash-card">
-        {/* الشعار بتصميم راقي بدون توهجات مبالغ فيها */}
-        <div className="intro-logo-wrap">
-          <div className="intro-logo-inner">
-            <img src={RAIZON_LOGO_URI} alt="فلير وان - Flare One" />
-          </div>
-        </div>
-
-        {/* الاسم التجاري */}
-        <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight mb-1 text-white">
-          <span className="text-white">فلير</span>{' '}
-          <span className="text-emerald-400">وان</span>
-          <span className="text-sm text-slate-400 font-normal ms-2">Flare One</span>
-        </h1>
-        <div className="text-xs text-slate-400 mb-6 font-medium">
-          الإصدار 1.0.0 — إدارة المبيعات ونقاط البيع السحابية
-        </div>
-
-        {/* شريط التحميل المتدفق الأنيق */}
-        <div className="intro-progress-track">
-          <div
-            className="intro-progress-fill"
-            style={{
-              width: `${progress}%`,
-              boxShadow: isDone ? '0 0 20px rgba(16,185,129,0.7)' : undefined
-            }}
+      {/* المحتوى الرئيسي للانترو */}
+      <div className="relative z-10 w-full max-w-[380px] px-6 flex flex-col items-center text-center">
+        {/* حاوية الشعار */}
+        <div className="w-20 h-20 rounded-2xl bg-[#0F131C] border border-slate-800/90 shadow-xl flex items-center justify-center mb-6">
+          <img
+            src={FLARE_ONE_LOGO_URI}
+            alt="فلير وان - Flare One"
+            className="w-13 h-13 object-contain"
           />
         </div>
 
-        {/* سطر الحالة مع السبينر والنسبة المئوية */}
-        <div className="intro-status-row">
-          <div className="flex items-center gap-2.5 truncate">
-            {!isDone && <div className="intro-spinner shrink-0" />}
-            <span className="font-semibold text-slate-200 truncate">
-              {statusText}
-            </span>
+        {/* اسم النظام */}
+        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white mb-1.5">
+          فلير وان <span className="text-slate-500 font-semibold text-base sm:text-lg ms-1">Flare One</span>
+        </h1>
+        <p className="text-xs text-slate-400 font-medium mb-8">
+          نظام الكاشير وإدارة الصالونات
+        </p>
+
+        {/* شريط التقدم الرفيع */}
+        <div className="w-full h-1 rounded-full bg-slate-800/90 overflow-hidden mb-3.5">
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-all duration-300 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        {/* حالة التشغيل */}
+        <div className="w-full flex items-center justify-between text-xs px-0.5 min-h-[20px]">
+          <div className="flex items-center gap-2 text-slate-300 font-medium truncate">
+            {isDone ? (
+              <Check size={14} className="text-emerald-400 shrink-0" />
+            ) : (
+              <span className="w-3 h-3 rounded-full border-2 border-slate-700 border-t-emerald-500 animate-spin shrink-0" />
+            )}
+            <span className="truncate">{statusText}</span>
           </div>
-          <span className="font-mono text-xs font-bold text-emerald-400 shrink-0 ps-2">
+          <span className="font-mono text-[11px] font-bold text-slate-400 shrink-0 ps-2">
             {progress}%
           </span>
         </div>
       </div>
 
-      {/* التذييل ومعلومات المطور الرسمية */}
-      <div className="intro-footer">
-        <div className="dev-credit-badge">
-          <span className="dev-credit-label">برمجة وتصميم:</span>
-          <span className="dev-credit-name">م / عبد الرحمن فتحي العادلي</span>
-          <span className="dev-credit-sep">•</span>
-          <a href="tel:01026695879" className="dev-credit-phone" dir="ltr">01026695879</a>
+      {/* تذييل هادئ ومتزن بمعلومات المطور */}
+      <div className="fixed bottom-6 inset-x-0 z-20 flex flex-col items-center gap-1.5 text-center px-4">
+        <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
+          <span>برمجة وتصميم:</span>
+          <span className="text-slate-200 font-bold">م / عبد الرحمن فتحي العادلي</span>
+          <span className="text-slate-600">•</span>
+          <a
+            href="tel:01026695879"
+            dir="ltr"
+            className="font-mono text-slate-300 hover:text-white transition-colors"
+          >
+            01026695879
+          </a>
         </div>
-        <div className="intro-copyright">
-          © 2026 Flare One فلير وان — جميع الحقوق محفوظة
+        <div className="text-[11px] text-slate-600">
+          © 2026 Flare One — جميع الحقوق محفوظة
         </div>
       </div>
-
     </div>
   );
 };

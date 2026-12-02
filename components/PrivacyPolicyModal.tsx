@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Shield, Lock, Check, X, FileText, Phone, Cloud, Users } from './Icons';
 
 interface PrivacyPolicyModalProps {
@@ -26,12 +26,12 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
       text: 'كافة بيانات المبيعات، الفواتير، المصروفات، وأرصدة درج الكاشير والخزينة هي ملكية خاصة وحصرية لمنشأتك. لا يتم مشاركة أي سجلات مالية أو تفاصيل عملاء مع أي طرف ثالث تحت أي ظرف.'
     },
     {
-      icon: <Users size={18} className="text-amber-400" />,
+      icon: <Users size={18} className="text-rose-400" />,
       title: '3. خصوصية بيانات العملاء وسجلات الديون',
       text: 'بيانات العملاء (الأسماء، أرقام الهواتف، سجلات المشتريات والديون) تخضع لأعلى معايير الخصوصية. تُستخدم فقط داخل نطاق إصدار الفواتير، برامج الولاء، وتذكير الحجوزات، ولا يتم استغلالها في أي حملات تسويقية خارجية دون إذنك.'
     },
     {
-      icon: <Cloud size={18} className="text-purple-400" />,
+      icon: <Cloud size={18} className="text-blue-400" />,
       title: '4. المزامنة السحابية والنسخ الاحتياطي',
       text: 'عند تفعيل المزامنة السحابية (Supabase) أو النسخ الاحتياطي، يتم نقل البيانات عبر بروتوكولات آمنة ومشفرة بالكامل (SSL/TLS 256-bit). يمكنك تصدير نسخ احتياطية محلياً وحفظها على جهازك في أي وقت وبكل سهولة.'
     },

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Check, X, AlertCircle, Save } from './Icons';
 
 interface UnsavedChangesModalProps {
@@ -39,8 +39,8 @@ export const UnsavedChangesModal: React.FC<UnsavedChangesModalProps> = ({
         </button>
 
         {/* أيقونة التنبيه العصرية */}
-        <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-3xl shadow-lg shadow-amber-500/10">
-          <Save size={28} className="text-amber-400" />
+        <div className="w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 text-3xl shadow-lg shadow-amber-500/10">
+          <Save size={28} className="text-rose-400" />
         </div>
 
         {/* النصوص التوضيحية */}

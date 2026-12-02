@@ -1,4 +1,4 @@
-import { printCustomerStatementThermal } from '../lib/thermalPrinter';
+﻿import { printCustomerStatementThermal } from '../lib/thermalPrinter';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { normalizePhone, isValidPhone } from '../lib/phoneUtils';
 /* تم فصل هذا الملف من App.tsx (نظام ProCashier) */
@@ -7,7 +7,7 @@ import { useApp } from '../context/AppContext';
 import { 
     FileText, Users, Plus, Trash2, Printer, Search, X, 
     User, DollarSign, Clock, Settings, Check, CreditCard, Wallet, Banknote,
-    Filter, ChevronDown, AlertCircle, Sparkles,
+    Filter, ChevronDown, AlertCircle, Award,
     WhatsAppIcon, StatementIcon, CustomEditIcon, CustomTrashIcon, CustomPrinterIcon, TimeIcon
 } from '../components/Icons';
 import { Customer, CustomerPayment } from '../types';
@@ -76,8 +76,26 @@ export const Clients = () => {
         const total = list.length;
         const debtors = list.filter(c => (c.balance || 0) > 0);
         const totalDebt = debtors.reduce((sum, c) => sum + (c.balance || 0), 0);
-        return { total, debtCount: debtors.length, totalDebt };
+        const vipCount = list.filter(c => !!c.isVip).length;
+        const clearCount = list.filter(c => (c.balance || 0) <= 0).length;
+        return { total, debtCount: debtors.length, totalDebt, vipCount, clearCount };
     }, [state.customers]);
+
+    // تصدير قاعدة بيانات العملاء إلى Excel بترميز UTF-8
+    const handleExportExcel = () => {
+        const headers = ['كود العميل', 'اسم العميل', 'رقم الهاتف', 'الرصيد المستحق (المديونية)', 'إجمالي المشتريات', 'تصنيف VIP', 'ملاحظات'];
+        const rows = filtered.map(c => [
+            c.id,
+            c.name,
+            c.phone || '-',
+            c.balance || 0,
+            c.totalSpent || 0,
+            c.isVip ? 'نعم (VIP)' : 'عادي',
+            c.notes || ''
+        ]);
+        exportToCSV(`قاعدة_بيانات_العملاء_${new Date().toISOString().split('T')[0]}`, headers, rows);
+        addToast(language === 'ar' ? 'تم تصدير سجل العملاء إلى Excel بنجاح' : 'Exported successfully', 'success');
+    };
 
     // فلترة قائمة العملاء
     const filtered = useMemo(() => {
@@ -198,7 +216,7 @@ export const Clients = () => {
                     type: 'payment',
                     typeLabelAr: `سداد دفعة (${methodLabel})`,
                     typeLabelEn: `Payment (${pm.paymentMethod})`,
-                    ref: pm.receiptNumber ? `سند #${pm.receiptNumber}` : `إيصال #${pm.id.slice(0, 6)}`,
+                    ref: pm.receiptNumber ? `سند #${pm.receiptNumber}` : `إيصال #${String(pm.id || '').slice(0, 6)}`,
                     debit: 0,
                     credit: pm.amount,
                     user: pm.recordedBy || 'كاشير',
@@ -354,189 +372,216 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
     };
 
     return (
-        <div className="space-y-6">
-            {/* الترويسة وأزرار التحكم والفلترة */}
-            <div className="flex flex-col md:flex-row justify-between items-end md:items-center gap-4">
-                <div>
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                        
-                        <span>{t('clients')}</span>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-                            {filtered.length}
-                        </span>
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {language === 'ar' ? 'إدارة العملاء، الحسابات الآجلة، السقوف الائتمانية وسندات القبض والسداد' : 'Manage customers, credit accounts, limits and settlements'}
-                    </p>
+        <div className="space-y-6 pb-12 animate-fade-in text-right font-sans" dir="rtl">
+            {/* الترويسة وأزرار التحكم والفلترة — فلير وان */}
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
+                <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                        <Users size={22} />
+                    </div>
+                    <div>
+                        <div className="flex items-center gap-2">
+                            <h2 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">قاعدة بيانات وسجل العملاء</h2>
+                            <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20">
+                                فلير وان · Flare One
+                            </span>
+                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                            {language === 'ar' ? 'إدارة العملاء، حسابات الآجل، ملفات VIP، السقوف الائتمانية وسندات القبض والسداد' : 'Manage customers, credit accounts, VIP profiles, limits and settlements'}
+                        </p>
+                    </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                    {/* فلتر العملاء المدينين فقط */}
+                    {/* زر إضافة عميل جديد */}
                     <button
                         type="button"
-                        onClick={() => setFilterDebtOnly(!filterDebtOnly)}
-                        className={`px-3 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer flex items-center gap-1.5 ${filterDebtOnly ? 'bg-rose-600 text-white border-rose-600 shadow-xs' : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200'}`}
-                    >
-                        
-                        <span>{language === 'ar' ? 'المديونيات فقط' : 'Debt Only'}</span>
-                    </button>
-
-                    {/* زر فلترة العملاء المتقدم */}
-                    <div className="relative" ref={filterRef}>
-                        <button
-                            type="button"
-                            onClick={() => setShowFilterDropdown(prev => !prev)}
-                            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all border cursor-pointer flex items-center gap-1.5 ${
-                                clientFilter !== 'all'
-                                    ? 'bg-primary-600 text-white border-primary-600 shadow-xs'
-                                    : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750'
-                            }`}
-                        >
-                            <Filter size={14} className={clientFilter !== 'all' ? 'text-white' : 'text-primary-500'} />
-                            <span>
-                                {clientFilter === 'all' && (language === 'ar' ? 'فلترة العملاء' : 'Filter Clients')}
-                                {clientFilter === 'vip' && (language === 'ar' ? 'عملاء VIP' : 'VIP Only')}
-                                {clientFilter === 'debt' && (language === 'ar' ? 'المديونيات' : 'Debt Only')}
-                                {clientFilter === 'clear' && (language === 'ar' ? 'حسابات مسددة' : 'Clear Balance')}
-                                {clientFilter === 'loyalty' && (language === 'ar' ? 'نقاط الولاء' : 'With Points')}
-                            </span>
-                            <ChevronDown size={14} className={`transition-transform duration-200 ${showFilterDropdown ? 'rotate-180' : ''}`} />
-                        </button>
-
-                        {showFilterDropdown && (
-                            <div className="absolute top-full mt-1.5 start-0 z-50 w-56 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden py-1 animate-scale-in text-right">
-                                <button
-                                    type="button"
-                                    onClick={() => { setClientFilter('all'); setShowFilterDropdown(false); }}
-                                    className={`w-full px-3.5 py-2.5 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${clientFilter === 'all' ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 font-extrabold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750'}`}
-                                >
-                                    <span>{language === 'ar' ? 'جميع العملاء' : 'All Clients'}</span>
-                                    <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700">{state.customers.length}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => { setClientFilter('vip'); setShowFilterDropdown(false); }}
-                                    className={`w-full px-3.5 py-2.5 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${clientFilter === 'vip' ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 font-extrabold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750'}`}
-                                >
-                                    <span className="flex items-center gap-1.5">
-                                        <span className="text-amber-500">⭐</span>
-                                        <span>{language === 'ar' ? 'عملاء VIP فقط' : 'VIP Clients'}</span>
-                                    </span>
-                                    <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700">{state.customers.filter(c => c.isVip).length}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => { setClientFilter('debt'); setShowFilterDropdown(false); }}
-                                    className={`w-full px-3.5 py-2.5 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${clientFilter === 'debt' ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 font-extrabold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750'}`}
-                                >
-                                    <span className="flex items-center gap-1.5">
-                                        <AlertCircle size={14} className="text-rose-500" />
-                                        <span>{language === 'ar' ? 'عليهم مديونية (آجل)' : 'Clients with Debt'}</span>
-                                    </span>
-                                    <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700">{state.customers.filter(c => (c.balance || 0) > 0).length}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => { setClientFilter('clear'); setShowFilterDropdown(false); }}
-                                    className={`w-full px-3.5 py-2.5 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${clientFilter === 'clear' ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 font-extrabold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750'}`}
-                                >
-                                    <span className="flex items-center gap-1.5">
-                                        <Check size={14} className="text-emerald-500" />
-                                        <span>{language === 'ar' ? 'حسابات مسددة (بدون دين)' : 'Clear Balance (0 Debt)'}</span>
-                                    </span>
-                                    <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700">{state.customers.filter(c => (c.balance || 0) <= 0).length}</span>
-                                </button>
-
-                                <button
-                                    type="button"
-                                    onClick={() => { setClientFilter('loyalty'); setShowFilterDropdown(false); }}
-                                    className={`w-full px-3.5 py-2.5 text-xs font-bold flex items-center justify-between transition-colors cursor-pointer ${clientFilter === 'loyalty' ? 'bg-primary-50 dark:bg-primary-950/50 text-primary-600 dark:text-primary-400 font-extrabold' : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750'}`}
-                                >
-                                    <span className="flex items-center gap-1.5">
-                                        <Sparkles size={14} className="text-purple-500" />
-                                        <span>{language === 'ar' ? 'لديهم نقاط ولاء' : 'Has Loyalty Points'}</span>
-                                    </span>
-                                    <span className="font-mono text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700">{state.customers.filter(c => (c.loyaltyPoints || 0) > 0).length}</span>
-                                </button>
-                            </div>
-                        )}
-                    </div>
-
-                    {/* حقل البحث */}
-                    <div className="relative flex-1 md:w-64">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                        <input
-                            type="text"
-                            placeholder={language === 'ar' ? 'بحث باسم العميل أو هاتفه...' : 'Search customer...'}
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 w-full outline-none focus:ring-2 focus:ring-primary-500 shadow-xs"
-                        />
-                    </div>
-
-                    {/* زر إضافة عميل جديد */}
-                    <Button 
-                        variant="primary" 
                         onClick={() => { 
                             setShowModal(true); 
                             setIsEditing(false); 
                             setForm({ id: 0, name: '', phone: '', isVip: false, creditLimit: 0, balance: 0, notes: '' }); 
                         }}
-                        className="text-xs py-2 px-3.5 font-bold"
+                        className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                        <Plus size={16}/> {t('add')}
-                    </Button>
+                        <Plus size={16} />
+                        <span>{language === 'ar' ? 'عميل جديد' : 'New Client'}</span>
+                    </button>
+
+                    {/* زر تصدير Excel */}
+                    <button
+                        type="button"
+                        onClick={handleExportExcel}
+                        className="p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all active:scale-95 cursor-pointer"
+                        title={language === 'ar' ? 'تصدير سجل العملاء إلى Excel' : 'Export to Excel'}
+                    >
+                        <FileText size={16} />
+                    </button>
                 </div>
             </div>
 
-            {/* بطاقات المؤشرات السريعة للعملاء */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                        <span>{language === 'ar' ? 'إجمالي العملاء' : 'Total Clients'}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold border border-indigo-200 dark:border-indigo-800/40">قاعدة البيانات</span>
+            {/* بطاقات المؤشرات العلوية التفاعلية (1-Click KPI Cards) */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                {/* إجمالي العملاء */}
+                <button
+                    type="button"
+                    onClick={() => { setClientFilter('all'); setFilterDebtOnly(false); }}
+                    className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+                        clientFilter === 'all' && !filterDebtOnly
+                            ? 'bg-blue-500/10 border-2 border-blue-500 ring-2 ring-blue-500/20 shadow-md shadow-blue-900/20'
+                            : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 hover:-translate-y-0.5'
+                    }`}
+                >
+                    <div className="flex items-center justify-between mb-2.5">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{language === 'ar' ? 'إجمالي العملاء' : 'Total Clients'}</span>
+                        <span className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+                            <Users size={16} />
+                        </span>
                     </div>
-                    <div className="text-2xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tracking-tight">
-                        {clientStats.total} <span className="text-xs font-bold text-slate-400">عميل</span>
+                    <div className="text-xl md:text-2xl font-black font-mono text-blue-400 tracking-tight">
+                        {clientStats.total} <span className="text-xs font-normal text-slate-400">عميل</span>
+                    </div>
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+                        <span className="text-slate-500 dark:text-slate-400 font-semibold">قاعدة البيانات</span>
+                        <span className="text-blue-400 font-bold">عرض الكل</span>
+                    </div>
+                </button>
+
+                {/* عليهم مديونيات */}
+                <button
+                    type="button"
+                    onClick={() => { setClientFilter('debt'); setFilterDebtOnly(true); }}
+                    className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+                        clientFilter === 'debt'
+                            ? 'bg-rose-500/10 border-2 border-rose-500 ring-2 ring-rose-500/20 shadow-md shadow-rose-900/20'
+                            : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-rose-500/40 hover:-translate-y-0.5'
+                    }`}
+                >
+                    <div className="flex items-center justify-between mb-2.5">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{language === 'ar' ? 'عليهم مديونيات' : 'Debtors'}</span>
+                        <span className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+                            <AlertCircle size={16} />
+                        </span>
+                    </div>
+                    <div className="text-xl md:text-2xl font-black font-mono text-rose-500 tracking-tight">
+                        {clientStats.debtCount} <span className="text-xs font-normal text-rose-500/80">عميل</span>
+                    </div>
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+                        <span className="text-slate-500 dark:text-slate-400 font-semibold">حسابات آجلة</span>
+                        <span className="text-rose-400 font-bold">تصفية</span>
+                    </div>
+                </button>
+
+                {/* إجمالي المديونية المستحقة */}
+                <button
+                    type="button"
+                    onClick={() => { setClientFilter('debt'); setFilterDebtOnly(true); }}
+                    className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+                        clientFilter === 'debt'
+                            ? 'bg-red-500/10 border-2 border-red-500 ring-2 ring-red-500/20 shadow-md shadow-red-900/20'
+                            : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-red-500/40 hover:-translate-y-0.5'
+                    }`}
+                >
+                    <div className="flex items-center justify-between mb-2.5">
+                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{language === 'ar' ? 'إجمالي المديونية' : 'Total Debt'}</span>
+                        <span className="w-8 h-8 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+                            <DollarSign size={16} />
+                        </span>
+                    </div>
+                    <div className="text-xl md:text-2xl font-black font-mono text-red-500 tracking-tight">
+                        {formatNumber(clientStats.totalDebt)} <span className="text-xs font-normal text-red-500/80">{t('egp')}</span>
+                    </div>
+                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+                        <span className="text-slate-500 dark:text-slate-400 font-semibold">مستحق التحصيل</span>
+                        <span className="text-red-400 font-bold">سندات القبض</span>
+                    </div>
+                </button>
+            </div>
+
+            {/* شريط البحث السريع وكبسولات الفلترة الحية (Search & Pills Bar) */}
+            <div className="bg-white/80 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 p-4 rounded-3xl space-y-3 shadow-sm backdrop-blur-xl">
+                <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                    <div className="relative flex-1 max-w-md">
+                        <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                        <input
+                            type="text"
+                            placeholder={language === 'ar' ? 'بحث باسم العميل، الهاتف، أو كود الحساب...' : 'Search by name, phone, code...'}
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            className="w-full pr-10 pl-8 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all"
+                        />
+                        {search && (
+                            <button
+                                type="button"
+                                onClick={() => setSearch('')}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                            >
+                                <X size={15} />
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="text-xs font-bold text-slate-400 flex items-center gap-2">
+                        <span>{language === 'ar' ? 'النتائج المطابقة:' : 'Results:'}</span>
+                        <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-cyan-400 font-mono text-xs font-black">
+                            {filtered.length} {language === 'ar' ? 'عميل' : 'clients'}
+                        </span>
                     </div>
                 </div>
 
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                        <span>{language === 'ar' ? 'عليهم مديونيات' : 'Debtors'}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-bold border border-rose-200 dark:border-rose-800/40">آجل</span>
-                    </div>
-                    <div className="text-2xl font-extrabold text-rose-500 font-mono tracking-tight">
-                        {clientStats.debtCount} <span className="text-xs font-bold text-slate-400">عميل</span>
-                    </div>
-                </div>
+                {/* كبسولات فلتر العملاء مع العدادات الحية */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-200/60 dark:border-slate-800/80 text-xs">
+                    <span className="text-slate-500 dark:text-slate-400 text-xs font-bold ml-1 flex items-center gap-1">
+                        <Filter size={13} />
+                        <span>تصنيف العملاء:</span>
+                    </span>
 
-                <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                    <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                        <span>{language === 'ar' ? 'إجمالي المديونية' : 'Total Debt'}</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-400 font-bold border border-red-200 dark:border-red-800/40">مستحق</span>
-                    </div>
-                    <div className="text-2xl font-extrabold text-rose-500 font-mono tracking-tight">
-                        {formatNumber(clientStats.totalDebt)} <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
-                    </div>
+                    {[
+                        { id: 'all', label: language === 'ar' ? 'الكل' : 'All', count: clientStats.total },
+                        { id: 'debt', label: language === 'ar' ? 'مديونيات معلقة' : 'Debtors', count: clientStats.debtCount },
+                        { id: 'clear', label: language === 'ar' ? 'حسابات مسددة' : 'Clear', count: clientStats.clearCount },
+                    ].map(pill => {
+                        const active = clientFilter === pill.id;
+                        return (
+                            <button
+                                key={pill.id}
+                                type="button"
+                                onClick={() => {
+                                    setClientFilter(pill.id as any);
+                                    if (pill.id === 'debt') setFilterDebtOnly(true);
+                                    else setFilterDebtOnly(false);
+                                }}
+                                className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                                    active
+                                        ? 'bg-cyan-600 text-white border border-cyan-500 shadow-md shadow-cyan-900/20'
+                                        : 'bg-slate-100 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                }`}
+                            >
+                                <span>{pill.label}</span>
+                                <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-black ${
+                                    active
+                                        ? 'bg-white/20 text-white'
+                                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                                }`}>
+                                    {pill.count}
+                                </span>
+                            </button>
+                        );
+                    })}
                 </div>
             </div>
 
             {/* جدول العملاء والمديونيات */}
-            <Card className="border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/80">
+            <div className="rounded-3xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 overflow-hidden shadow-xl backdrop-blur-md">
                 <div className="overflow-x-auto">
                     <table className="w-full text-right text-xs">
-                        <thead>
-                            <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-bold">
-                                <th className="py-3 px-3">#</th>
-                                <th className="py-3 px-3">{t('customer_name')}</th>
-                                <th className="py-3 px-3">{t('phone')}</th>
-                                <th className="py-3 px-3">{language === 'ar' ? 'الرصيد المستحق (المديونية)' : 'Debt Balance'}</th>
-                                <th className="py-3 px-3">{language === 'ar' ? 'إجمالي المشتريات' : 'Total Spent'}</th>
-                                <th className="py-3 px-3 text-left">{t('actions')}</th>
+                        <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-[11px] font-black uppercase tracking-wider">
+                            <tr>
+                                <th className="py-3.5 px-4 font-black">#</th>
+                                <th className="py-3.5 px-4 font-black">{t('customer_name')}</th>
+                                <th className="py-3.5 px-4 font-black">{t('phone')}</th>
+                                <th className="py-3.5 px-4 font-black text-center">{language === 'ar' ? 'الرصيد المستحق (المديونية)' : 'Debt Balance'}</th>
+                                <th className="py-3.5 px-4 font-black text-center">{language === 'ar' ? 'إجمالي المشتريات' : 'Total Spent'}</th>
+                                <th className="py-3.5 px-4 font-black text-center">{t('actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
@@ -634,7 +679,7 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                                         <EmptyState
                                             icon={Users}
                                             title={language === 'ar' ? 'سجل العملاء فارغ' : 'No customers found'}
-                                            description={language === 'ar' ? 'لم يتم تسجيل أي عملاء بعد، أضف أول عميل لإدارة الحسابات والديون ونقاط الولاء.' : 'No customers registered yet. Add your first customer to manage loyalty points and debts.'}
+                                            description={language === 'ar' ? 'لم يتم تسجيل أي عملاء بعد، أضف أول عميل لإدارة الحسابات والديون.' : 'No customers registered yet. Add your first customer to manage accounts and debts.'}
                                             action={
                                                 <Button 
                                                     variant="primary" 
@@ -689,7 +734,7 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                         </div>
                     </div>
                 )}
-            </Card>
+            </div>
 
             {/* نافذة ملف العميل وكشف الحساب والآجل التفصيلية الموحدة */}
             {selectedCustomer && (

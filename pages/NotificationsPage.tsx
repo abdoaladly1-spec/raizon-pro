@@ -1,4 +1,4 @@
-/* صفحة الإشعارات المتزامنة والعمليات الإدارية ونواقص المخزون — RaiZon Pro Glassmorphic */
+﻿/* صفحة الإشعارات المتزامنة والعمليات الإدارية ونواقص المخزون — RaiZon Pro Glassmorphic */
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -403,11 +403,11 @@ export const NotificationsPage = ({
         <div className="space-y-6 animate-fade-in pb-20">
             {/* Header & Controls — Glassmorphic Design */}
             <div className="relative overflow-hidden rounded-3xl p-6 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xl shadow-black/5 dark:shadow-black/30">
-                <div className="absolute top-0 end-0 w-96 h-96 bg-gradient-to-br from-primary-500/10 via-amber-500/5 to-transparent rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute top-0 end-0 w-96 h-96 bg-gradient-to-br from-primary-500/10 via-rose-500/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
                 <div className="relative flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div className="flex items-center gap-3.5">
-                        <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 via-amber-500 to-primary-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20 shrink-0">
+                        <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 via-rose-500 to-primary-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20 shrink-0">
                             <Bell size={24} />
                             {unreadCount > 0 && (
                                 <span className="absolute -top-1 -end-1 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white dark:border-slate-900 animate-ping" />
@@ -453,7 +453,7 @@ export const NotificationsPage = ({
                             title={language === 'ar' ? 'تشغيل واختبار نغمة التنبيه' : 'Test notification sound'}
                             className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
                         >
-                            <Bell size={15} className="text-amber-500" />
+                            <Bell size={15} className="text-rose-500" />
                             <span>{language === 'ar' ? 'نغمة التنبيه' : 'Sound Test'}</span>
                         </button>
 
@@ -507,7 +507,7 @@ export const NotificationsPage = ({
                     onClick={() => setSelectedCategory('stock')}
                     className={`relative p-4 rounded-2xl border backdrop-blur-md transition-all duration-200 cursor-pointer ${
                         selectedCategory === 'stock'
-                            ? 'bg-amber-500/10 border-amber-500 text-amber-600 dark:text-amber-400 shadow-lg shadow-amber-500/10 ring-2 ring-amber-500/30'
+                            ? 'bg-rose-500/10 border-rose-500 text-rose-600 dark:text-rose-400 shadow-lg shadow-amber-500/10 ring-2 ring-rose-500/30'
                             : 'bg-white/80 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
@@ -515,16 +515,16 @@ export const NotificationsPage = ({
                         <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">
                             {language === 'ar' ? 'نواقص المخزون' : 'Stock Alerts'}
                         </span>
-                        <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
                             <Package size={16} />
                         </div>
                     </div>
                     <div className="flex items-baseline justify-between">
-                        <div className="text-2xl font-black font-mono text-amber-500">
+                        <div className="text-2xl font-black font-mono text-rose-500">
                             {categoryCounts.stock}
                         </div>
                         {categoryUnreadCounts.stock > 0 && (
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500 text-white">
+                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white">
                                 {categoryUnreadCounts.stock} {language === 'ar' ? 'حرج' : 'alert'}
                             </span>
                         )}
@@ -536,7 +536,7 @@ export const NotificationsPage = ({
                     onClick={() => setSelectedCategory('system')}
                     className={`relative p-4 rounded-2xl border backdrop-blur-md transition-all duration-200 cursor-pointer ${
                         selectedCategory === 'system'
-                            ? 'bg-indigo-500/10 border-indigo-500 text-indigo-600 dark:text-indigo-400 shadow-lg shadow-indigo-500/10 ring-2 ring-indigo-500/30'
+                            ? 'bg-blue-500/10 border-blue-500 text-blue-600 dark:text-blue-400 shadow-lg shadow-indigo-500/10 ring-2 ring-blue-500/30'
                             : 'bg-white/80 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
@@ -544,16 +544,16 @@ export const NotificationsPage = ({
                         <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">
                             {language === 'ar' ? 'إشعارات النظام' : 'System'}
                         </span>
-                        <div className="w-8 h-8 rounded-xl bg-indigo-500/15 text-indigo-500 flex items-center justify-center">
+                        <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center">
                             <Shield size={16} />
                         </div>
                     </div>
                     <div className="flex items-baseline justify-between">
-                        <div className="text-2xl font-black font-mono text-indigo-500">
+                        <div className="text-2xl font-black font-mono text-blue-500">
                             {categoryCounts.system}
                         </div>
                         {categoryUnreadCounts.system > 0 && (
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-indigo-500 text-white">
+                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-500 text-white">
                                 +{categoryUnreadCounts.system}
                             </span>
                         )}
@@ -716,7 +716,7 @@ export const NotificationsPage = ({
                                 key={notif.id}
                                 className={`group relative p-4 rounded-2xl border backdrop-blur-md transition-all duration-200 ${
                                     isNew
-                                        ? 'bg-gradient-to-r from-rose-500/10 via-amber-500/5 to-white/90 dark:to-slate-900/80 border-rose-400/60 dark:border-rose-500/40 shadow-md shadow-rose-500/5 ring-1 ring-rose-500/20'
+                                        ? 'bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-white/90 dark:to-slate-900/80 border-rose-400/60 dark:border-rose-500/40 shadow-md shadow-rose-500/5 ring-1 ring-rose-500/20'
                                         : 'bg-white/75 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md'
                                 }`}
                             >
@@ -727,7 +727,7 @@ export const NotificationsPage = ({
                                                 isDanger
                                                     ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                                                     : isWarning
-                                                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                                                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
                                                     : isSuccess
                                                     ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
                                                     : 'bg-primary-500/15 text-primary-600 dark:text-primary-400 border border-primary-500/30'
@@ -755,7 +755,7 @@ export const NotificationsPage = ({
                                                         isDanger
                                                             ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
                                                             : isWarning
-                                                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
                                                             : isSuccess
                                                             ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
                                                             : 'bg-primary-500/15 text-primary-600 dark:text-primary-400 border-primary-500/30'

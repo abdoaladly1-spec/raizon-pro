@@ -1,4 +1,4 @@
-/* نظام إدارة الفروع المتعددة والربط السحابي (RaiZon Pro) */
+﻿/* نظام إدارة الفروع المتعددة والربط السحابي (RaiZon Pro) */
 import React, { useState, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { Plus, Trash2, Globe, Clock, Check, Info, MapPin, Sparkles, Building, Users, FileText } from '../components/Icons';
@@ -215,7 +215,7 @@ export const LocationsPage = () => {
                 </Card>
 
                 <Card className="p-4 flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center font-bold text-lg">
+                    <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold text-lg">
                         <Users size={22} />
                     </div>
                     <div>
@@ -227,12 +227,12 @@ export const LocationsPage = () => {
                 </Card>
 
                 <Card className="p-4 flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold text-lg">
+                    <div className="w-12 h-12 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 flex items-center justify-center font-bold text-lg">
                         <MapPin size={22} />
                     </div>
                     <div>
                         <div className="text-xs text-slate-500 dark:text-slate-400 font-medium">{language === 'ar' ? 'الفرع المدار حالياً' : 'Current Terminal'}</div>
-                        <div className="text-sm font-bold text-amber-600 dark:text-amber-400 truncate max-w-[130px]">
+                        <div className="text-sm font-bold text-rose-600 dark:text-rose-400 truncate max-w-[130px]">
                             {state.locations.find(l => l.id === activeLocationId)?.name || 'الفرع الرئيسي'}
                         </div>
                     </div>
@@ -282,7 +282,7 @@ export const LocationsPage = () => {
                                             {loc.active ? (language === 'ar' ? 'نشط' : 'Active') : (language === 'ar' ? 'معطل' : 'Inactive')}
                                         </span>
                                         {isCurrent && (
-                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800 animate-pulse">
+                                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-800 animate-pulse">
                                                 {language === 'ar' ? 'الفرع المدار الحالي' : 'Active Terminal'}
                                             </span>
                                         )}

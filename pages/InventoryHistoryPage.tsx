@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { Activity, TrendingUp, TrendingDown } from '../components/Icons';
 import { Card, SimpleBarChart } from '../components/ui';
@@ -7,8 +7,8 @@ const TYPE_LABELS: Record<string, string> = { purchase: 'purchase', sale: 'sale'
 const TYPE_COLORS: Record<string, string> = {
   purchase: 'bg-green-100 text-green-700',
   sale: 'bg-blue-100 text-blue-700',
-  adjustment: 'bg-amber-100 text-amber-700',
-  transfer: 'bg-purple-100 text-purple-700',
+  adjustment: 'bg-rose-100 text-rose-700',
+  transfer: 'bg-blue-100 text-blue-700',
   refund: 'bg-red-100 text-red-700',
 };
 

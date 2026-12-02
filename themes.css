@@ -130,49 +130,49 @@
   --pri-950: #0f172a;
 }
 
-/* 3. ثيم غروب الشمس الدافئ (Warm Sunset) - تباين WCAG AA محسّن للأزرار والنصوص */
+/* 3. ثيم أحمر احترافي (Crimson Red) */
 .theme-sunset {
-  --pri-50: #fff7ed;
-  --pri-100: #ffedd5;
-  --pri-200: #fed7aa;
-  --pri-300: #fdba74;
-  --pri-400: #fb923c;
-  --pri-500: #ea580c;
-  --pri-600: #c2410c;
-  --pri-700: #9a3412;
-  --pri-800: #7c2d12;
-  --pri-900: #431407;
-  --pri-950: #270b04;
+  --pri-50: #fff1f2;
+  --pri-100: #ffe4e6;
+  --pri-200: #fecdd3;
+  --pri-300: #fda4af;
+  --pri-400: #fb7185;
+  --pri-500: #f43f5e;
+  --pri-600: #e11d48;
+  --pri-700: #be123c;
+  --pri-800: #9f1239;
+  --pri-900: #881337;
+  --pri-950: #4c0519;
 }
 
-/* 4. ثيم ذهبي فاخر (Luxury Gold) - تباين WCAG AA معتمد */
+/* 4. ثيم أصفر ذهبي (Golden Yellow) */
 .theme-luxury {
-  --pri-50: #fffbeb;
-  --pri-100: #fef3c7;
-  --pri-200: #fde68a;
-  --pri-300: #fcd34d;
-  --pri-400: #fbbf24;
-  --pri-500: #d97706;
-  --pri-600: #b45309;
-  --pri-700: #92400e;
-  --pri-800: #78350f;
-  --pri-900: #451a03;
-  --pri-950: #1e0b02;
+  --pri-50: #fefce8;
+  --pri-100: #fef9c3;
+  --pri-200: #fef08a;
+  --pri-300: #fde047;
+  --pri-400: #facc15;
+  --pri-500: #eab308;
+  --pri-600: #ca8a04;
+  --pri-700: #a16207;
+  --pri-800: #854d0e;
+  --pri-900: #713f12;
+  --pri-950: #422006;
 }
 
-/* 5. ثيم بنفسجي ملكي (Royal Purple) - متناسق مع إعدادات النظام وعالي التباين */
+/* 5. ثيم أزرق داكن (Deep Blue) */
 .theme-purple {
-  --pri-50: #faf5ff;
-  --pri-100: #f3e8ff;
-  --pri-200: #e9d5ff;
-  --pri-300: #d8b4fe;
-  --pri-400: #c084fc;
-  --pri-500: #9333ea;
-  --pri-600: #7e22ce;
-  --pri-700: #6b21a8;
-  --pri-800: #581c87;
-  --pri-900: #3b0764;
-  --pri-950: #1e0533;
+  --pri-50: #eff6ff;
+  --pri-100: #dbeafe;
+  --pri-200: #bfdbfe;
+  --pri-300: #93c5fd;
+  --pri-400: #60a5fa;
+  --pri-500: #3b82f6;
+  --pri-600: #2563eb;
+  --pri-700: #1d4ed8;
+  --pri-800: #1e40af;
+  --pri-900: #1e3a8a;
+  --pri-950: #0f172a;
 }
 
 /* 6. ثيم منتصف الليل الوقور (Midnight Charcoal) */
@@ -228,27 +228,35 @@
 /* Touch Mode Utilities */
 .touch-mode button, 
 .touch-mode .button,
-.touch-mode input,
+.touch-mode [role="button"],
+.touch-mode input:not([type="checkbox"]):not([type="radio"]),
 .touch-mode select,
 .touch-mode textarea {
-  min-height: 52px !important;
-  font-size: 16px !important;
-  padding-top: 12px !important;
-  padding-bottom: 12px !important;
+  min-height: 48px !important;
+  font-size: 15px !important;
+  touch-action: manipulation;
+}
+
+.touch-mode input[type="checkbox"],
+.touch-mode input[type="radio"] {
+  width: 22px !important;
+  height: 22px !important;
+  cursor: pointer;
 }
 
 .touch-mode nav button {
-    padding: 16px !important;
-    margin-bottom: 8px !important;
+    padding: 14px 16px !important;
+    margin-bottom: 6px !important;
 }
 
 .touch-mode button:has(> svg):not(:has(> :not(svg))) {
-  min-width: 52px !important;
-  padding-left: 12px !important;
-  padding-right: 12px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
 }
 
 .touch-mode table td, 
 .touch-mode table th {
-    padding: 16px 8px !important;
+    padding: 14px 10px !important;
 }

@@ -1,7 +1,7 @@
 {
   "name": "procashier-system",
-  "version": "1.0.1",
-  "description": "RaiZon Pro v1 — منصة إدارة متكاملة للمحترفين",
+  "version": "1.0.2",
+  "description": "Flare One — نظام نقاط البيع والكاشير وإدارة الصالونات",
   "author": "Eng. Abdelrahman Fathy El-Adly",
   "main": "electron/main.js",
   "type": "module",
@@ -15,8 +15,8 @@
     "electron:build": "npm run build && npm run server:build && electron-builder && npm run installer:build"
   },
   "build": {
-    "appId": "com.raizon.pro",
-    "productName": "RaiZon Pro",
+    "appId": "com.flareone.pos",
+    "productName": "Flare One",
     "directories": {
       "output": "release"
     },
@@ -62,7 +62,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "RaiZon Pro",
+      "shortcutName": "Flare One",
       "runAfterFinish": false,
       "installerIcon": "public/icon.ico",
       "uninstallerIcon": "public/icon.ico",

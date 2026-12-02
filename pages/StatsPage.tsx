@@ -1,4 +1,4 @@
-/* التحليلات والتقارير — مركز موحد للتحليلات والreports (نظام ProCashier)
+﻿/* التحليلات والتقارير — مركز موحد للتحليلات والreports (نظام ProCashier)
    كل الأرقام تأتي من البيانات الحية عبر lib/analytics — لا بيانات وهمية. */
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
@@ -13,6 +13,7 @@ import {
     periodReservations, periodStaffPayments, voidInvoices, sumRevenue, sumDiscounts,
     profitBreakdown, avgInvoiceOf, distinctCustomers, visitsOf, byService, byStaff, byCustomer,
     byPaymentMethod, revenueByDay, revenueGroups, revenueByMonth, openReportPreview, type ReportPaperSize,
+    belongsToBranch,
 } from '../lib/analytics';
 import type { Invoice } from '../types';
 
@@ -170,11 +171,11 @@ const StatBox = ({ label, value, sub, icon: Icon, color = 'emerald', valueColor 
 
 export const StatsPage = () => {
     const { state, t, language, currentUser } = useApp();
-    useLiveTick(); // ربط لحظي: يعيد الحساب كل بضع ثوانٍ مع أي فاتورة جديدة
+    // تمت إزالة التحديث الدوري غير المستخدم لتسريع الأداء
 
-    // فصل وعزل الفروع بالكامل
+    // فصل وعزل الفروع بالكامل — الفرع الحالي فقط
     const activeLocationId = String(state.settings.currentLocationId || state.locations[0]?.id || '1');
-    const [selectedBranch, setSelectedBranch] = useState<string>(() => activeLocationId);
+    const selectedBranch = activeLocationId;
     const activeBranch = state.locations.find(l => String(l.id) === selectedBranch);
 
     // فلاتر الفترة
@@ -210,45 +211,55 @@ export const StatsPage = () => {
     const kind: 'analytics' | 'report' = view.startsWith('a:') ? 'analytics' : 'report';
     const viewId = view.slice(2);
 
-    // تصفية وعزل البيانات بحسب الفرع المستهدف
+    // تصفية وعزل البيانات للفرع الحالي فقط
     const branchInvoices = useMemo(() => {
-        if (selectedBranch === 'all') return state.invoices;
-        return state.invoices.filter(i => 
-            String(i.locationId || '1') === selectedBranch || 
-            (activeBranch && i.branchName && i.branchName === activeBranch.name)
-        );
+        return state.invoices.filter(i => belongsToBranch(i, selectedBranch, activeBranch?.name));
     }, [state.invoices, selectedBranch, activeBranch]);
 
     const branchReturns = useMemo(() => {
-        if (selectedBranch === 'all') return state.returns || [];
-        return (state.returns || []).filter(r => String(r.locationId || '1') === selectedBranch);
-    }, [state.returns, selectedBranch]);
+        return (state.returns || []).filter(r => belongsToBranch(r, selectedBranch, activeBranch?.name));
+    }, [state.returns, selectedBranch, activeBranch]);
 
     const branchExpenses = useMemo(() => {
-        if (selectedBranch === 'all') return state.expenses || [];
-        return (state.expenses || []).filter(e => !e.locationId || String(e.locationId) === selectedBranch);
-    }, [state.expenses, selectedBranch]);
+        return (state.expenses || []).filter(e => belongsToBranch(e, selectedBranch, activeBranch?.name));
+    }, [state.expenses, selectedBranch, activeBranch]);
+
+    const branchReservations = useMemo(() => {
+        return (state.reservations || []).filter(r => belongsToBranch(r, selectedBranch, activeBranch?.name));
+    }, [state.reservations, selectedBranch, activeBranch]);
+
+    const branchStaffPayments = useMemo(() => {
+        return (state.staffPayments || []).filter(sp => belongsToBranch(sp, selectedBranch));
+    }, [state.staffPayments, selectedBranch]);
 
     // بيانات الفترة (لحظية ومفصولة بالكامل بحسب الفرع)
     const periodInvs = useMemo(() => periodInvoices(branchInvoices, period), [branchInvoices, period]);
     const periodRets = useMemo(() => periodReturns(branchReturns, period), [branchReturns, period]);
     const periodExps = useMemo(() => periodExpenses(branchExpenses, period), [branchExpenses, period]);
-    const periodResv = useMemo(() => periodReservations(state.reservations || [], period), [state.reservations, period]);
-    const periodPays = useMemo(() => periodStaffPayments(state.staffPayments || [], period), [state.staffPayments, period]);
+    const periodResv = useMemo(() => periodReservations(branchReservations, period), [branchReservations, period]);
+    const periodPays = useMemo(() => periodStaffPayments(branchStaffPayments, period), [branchStaffPayments, period]);
 
-    const applyFilters = (list: Invoice[]): Invoice[] => list.filter(inv =>
-        (!staffF || inv.staffName === staffF) &&
-        (!serviceF || inv.items.some(it => it.itemId === serviceF)) &&
-        (!custF || String(inv.customerId) === custF) &&
-        (!payF || paymentOf(inv).method === payF || paymentOf(inv).parts.some(p => p.method === payF))
-    );
+    const applyFilters = (list: Invoice[]): Invoice[] => list.filter(inv => {
+        const pay = paymentOf(inv);
+        const payMatches = !payF || (
+            payF === 'instapay'
+                ? (pay.method === 'instapay' || pay.method === 'card' || pay.parts.some(p => p.method === 'instapay' || p.method === 'card'))
+                : (pay.method === payF || pay.parts.some(p => p.method === payF))
+        );
+        return (
+            (!staffF || inv.staffName === staffF) &&
+            (!serviceF || inv.items.some(it => it.itemId === serviceF)) &&
+            (!custF || String(inv.customerId) === custF) &&
+            payMatches
+        );
+    });
 
     const invoices = applyFilters(periodInvs);
     const returns = periodRets.filter(r => !staffF || r.staffName === staffF);
-    const profit = profitBreakdown(invoices, returns, periodExps, periodPays);
+    const profit = profitBreakdown(invoices, returns, periodExps, periodPays, state.items);
 
     const reportInvs = statusF === 'void'
-        ? applyFilters(voidInvoices(state.invoices, period))
+        ? applyFilters(voidInvoices(branchInvoices, period))
         : applyFilters(statusF ? periodInvs.filter(i => i.status === statusF) : periodInvs);
 
     const servicesSorted = useMemo(() => byService(invoices).sort((a, b) => b.revenue - a.revenue), [invoices]);
@@ -256,7 +267,7 @@ export const StatsPage = () => {
     const customersSorted = useMemo(() => byCustomer(invoices, state.customers).sort((a, b) => b.spent - a.spent), [invoices, state.customers]);
     const paySplit = useMemo(() => byPaymentMethod(invoices), [invoices]);
 
-    const periodLabel = preset === 'custom' ? `${customFrom} → ${customTo}` : t(PERIOD_OPTIONS.find(o => o.v === preset)!.k);
+    const periodLabel = preset === 'custom' ? `${customFrom} → ${customTo}` : t(PERIOD_OPTIONS.find(o => o.v === preset)?.k || 'today');
     const filterSummary = [
         staffF ? `${t('staff')}: ${staffF}` : '',
         serviceF ? `${t('service')}: ${state.items.find(i => i.id === serviceF)?.nameAr || serviceF}` : '',
@@ -304,7 +315,10 @@ export const StatsPage = () => {
                     title: t('report_services'), subtitle,
                     headers: [t('service'), t('quantity'), t('total_revenue'), '%'],
                     rows: servicesFor(reportInvs).map(s => [s.name, s.qty, money(s.revenue), total > 0 ? `${Math.round((s.revenue / total) * 100)}%` : '0%']),
-                    totals: [{ label: t('total_revenue'), value: egp(money(total)) }],
+                    totals: [
+                        { label: t('invoice_count'), value: String(reportInvs.length) },
+                        { label: t('total_revenue'), value: egp(money(total)) },
+                    ],
                 };
             }
             case 'customers': {
@@ -313,7 +327,10 @@ export const StatsPage = () => {
                     title: t('report_customers'), subtitle,
                     headers: [t('customer'), t('visits'), t('total_revenue')],
                     rows: rows.map(c => [c.name, c.visits, money(c.spent)]),
-                    totals: [{ label: t('total_revenue'), value: egp(money(sumRevenue(reportInvs))) }],
+                    totals: [
+                        { label: t('invoice_count'), value: String(reportInvs.length) },
+                        { label: t('total_revenue'), value: egp(money(sumRevenue(reportInvs))) },
+                    ],
                 };
             }
             case 'staff': {
@@ -321,9 +338,12 @@ export const StatsPage = () => {
                 const total = sumRevenue(reportInvs);
                 return {
                     title: t('report_staff'), subtitle,
-                    headers: [t('staff'), t('invoices'), t('services'), t('total_revenue'), '%'],
+                    headers: [t('staff'), t('invoice_count'), t('services'), t('total_revenue'), '%'],
                     rows: rows.map(s => [s.name, s.invoices, s.services, money(s.revenue), total > 0 ? `${Math.round((s.revenue / total) * 100)}%` : '0%']),
-                    totals: [{ label: t('total_revenue'), value: egp(money(total)) }],
+                    totals: [
+                        { label: t('invoice_count'), value: String(reportInvs.length) },
+                        { label: t('total_revenue'), value: egp(money(total)) },
+                    ],
                 };
             }
             case 'staff_revenue': {
@@ -333,7 +353,10 @@ export const StatsPage = () => {
                     title: t('report_staff_revenue'), subtitle,
                     headers: [t('staff'), t('total_revenue'), '%'],
                     rows: rows.map(s => [s.name, money(s.revenue), total > 0 ? `${Math.round((s.revenue / total) * 100)}%` : '0%']),
-                    totals: [{ label: t('total_revenue'), value: egp(money(total)) }],
+                    totals: [
+                        { label: t('invoice_count'), value: String(reportInvs.length) },
+                        { label: t('total_revenue'), value: egp(money(total)) },
+                    ],
                 };
             }
             case 'top_services': {
@@ -355,11 +378,16 @@ export const StatsPage = () => {
                 };
             }
             case 'discounts': {
-                const discounted = reportInvs.filter(i => (i.discountPercent || 0) > 0);
-                const rows = discounted.map(i => [
-                    i.id, i.date, i.customerName || '-', `${i.discountPercent}%`,
-                    money(round2((i.subtotal || 0) * (i.discountPercent || 0) / 100)), money(i.total),
-                ]);
+                const discounted = reportInvs.filter(i => (i.discountPercent || 0) > 0 || (i.discountAmount || 0) > 0);
+                const rows = discounted.map(i => {
+                    const discVal = (i.discountAmount !== undefined && i.discountAmount !== null)
+                        ? round2(i.discountAmount)
+                        : round2((i.subtotal || 0) * (i.discountPercent || 0) / 100);
+                    return [
+                        i.id, i.date, i.customerName || '-', `${round2(i.discountPercent || 0)}%`,
+                        money(discVal), money(i.total),
+                    ];
+                });
                 return {
                     title: t('report_discounts'), subtitle,
                     headers: ['#', t('date'), t('customer'), t('discount'), t('discount') + ' (' + t('egp') + ')', t('total')],
@@ -371,14 +399,15 @@ export const StatsPage = () => {
                 const retRows = returns.map(r => [
                     t('returns'), r.invoiceId, r.date, money(r.refundAmount), r.status === 'approved' ? t('paid') : t('pending'),
                 ]);
-                const voids = voidInvoices(state.invoices, period);
+                const retTotal = round2(returns.reduce((s, r) => s + (Number(r.refundAmount) || 0), 0));
+                const voids = voidInvoices(branchInvoices, period);
                 const voidRows = voids.map(i => [t('void'), i.id, i.date, money(i.total), t('void')]);
                 return {
                     title: t('report_returns'), subtitle,
                     headers: [t('type'), t('invoice'), t('date'), t('total'), t('status')],
                     rows: [...retRows, ...voidRows],
                     totals: [
-                        { label: t('returns_total'), value: egp(money(retRows.reduce((s, r) => s + Number(r[3] || 0), 0))) },
+                        { label: t('returns_total'), value: egp(money(retTotal)) },
                         { label: t('void'), value: String(voids.length) },
                     ],
                 };
@@ -393,7 +422,7 @@ export const StatsPage = () => {
                 };
             }
             case 'net_profit': {
-                const b = profitBreakdown(reportInvs, returns, periodExps, periodPays);
+                const b = profitBreakdown(reportInvs, returns, periodExps, periodPays, state.items);
                 return {
                     title: t('report_net_profit'), subtitle,
                     headers: [t('name'), t('total')],
@@ -480,11 +509,11 @@ export const StatsPage = () => {
                             <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><DollarSign className="text-emerald-500" /> {t('total_revenue')}</h3>
                             <div className="text-4xl font-bold text-emerald-600 dark:text-emerald-400 mb-4">{money(profit.revenue)} <span className="text-base font-normal text-slate-400">{t('egp')}</span></div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3"><div className="text-slate-500 text-xs">{t('cash')}</div><b className="text-emerald-600 font-mono text-sm">{money(paySplit.cash)}</b></div>
-                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3"><div className="text-slate-500 text-xs">{language === 'ar' ? 'إلكتروني (بطاقة/محفظة/انستا)' : 'Card/Wallet/Insta'}</div><b className="text-blue-600 font-mono text-sm">{money(round2(paySplit.card + paySplit.wallet + paySplit.instapay))}</b></div>
-                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3"><div className="text-slate-500 text-xs">{language === 'ar' ? 'على الحساب (آجل)' : 'Credit (On Account)'}</div><b className="text-amber-600 font-mono text-sm">{money(paySplit.credit)}</b></div>
-                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3"><div className="text-slate-500 text-xs">{t('returns_total')}</div><b className="text-red-500 font-mono text-sm">{money(profit.returns)}</b></div>
-                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 col-span-2 sm:col-span-2"><div className="text-slate-500 text-xs">{t('net_sales')}</div><b className="font-mono text-sm">{money(round2(profit.revenue - profit.returns))}</b></div>
+                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs">{t('cash')}</div><b className="text-emerald-600 dark:text-emerald-400 font-mono text-sm mt-1">{money(paySplit.cash)}</b></div>
+                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs whitespace-nowrap">{language === 'ar' ? 'الدفع الإلكتروني' : 'Electronic'}</div><b className="text-blue-600 dark:text-blue-400 font-mono text-sm mt-1">{money(round2(paySplit.card + paySplit.wallet + paySplit.instapay))}</b></div>
+                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs whitespace-nowrap">{language === 'ar' ? 'الآجل (على الحساب)' : 'On Account'}</div><b className="text-rose-600 dark:text-rose-400 font-mono text-sm mt-1">{money(paySplit.credit)}</b></div>
+                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs">{t('returns_total')}</div><b className="text-red-500 font-mono text-sm mt-1">{money(profit.returns)}</b></div>
+                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 col-span-2 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs">{t('net_sales')}</div><b className="font-mono text-sm mt-1">{money(round2(profit.revenue - profit.returns))}</b></div>
                             </div>
                         </Card>
                         <Card>
@@ -492,8 +521,8 @@ export const StatsPage = () => {
                             <SimpleBarChart data={revenueByDay(invoices, period)} color="#10b981" />
                         </Card>
                         <Card className="lg:col-span-2">
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><PieChart className="text-purple-500" /> {t('revenue_by_service')}</h3>
-                            <BarsList rows={servicesSorted.slice(0, 8).map(s => ({ label: s.name, value: s.revenue }))} total={profit.revenue} color="#8b5cf6" />
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><PieChart className="text-blue-500" /> {t('revenue_by_service')}</h3>
+                            <BarsList rows={servicesSorted.slice(0, 8).map(s => ({ label: s.name, value: s.revenue }))} total={profit.revenue} color="#2563eb" />
                         </Card>
                     </div>
                 );
@@ -506,7 +535,7 @@ export const StatsPage = () => {
                                 { label: t('total_revenue'), value: profit.revenue, cls: 'text-emerald-600' },
                                 { label: t('returns_total'), value: -profit.returns, cls: 'text-red-500' },
                                 { label: t('expenses'), value: -profit.expenses, cls: 'text-red-500' },
-                                { label: t('staff_costs'), value: -profit.staffCosts, cls: 'text-amber-600' },
+                                { label: t('staff_costs'), value: -profit.staffCosts, cls: 'text-rose-600' },
                             ].map(r => (
                                 <div key={r.label} className="flex justify-between items-center bg-slate-50 dark:bg-slate-700/50 rounded-xl px-4 py-3">
                                     <span className="font-medium text-slate-600 dark:text-slate-300">{r.label}</span>
@@ -533,7 +562,7 @@ export const StatsPage = () => {
                                 {(['paid', 'pending', 'refunded', 'void'] as const).map(s => (
                                     <div key={s} className="bg-slate-50 dark:bg-slate-700/50 rounded-xl px-4 py-3 text-sm">
                                         <div className="text-slate-500 text-xs">{t(s as any)}</div>
-                                        <b className="text-lg">{state.invoices.filter(i => i.status === s && inPeriodQuick(i)).length}</b>
+                                        <b className="text-lg">{branchInvoices.filter(i => i.status === s && inPeriodQuick(i)).length}</b>
                                     </div>
                                 ))}
                             </div>
@@ -547,7 +576,7 @@ export const StatsPage = () => {
                         <StatBox label={t('visit_count')} value={visitsOf(invoices, periodResv)} icon={Calendar} color="blue" />
                         <StatBox label={t('total_revenue')} value={`${money(profit.revenue)} ${t('egp')}`} icon={DollarSign} color="emerald" />
                         <Card className="md:col-span-3">
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Award className="text-amber-500" /> {t('top_customers')}</h3>
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Award className="text-rose-500" /> {t('top_customers')}</h3>
                             <BarsList rows={customersSorted.slice(0, 8).map(c => ({ label: `${c.name} (${c.visits})`, value: c.spent }))} total={profit.revenue} color="#f59e0b" />
                         </Card>
                     </div>
@@ -559,7 +588,7 @@ export const StatsPage = () => {
                         <StatBox label={t('visit_count')} value={visitsOf(invoices, periodResv)} icon={Calendar} color="blue" />
                         <StatBox label={t('invoices')} value={invoices.length} icon={FileText} color="blue" />
                         <StatBox label={t('reservations')} value={`${periodResv.length}${cancelled ? ` (${cancelled} ${t('void')})` : ''}`} icon={Users} color="emerald" />
-                        <StatBox label={t('customer_count')} value={distinctCustomers(invoices)} icon={Users} color="amber" />
+                        <StatBox label={t('customer_count')} value={distinctCustomers(invoices)} icon={Users} color="blue" />
                     </div>
                 );
             }
@@ -582,21 +611,21 @@ export const StatsPage = () => {
                 return (
                     <div className="space-y-6">
                         {top ? (
-                            <Card className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-none relative overflow-hidden">
+                            <Card className="bg-gradient-to-r from-amber-600 to-yellow-500 text-white border-none relative overflow-hidden">
                                 <div className="absolute top-0 left-0 p-6 opacity-20"><Award size={110} /></div>
                                 <div className="relative z-10 flex items-center gap-5">
-                                    <div className="w-20 h-20 bg-white/20 backdrop-blur rounded-full flex items-center justify-center border-4 border-white/30 shadow-xl text-3xl font-bold">1</div>
+                                    <div className="w-20 h-20 bg-white/20 rounded-full flex items-center justify-center border-4 border-white/30 shadow-xl text-3xl font-bold">1</div>
                                     <div>
-                                        <div className="uppercase tracking-wider text-xs font-bold text-amber-100 mb-1">{t('top_staff')}</div>
+                                        <div className="uppercase tracking-wider text-xs font-bold text-yellow-100 mb-1">{t('top_staff')}</div>
                                         <h2 className="text-3xl font-bold mb-1">{top.name}</h2>
-                                        <p className="text-amber-100">{t('total_revenue')}: <b className="bg-white/20 px-2 py-0.5 rounded">{money(top.revenue)} {t('egp')}</b> · {t('invoices')}: {top.invoices}</p>
+                                        <p className="text-yellow-100">{t('total_revenue')}: <b className="bg-white/20 px-2 py-0.5 rounded">{money(top.revenue)} {t('egp')}</b> · {t('invoices')}: {top.invoices}</p>
                                     </div>
                                 </div>
                             </Card>
                         ) : null}
                         <Card>
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Users className="text-amber-500" /> {t('staff_performance')}</h3>
-                            <BarsList rows={staffSorted.map(s => ({ label: s.name, value: s.revenue }))} total={profit.revenue} color="#f59e0b" />
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Users className="text-yellow-500" /> {t('staff_performance')}</h3>
+                            <BarsList rows={staffSorted.map(s => ({ label: s.name, value: s.revenue }))} total={profit.revenue} color="#eab308" />
                         </Card>
                     </div>
                 );
@@ -626,7 +655,7 @@ export const StatsPage = () => {
                         <StatBox label={t('invoice_count')} value={invoices.length} icon={FileText} color="blue" />
                         <StatBox label={t('total_revenue')} value={`${money(profit.revenue)} ${t('egp')}`} icon={DollarSign} color="emerald" />
                         <Card className="md:col-span-3">
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Activity className="text-violet-500" /> {t('revenue_by_day')}</h3>
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Activity className="text-blue-500" /> {t('revenue_by_day')}</h3>
                             <SimpleBarChart data={revenueByDay(invoices, period)} color="#8b5cf6" />
                         </Card>
                     </div>
@@ -655,7 +684,7 @@ export const StatsPage = () => {
             }
             case 'revenue_year': {
                 const yearPeriod = calcPeriod('year');
-                const yearInvs = periodInvoices(state.invoices, yearPeriod);
+                const yearInvs = periodInvoices(branchInvoices, yearPeriod);
                 const months = revenueByMonth(yearInvs, new Date().getFullYear(),
                     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']);
                 const yearRevenue = sumRevenue(yearInvs);
@@ -758,33 +787,36 @@ export const StatsPage = () => {
                 <div className="flex-1 min-w-0 space-y-6 w-full">
                     {/* فلاتر الفترة + الفلاتر الإضافية */}
                     <Card className="!p-4">
-                        {/* أزرار الفترات السريعة مع زر (المدة الكاملة منذ البداية) */}
-                        <div className="flex flex-wrap items-center gap-1.5 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 me-1">
-                                <Calendar size={14} className="text-primary-500" />
-                                <span>{t('date_range')}:</span>
-                            </span>
-                            {PERIOD_OPTIONS.map(o => {
-                                const isAll = o.v === 'all';
-                                const active = preset === o.v;
-                                return (
-                                    <button
-                                        key={o.v}
-                                        type="button"
-                                        onClick={() => setPreset(o.v)}
-                                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                            active
-                                                ? 'bg-primary-600 text-white shadow-md shadow-primary-600/25 ring-2 ring-primary-500/20'
-                                                : isAll
-                                                    ? 'bg-primary-50 hover:bg-primary-100 dark:bg-primary-950/40 dark:hover:bg-primary-900/60 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800/60'
-                                                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60'
-                                        }`}
-                                    >
-                                        
-                                        <span>{t(o.k)}</span>
-                                    </button>
-                                );
-                            })}
+                        {/* أزرار الفترات السريعة مع شارة الفرع الحالي */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 me-1">
+                                    <Calendar size={14} className="text-primary-500" />
+                                    <span>{t('date_range')}:</span>
+                                </span>
+                                {PERIOD_OPTIONS.map(o => {
+                                    const active = preset === o.v;
+                                    return (
+                                        <button
+                                            key={o.v}
+                                            type="button"
+                                            onClick={() => setPreset(o.v)}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                                                active
+                                                    ? 'bg-primary-600 text-white shadow-xs'
+                                                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60'
+                                            }`}
+                                        >
+                                            <span>{t(o.k)}</span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {activeBranch && (
+                                <span className="px-3 py-1 rounded-xl bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border border-yellow-500/30 text-xs font-bold whitespace-nowrap">
+                                    {language === 'ar' ? `الفرع الحالي: ${activeBranch.name}` : `Branch: ${activeBranch.name}`}
+                                </span>
+                            )}
                         </div>
 
                         {preset === 'all' && (
@@ -803,50 +835,25 @@ export const StatsPage = () => {
                             </div>
                         )}
 
-                        <div className="flex flex-wrap items-end gap-3">
-                            {state.locations.length > 1 && (
-                                <div className="flex flex-col gap-1">
-                                    <label className="text-xs font-bold text-slate-500">{language === 'ar' ? 'الفرع' : 'Branch'}</label>
-                                    <select
-                                        value={selectedBranch}
-                                        onChange={e => setSelectedBranch(e.target.value)}
-                                        disabled={currentUser?.role !== 'admin'}
-                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-bold focus:ring-2 focus:ring-primary-500 min-w-[140px] cursor-pointer"
-                                    >
-                                        {currentUser?.role === 'admin' && (
-                                            <option value="all">{language === 'ar' ? 'جميع الفروع (مجمّع)' : 'All Branches'}</option>
-                                        )}
-                                        {state.locations.map(loc => (
-                                            <option key={loc.id} value={String(loc.id)}>فرع {loc.name}</option>
-                                        ))}
-                                    </select>
-                                </div>
-                            )}
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500">{t('date_range')}</label>
-                                <select value={preset} onChange={e => setPreset(e.target.value as PeriodPreset)}
-                                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm font-bold focus:ring-2 focus:ring-primary-500 min-w-[140px] cursor-pointer">
-                                    {PERIOD_OPTIONS.map(o => <option key={o.v} value={o.v}>{t(o.k)}</option>)}
-                                </select>
-                            </div>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 items-end">
                             {preset === 'custom' && (
                                 <>
                                     <div className="flex flex-col gap-1">
-                                        <label className="text-xs font-bold text-slate-500">{t('from_date')}</label>
+                                        <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('from_date')}</label>
                                         <input type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)}
-                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm" />
+                                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
                                     </div>
                                     <div className="flex flex-col gap-1">
-                                        <label className="text-xs font-bold text-slate-500">{t('to_date')}</label>
+                                        <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('to_date')}</label>
                                         <input type="date" value={customTo} onChange={e => setCustomTo(e.target.value)}
-                                            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm" />
+                                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
                                     </div>
                                 </>
                             )}
                             <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500">{t('select_staff')}</label>
+                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('select_staff')}</label>
                                 <select value={staffF} onChange={e => setStaffF(e.target.value)}
-                                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
                                     <option value="">{t('filter_all')}</option>
                                     {staffSorted.length > 0
                                         ? staffSorted.map(s => <option key={s.name} value={s.name}>{s.name}</option>)
@@ -854,17 +861,17 @@ export const StatsPage = () => {
                                 </select>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500">{t('select_service')}</label>
+                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('select_service')}</label>
                                 <select value={serviceF} onChange={e => setServiceF(e.target.value)}
-                                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
                                     <option value="">{t('filter_all')}</option>
                                     {state.items.filter(i => i.type === 'service').map(i => <option key={i.id} value={i.id}>{i.nameAr}</option>)}
                                 </select>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500">{t('payment_method')}</label>
+                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('payment_method')}</label>
                                 <select value={payF} onChange={e => setPayF(e.target.value)}
-                                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
                                     <option value="">{t('filter_all')}</option>
                                     <option value="cash">{t('cash')}</option>
                                     <option value="card">{t('card')}</option>
@@ -874,9 +881,9 @@ export const StatsPage = () => {
                                 </select>
                             </div>
                             <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500">{t('select_customer')}</label>
+                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('select_customer')}</label>
                                 <select value={custF} onChange={e => setCustF(e.target.value)}
-                                    className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
+                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
                                     <option value="">{t('filter_all')}</option>
                                     {state.customers.map(c => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
                                 </select>

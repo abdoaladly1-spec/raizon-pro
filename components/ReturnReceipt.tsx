@@ -86,28 +86,17 @@ export const ReturnReceipt = ({
       <div className="w-full relative flex flex-col font-bold border-0 p-0 text-black">
         {/* 1. ترويسة المتجر واللوجو */}
         <div className="text-center mb-1">
-          {design.logoFrontDataUrl ? (
+          {design.logoFrontDataUrl && (
             <div className="flex justify-center mb-1">
               <img
                 src={design.logoFrontDataUrl}
                 alt="Logo"
                 style={{
-                  width: `${design.logoSizePx || 90}px`,
-                  maxHeight: `${design.logoSizePx || 90}px`,
+                  width: `${Math.min(design.logoSizePx || 72, 72)}px`,
+                  maxHeight: '56px',
                   objectFit: 'contain',
                 }}
               />
-            </div>
-          ) : (
-            <div className="flex justify-center my-1">
-              <svg viewBox="0 0 140 140" style={{ width: '70px', height: '70px' }}>
-                <circle cx="70" cy="70" r="62" fill="none" stroke="#000000" strokeWidth="4" />
-                <path d="M45 55 Q70 35 95 55 Q70 75 45 55 Z" fill="#000000" />
-                <circle cx="70" cy="70" r="16" fill="#000000" />
-                <text x="70" y="105" textAnchor="middle" fontSize="12" fontWeight="bold" fill="#000000" fontFamily="Tahoma">
-                  RETURN
-                </text>
-              </svg>
             </div>
           )}
 
@@ -141,48 +130,33 @@ export const ReturnReceipt = ({
             letterSpacing: '0.5px',
           }}
         >
-          {rtl ? '★ إيصال مرتجع مبيعات ★' : '★ SALES RETURN RECEIPT ★'}
+          {rtl ? 'إيصال مرتجع مبيعات' : 'SALES RETURN RECEIPT'}
         </div>
 
-        {/* 3. صندوق بيانات المرتجع والفاتورة الأصلية */}
+        {/* 3. صندوق بيانات المرتجع والفاتورة الأصلية (مختصر) */}
         <div
           className="border border-black my-1"
           style={{
-            fontSize: '11px',
+            fontSize: '10.5px',
             fontFamily: 'Tahoma, Arial, sans-serif',
-            lineHeight: '1.4',
+            lineHeight: '1.35',
           }}
         >
           <div className="flex justify-between items-center px-1.5 py-0.5 border-b border-black">
-            <span>{rtl ? 'رقم إيصال المرتجع:' : 'Return No:'}</span>
             <span className="font-mono font-extrabold">#RET-{record.id}</span>
+            <span className="font-mono font-bold">{rtl ? 'فاتورة:' : 'Inv:'} #{record.invoiceId || invoice?.id || '-'}</span>
           </div>
 
           <div className="flex justify-between items-center px-1.5 py-0.5 border-b border-black">
-            <span>{rtl ? 'رقم الفاتورة الأصلية:' : 'Original Invoice:'}</span>
-            <span className="font-mono font-bold">#{record.invoiceId || invoice?.id || '-'}</span>
-          </div>
-
-          <div className="flex justify-between items-center px-1.5 py-0.5 border-b border-black">
-            <span>{rtl ? 'نوع المرتجع:' : 'Return Type:'}</span>
             <span className="font-bold">
               {record.type === 'full' ? (rtl ? 'مرتجع كامل' : 'Full Return') : (rtl ? 'مرتجع جزئي' : 'Partial Return')}
             </span>
-          </div>
-
-          <div className="flex justify-between items-center px-1.5 py-0.5 border-b border-black">
-            <span>{rtl ? 'التاريخ والوقت:' : 'Date & Time:'}</span>
-            <span className="font-mono">{recDate} {recTime ? `| ${recTime}` : ''}</span>
-          </div>
-
-          <div className="flex justify-between items-center px-1.5 py-0.5 border-b border-black">
-            <span>{rtl ? 'العميل:' : 'Customer:'}</span>
-            <span className="font-bold">{customerName}</span>
+            <span className="font-mono">{recDate}{recTime ? ` | ${recTime}` : ''}</span>
           </div>
 
           <div className="flex justify-between items-center px-1.5 py-0.5">
-            <span>{rtl ? 'الكاشير:' : 'Cashier:'}</span>
-            <span className="font-bold">{cashierName}</span>
+            <span>{rtl ? 'العميل:' : 'Client:'} <strong className="font-bold">{customerName}</strong></span>
+            <span>{rtl ? 'الكاشير:' : 'By:'} <strong className="font-bold">{cashierName}</strong></span>
           </div>
         </div>
 
@@ -310,18 +284,6 @@ export const ReturnReceipt = ({
                 </tr>
               )}
 
-              {/* النقاط المعكوسة إن وُجدت */}
-              {Boolean(record.pointsReversed) && (
-                <tr style={{ borderBottom: '1px dashed #999999' }}>
-                  <td className="px-2 py-0.5 text-start" style={{ borderInlineEnd: '1px solid #000000' }}>
-                    {rtl ? 'نقاط الولاء المعكوسة:' : 'Reversed Points:'}
-                  </td>
-                  <td className="px-2 py-0.5 text-end font-mono">
-                    -{record.pointsReversed} {rtl ? 'نقطة' : 'pts'}
-                  </td>
-                </tr>
-              )}
-
               {/* عمولة الموظف المعكوسة إن وُجدت */}
               {Boolean(record.commissionReversed) && (
                 <tr style={{ borderBottom: '1px dashed #999999' }}>
@@ -348,57 +310,13 @@ export const ReturnReceipt = ({
           </div>
         )}
 
-        {/* 7. باركود المرتجع والتأكيد الأمني */}
-        <div className="text-center my-1.5">
-          <div className="inline-block p-1 border border-black bg-white">
-            <svg
-              className="mx-auto"
-              style={{ width: '130px', height: '32px' }}
-              viewBox="0 0 130 32"
-            >
-              {/* خطوط باركود واقعية للتأكيد */}
-              <rect x="5" y="2" width="2" height="22" fill="#000" />
-              <rect x="9" y="2" width="4" height="22" fill="#000" />
-              <rect x="15" y="2" width="1" height="22" fill="#000" />
-              <rect x="18" y="2" width="3" height="22" fill="#000" />
-              <rect x="23" y="2" width="2" height="22" fill="#000" />
-              <rect x="28" y="2" width="5" height="22" fill="#000" />
-              <rect x="35" y="2" width="2" height="22" fill="#000" />
-              <rect x="40" y="2" width="3" height="22" fill="#000" />
-              <rect x="45" y="2" width="1" height="22" fill="#000" />
-              <rect x="48" y="2" width="4" height="22" fill="#000" />
-              <rect x="54" y="2" width="2" height="22" fill="#000" />
-              <rect x="58" y="2" width="3" height="22" fill="#000" />
-              <rect x="63" y="2" width="1" height="22" fill="#000" />
-              <rect x="66" y="2" width="5" height="22" fill="#000" />
-              <rect x="73" y="2" width="2" height="22" fill="#000" />
-              <rect x="77" y="2" width="3" height="22" fill="#000" />
-              <rect x="82" y="2" width="2" height="22" fill="#000" />
-              <rect x="86" y="2" width="4" height="22" fill="#000" />
-              <rect x="92" y="2" width="1" height="22" fill="#000" />
-              <rect x="95" y="2" width="3" height="22" fill="#000" />
-              <rect x="100" y="2" width="5" height="22" fill="#000" />
-              <rect x="107" y="2" width="2" height="22" fill="#000" />
-              <rect x="111" y="2" width="3" height="22" fill="#000" />
-              <rect x="116" y="2" width="2" height="22" fill="#000" />
-              <rect x="120" y="2" width="4" height="22" fill="#000" />
-              <text x="65" y="30" textAnchor="middle" fontSize="7" fontFamily="monospace" fontWeight="bold">
-                *RET-{record.id}*
-              </text>
-            </svg>
-          </div>
-        </div>
-
-        {/* 8. تذييل الإيصال */}
+        {/* 7. تذييل الإيصال المختصر */}
         <div className="text-center mt-1 pt-1 border-t border-dashed border-black">
-          <p className="text-[10px] text-black">
-            {rtl ? 'تم استرجاع الأصناف وإعادتها للمخزون بنجاح' : 'Items returned & restocked successfully'}
-          </p>
-          <p className="text-[11px] font-extrabold text-black mt-0.5">
-            {rtl ? 'نسعد دائماً بخدمتكم' : 'Thank you for your business'}
+          <p className="text-[10.5px] font-extrabold text-black">
+            {rtl ? 'تم استرجاع الأصناف • نسعد دائماً بخدمتكم' : 'Items returned • Thank you'}
           </p>
           <p className="text-[8px] text-slate-600 font-mono mt-0.5">
-            Flare One POS System • فلير وان
+            Flare One POS • فلير وان
           </p>
         </div>
       </div>

@@ -1,4 +1,4 @@
-/* صفحة الملاحظات (نظام ProCashier) - بتصميم مسطر مطابق لتطبيق ملاحظات الآيفون Apple Notes */
+﻿/* صفحة الملاحظات (نظام ProCashier) - بتصميم مسطر مطابق لتطبيق ملاحظات الآيفون Apple Notes */
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { FileText, Plus, Trash2, Printer, Search, X, Check, Clock, User, Download, RefreshCw, Sparkles } from '../components/Icons';
@@ -52,10 +52,11 @@ export const NotesPage: React.FC = () => {
     // تحميل الملاحظة المختارة في المحرر
     useEffect(() => {
         if (selectedNote) {
+            const safeContent = sanitizeRichHtml(selectedNote.content || '');
             setNoteTitle(selectedNote.title || '');
-            setEditorContent(selectedNote.content || '');
+            setEditorContent(safeContent);
             if (editorRef.current) {
-                editorRef.current.innerHTML = selectedNote.content || '';
+                editorRef.current.innerHTML = safeContent;
             }
             setSaveStatus('saved');
         } else {
@@ -269,14 +270,14 @@ export const NotesPage: React.FC = () => {
                     <h2 style='color: #d97706;'>${escapeHtml(selectedNote.title)}</h2>
                     <p style='color: #666; font-size: 11px;'>${escapeHtml(formatDateTime(selectedNote.updatedAt))} - ${escapeHtml(selectedNote.createdBy)}</p>
                     <hr />
-                    <div style='line-height: 1.6; font-size: 14px;'>${selectedNote.content}</div>
+                    <div style='line-height: 1.6; font-size: 14px;'>${sanitizeRichHtml(selectedNote.content || '')}</div>
                 </body></html>
             `;
             mimeType = 'application/msword;charset=utf-8';
             extension = 'doc';
         } else {
             const tmp = document.createElement("DIV");
-            tmp.innerHTML = content;
+            tmp.innerHTML = sanitizeRichHtml(content || '');
             content = `${selectedNote.title}\n${formatDateTime(selectedNote.updatedAt)}\n${'='.repeat(30)}\n\n` + (tmp.textContent || tmp.innerText || "");
         }
 
@@ -294,7 +295,7 @@ export const NotesPage: React.FC = () => {
     // استخراج نص ملخص للمعاينة في القائمة الجانبية
     const getSnippet = (html: string) => {
         const tmp = document.createElement('DIV');
-        tmp.innerHTML = html;
+        tmp.innerHTML = sanitizeRichHtml(html || '');
         const text = tmp.textContent || tmp.innerText || '';
         return text.trim() || 'ملاحظة فارغة...';
     };
@@ -308,7 +309,7 @@ export const NotesPage: React.FC = () => {
                 {/* رأس الشريط الجانبي */}
                 <div className="flex justify-between items-center bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3.5 rounded-2xl shadow-xs">
                     <div className="flex items-center gap-2">
-                        <div className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/25 flex items-center justify-center text-amber-500 shadow-xs">
+                        <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-500 shadow-xs">
                             <FileText size={18} />
                         </div>
                         <div>
@@ -320,7 +321,7 @@ export const NotesPage: React.FC = () => {
                     </div>
                     <button 
                         onClick={handleCreateNew} 
-                        className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
+                        className="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-slate-950 font-bold text-xs rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
                         title="إنشاء ملاحظة جديدة"
                     >
                         <Plus size={16} />
@@ -339,7 +340,7 @@ export const NotesPage: React.FC = () => {
                             placeholder="بحث في الملاحظات والمحتوى..." 
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="w-full pr-9 pl-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all shadow-xs"
+                            className="w-full pr-9 pl-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-xs"
                         />
                         {search && (
                             <button
@@ -358,7 +359,7 @@ export const NotesPage: React.FC = () => {
                                 type="checkbox" 
                                 checked={autoNumbering} 
                                 onChange={(e) => setAutoNumbering(e.target.checked)} 
-                                className="w-3.5 h-3.5 rounded text-amber-500 focus:ring-amber-500" 
+                                className="w-3.5 h-3.5 rounded text-rose-500 focus:ring-rose-500" 
                             />
                             <span>ترقيم تلقائي للملاحظات الجديدة</span>
                         </label>
@@ -376,11 +377,11 @@ export const NotesPage: React.FC = () => {
                                 onClick={() => setSelectedNoteId(note.id)}
                                 className={`p-3.5 rounded-2xl border cursor-pointer transition-all group relative text-right
                                     ${isSelected 
-                                        ? 'bg-amber-50/70 border-amber-300 dark:bg-amber-950/30 dark:border-amber-700/60 shadow-xs' 
-                                        : 'bg-white dark:bg-slate-900/80 border-slate-200/90 dark:border-slate-800 hover:border-amber-400/50 hover:bg-slate-50 dark:hover:bg-slate-800/60'}`}
+                                        ? 'bg-rose-50/70 border-rose-300 dark:bg-rose-950/30 dark:border-rose-700/60 shadow-xs' 
+                                        : 'bg-white dark:bg-slate-900/80 border-slate-200/90 dark:border-slate-800 hover:border-rose-400/50 hover:bg-slate-50 dark:hover:bg-slate-800/60'}`}
                             >
                                 <div className="flex items-start justify-between gap-2">
-                                    <h3 className={`font-bold text-xs truncate flex-1 ${isSelected ? 'text-amber-800 dark:text-amber-300' : 'text-slate-900 dark:text-white'}`}>
+                                    <h3 className={`font-bold text-xs truncate flex-1 ${isSelected ? 'text-rose-800 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`}>
                                         {note.title || 'ملاحظة بدون عنوان'}
                                     </h3>
                                     
@@ -412,12 +413,12 @@ export const NotesPage: React.FC = () => {
 
                     {filteredNotes.length === 0 && (
                         <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 text-slate-400">
-                            <FileText size={40} className="mx-auto mb-2 opacity-30 text-amber-500" />
+                            <FileText size={40} className="mx-auto mb-2 opacity-30 text-rose-500" />
                             <p className="text-xs font-semibold">لا توجد ملاحظات مطابقة</p>
                             <button
                                 type="button"
                                 onClick={handleCreateNew}
-                                className="mt-3 text-xs text-amber-600 dark:text-amber-400 font-bold hover:underline"
+                                className="mt-3 text-xs text-rose-600 dark:text-rose-400 font-bold hover:underline"
                             >
                                 + إنشاء ملاحظة جديدة الآن
                             </button>
@@ -520,7 +521,7 @@ export const NotesPage: React.FC = () => {
                                         className="w-5 h-5 p-0 border-0 rounded-full cursor-pointer overflow-hidden" 
                                         title="لون الخط" 
                                     />
-                                    <label className="cursor-pointer text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-amber-500" title="إدراج صورة في الملاحظة">
+                                    <label className="cursor-pointer text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-rose-500" title="إدراج صورة في الملاحظة">
                                         <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
                                         <span>+ صورة</span>
                                     </label>
@@ -532,7 +533,7 @@ export const NotesPage: React.FC = () => {
                                     onClick={() => setIsLinedPaper(!isLinedPaper)}
                                     className={`px-3 py-1 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center gap-1
                                         ${isLinedPaper 
-                                            ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-2xs' 
+                                            ? 'bg-rose-500 text-slate-950 border-rose-400 shadow-2xs' 
                                             : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'}`}
                                     title="تبديل نمط الورق (مسطر / عادي)"
                                 >
@@ -591,16 +592,16 @@ export const NotesPage: React.FC = () => {
                                 : 'bg-white dark:bg-slate-900'}`}
                         >
                             {/* ترويسة الملاحظة (العنوان والتاريخ) */}
-                            <div className="pt-6 pb-2 px-8 border-b border-amber-200/60 dark:border-amber-900/30">
+                            <div className="pt-6 pb-2 px-8 border-b border-rose-200/60 dark:border-rose-900/30">
                                 <input 
                                     type="text" 
                                     value={noteTitle} 
                                     onChange={(e) => setNoteTitle(e.target.value)}
-                                    className="bg-transparent font-black text-xl md:text-2xl text-slate-900 dark:text-amber-100 outline-none w-full placeholder-slate-400/80 mb-1"
+                                    className="bg-transparent font-black text-xl md:text-2xl text-slate-900 dark:text-rose-100 outline-none w-full placeholder-slate-400/80 mb-1"
                                     placeholder="عنوان الملاحظة..."
                                 />
                                 
-                                <div className="flex items-center gap-3 text-xs text-amber-700 dark:text-amber-400/80 font-medium font-mono">
+                                <div className="flex items-center gap-3 text-xs text-rose-700 dark:text-rose-400/80 font-medium font-mono">
                                     <span>{formatDateTime(selectedNote.updatedAt)}</span>
                                     <span>•</span>
                                     <span>المسؤول: {selectedNote.createdBy}</span>
@@ -635,7 +636,7 @@ export const NotesPage: React.FC = () => {
                             </div>
 
                             {/* تذييل الملاحظة */}
-                            <div className="py-2.5 px-8 border-t border-amber-200/50 dark:border-slate-800 text-[11px] text-slate-400 flex justify-between items-center bg-[#F9F5EC] dark:bg-[#18181A] select-none font-mono">
+                            <div className="py-2.5 px-8 border-t border-rose-200/50 dark:border-slate-800 text-[11px] text-slate-400 flex justify-between items-center bg-[#F9F5EC] dark:bg-[#18181A] select-none font-mono">
                                 <div>
                                     <span>آخر تعديل: {formatTime(new Date(selectedNote.updatedAt))}</span>
                                 </div>
@@ -650,7 +651,7 @@ export const NotesPage: React.FC = () => {
                 ) : (
                     /* شاشة البدء عند عدم اختيار أي ملاحظة */
                     <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center bg-slate-50/50 dark:bg-slate-900/50">
-                        <div className="w-20 h-20 rounded-3xl bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center mb-4 shadow-sm">
+                        <div className="w-20 h-20 rounded-3xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center mb-4 shadow-sm">
                             <FileText size={36} />
                         </div>
                         <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-1">اختر ملاحظة أو أنشئ ملاحظة جديدة</h3>
@@ -659,7 +660,7 @@ export const NotesPage: React.FC = () => {
                         </p>
                         <button 
                             onClick={handleCreateNew} 
-                            className="px-6 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-2 active:scale-95"
+                            className="px-6 py-2.5 bg-rose-500 hover:bg-rose-600 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-2 active:scale-95"
                         >
                             <Plus size={16} />
                             <span>إنشاء ملاحظة جديدة الآن</span>

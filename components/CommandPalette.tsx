@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+﻿import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, Plus, FileText, User, Package, ChevronRight, Tag, Settings, Wallet, TrendingUp, Clock, X } from './Icons';
 
 interface CommandItem {
@@ -187,7 +187,7 @@ export const CommandPalette = ({
               
               const badgeColors = {
                 nav: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-                customer: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
+                customer: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
                 item: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
               }[cmd.categoryType] || 'bg-slate-100 dark:bg-slate-800 text-slate-500 border-slate-200';
 

@@ -1,4 +1,4 @@
-/* تم فصل هذا الملف من App.tsx (نظام ProCashier) */
+﻿/* تم فصل هذا الملف من App.tsx (نظام ProCashier) */
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -10,17 +10,18 @@ import {
 } from '../components/Icons';
 import { Card, Button, SimpleBarChart, ModalShell } from '../components/ui';
 import { parseInvoiceDate, localIsoToday, toIsoDate } from '../lib/dates';
-import { round2, isCashExpense, getAutoShrinkNumberClass } from '../lib/payments';
+import { round2, isCashExpense, paymentOf, getAutoShrinkNumberClass } from '../lib/payments';
 export { getAutoShrinkNumberClass };
 import { 
-    sumRevenue, sumReturns, sumExpenses, countableInvoice, calcPeriod, 
-    periodInvoices, periodExpenses, periodReturns, byStaff, profitBreakdown,
-    openReportPreview, ReportDoc, Period, getDrawerOpeningBalance, isAfterClosing
+    sumRevenue, sumReturns, sumExpenses, sumCOGS, countableInvoice, calcPeriod, 
+    periodInvoices, periodExpenses, periodReturns, byStaff, byPaymentMethod, profitBreakdown,
+    openReportPreview, ReportDoc, Period, getDrawerOpeningBalance, isAfterClosing,
+    calcBranchDrawerState, belongsToBranch
 } from '../lib/analytics';
 import { Customer, Invoice, Expense, ReturnRecord } from '../types';
 
 export type DashboardRange = 'today' | 'day' | 'week' | 'month' | 'year' | 'all';
-type DetailModalType = 'revenue' | 'profit' | 'expenses' | 'debts' | 'invoices' | 'avg' | 'returns' | 'staff' | 'drawer' | 'opening' | null;
+type DetailModalType = 'revenue' | 'profit' | 'expenses' | 'debts' | 'invoices' | 'visitors' | 'avg' | 'returns' | 'staff' | 'drawer' | 'opening' | null;
 
 export type KpiCardId = 'revenue' | 'profit' | 'expenses' | 'customers' | 'drawer' | 'invoices' | 'avg' | 'returns' | 'debts' | 'opening';
 
@@ -32,9 +33,9 @@ const KPI_CARDS_CATALOG: { id: KpiCardId; titleAr: string; titleEn: string; desc
   { id: 'profit', titleAr: 'صافي الأرباح', titleEn: 'Net Profit', descAr: 'الأرباح الحقيقية بعد خصم تكلفة البضاعة والمصروفات', icon: TrendingUp, color: 'text-blue-500' },
   { id: 'expenses', titleAr: 'المصروفات', titleEn: 'Expenses', descAr: 'المصروفات التشغيلية والنثرية والرواتب', icon: PieChart, color: 'text-rose-500' },
   { id: 'customers', titleAr: 'العملاء والنشاط', titleEn: 'Customers & Activity', descAr: 'عدد العملاء المسجلين والديون وحالة نواقص المخزون', icon: Users, color: 'text-sky-500' },
-  { id: 'drawer', titleAr: 'المتوقع بالدرج', titleEn: 'Expected Drawer Cash', descAr: 'المبلغ النقدي المحسوب بالدرج وفق المعادلة المعتمدة', icon: Wallet, color: 'text-amber-500' },
-  { id: 'invoices', titleAr: 'الفواتير والمتوسط', titleEn: 'Invoices & Average', descAr: 'إجمالي عدد الفواتير ومتوسط قيمة الفاتورة', icon: FileText, color: 'text-blue-500' },
-  { id: 'returns', titleAr: 'المرتجعات', titleEn: 'Returns', descAr: 'سجل المبالغ المستردة وقيمة المرتجعات', icon: RefreshCw, color: 'text-orange-500' },
+  { id: 'drawer', titleAr: 'المتوقع بالدرج', titleEn: 'Expected Drawer Cash', descAr: 'المبلغ النقدي المحسوب بالدرج وفق المعادلة المعتمدة', icon: Wallet, color: 'text-rose-500' },
+  { id: 'invoices', titleAr: 'الفواتير والزوار', titleEn: 'Invoices & Visitors', descAr: 'إجمالي عدد الفواتير وعدد الزوار بالفرع', icon: FileText, color: 'text-blue-500' },
+  { id: 'returns', titleAr: 'المرتجعات', titleEn: 'Returns', descAr: 'سجل المبالغ المستردة وقيمة المرتجعات', icon: RefreshCw, color: 'text-rose-500' },
   { id: 'debts', titleAr: 'الديون والآجل', titleEn: 'Debts & Receivables', descAr: 'المبالغ المستحقة على العملاء في الحساب الآجل', icon: CreditCard, color: 'text-red-500' },
   { id: 'opening', titleAr: 'الرصيد الافتتاحي', titleEn: 'Opening Balance', descAr: 'رصيد بداية اليومية أو الوردية المعتمد للدرج', icon: Banknote, color: 'text-teal-500' },
 ];
@@ -71,16 +72,49 @@ const formatAppointmentTime = (timeStr: string): string => {
 
 export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) => void, showStats: boolean }) => {
     const { state, t, language, formatDate, formatTime, currentUser, formatNumber, addToast, updateReservation } = useApp();
+    const isNonAdminDash = currentUser?.role !== 'admin';
+    const dashLoc = state.locations.find(l => String(l.id) === String(state.settings.currentLocationId)) || state.locations[0];
+    const dashCashierBranch = currentUser?.locationId ? state.locations.find(l => l.id === currentUser.locationId)?.name : null;
+    const dashBranchName = isNonAdminDash ? dashCashierBranch : (dashLoc ? dashLoc.name : null);
+    const dashLocId = String(dashLoc?.id || state.settings.currentLocationId || '1');
+
     const todayIsoStr = useMemo(() => localIsoToday(), []);
     const todayReservationsList = useMemo(() => {
-        return (state.reservations || []).filter(r => r.date === todayIsoStr && r.status !== 'cancelled');
-    }, [state.reservations, todayIsoStr]);
-    const [range, setRange] = useState<DashboardRange>('day');
+        const list = (state.reservations || []).filter(r =>
+            r.date === todayIsoStr &&
+            r.status !== 'cancelled' &&
+            belongsToBranch(r, dashLocId, dashBranchName || undefined)
+        );
+        return list.sort((a, b) => {
+            const aPending = a.status === 'pending' ? 1 : 0;
+            const bPending = b.status === 'pending' ? 1 : 0;
+            if (aPending !== bPending) return bPending - aPending;
+            return (b.time || '').localeCompare(a.time || '');
+        });
+    }, [state.reservations, todayIsoStr, dashLocId, dashBranchName]);
+    const [range, setRange] = useState<DashboardRange>('today');
+    const [dashboardTab, setDashboardTab] = useState<'daily' | 'analytics'>('analytics');
+
+    const todayInvoicesList = useMemo(() => {
+        return state.invoices.filter(inv =>
+            countableInvoice(inv) &&
+            toIsoDate(inv.date, inv.timestamp) === todayIsoStr &&
+            belongsToBranch(inv, dashLocId, dashBranchName || undefined)
+        );
+    }, [state.invoices, todayIsoStr, dashLocId, dashBranchName]);
+
+    const todaySalesTotal = useMemo(() => {
+        return round2(todayInvoicesList.reduce((s, inv) => s + (inv.total || 0), 0));
+    }, [todayInvoicesList]);
+
+    const pendingReservationsCount = useMemo(() => {
+        return todayReservationsList.filter(r => r.status === 'pending').length;
+    }, [todayReservationsList]);
     
     // نافذة التفاصيل المنبثقة عند الضغط على أي بطاقة
     const [activeModal, setActiveModal] = useState<DetailModalType>(null);
     // إمكانية تبديل فترة أفضل موظف من داخل النافذة
-    const [staffModalRange, setStaffModalRange] = useState<DashboardRange>('day');
+    const [staffModalRange, setStaffModalRange] = useState<DashboardRange>('today');
     // معيار ترتيب الموظفين (إجمالي المبيعات / عدد الفواتير / إجمالي الخدمات)
     const [staffSortCriteria, setStaffSortCriteria] = useState<'revenue' | 'invoices' | 'services'>('revenue');
     // نمط العرض التنفيذي الفاخر أو التفصيلي الكامل
@@ -100,6 +134,82 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
     const [tempSelectedKpiCards, setTempSelectedKpiCards] = useState<KpiCardId[]>(activeKpiCards);
     // نوع الإحصائية المعروضة في الرسم البياني: المبيعات / الفواتير / الزوار / المصاريف
     const [chartMetric, setChartMetric] = useState<'sales' | 'invoices' | 'visitors' | 'expenses'>('sales');
+
+    // بطاقة الفاتورة الحديثة الموحدة والمصممة وفق أرقى معايير فلير وان
+    const renderRecentInvoiceCard = (inv: Invoice | any, showDate: boolean = false) => {
+        const isCredit = inv.paymentMethod === 'credit';
+        const isCard = inv.paymentMethod === 'card';
+        const isWallet = inv.paymentMethod === 'wallet' || inv.paymentMethod === 'instapay';
+        const isMixed = inv.paymentMethod === 'mixed';
+        const rawCustomerName = (inv.customerName || '').trim();
+        const displayCustomerName = rawCustomerName || (language === 'ar' ? 'عميل نقدي' : 'Cash Customer');
+        const formattedAmount = (inv.total || 0).toLocaleString('en-US');
+
+        return (
+            <div
+                key={inv.id}
+                onClick={() => onNavigate('invoices')}
+                className="group flex justify-between items-center p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100/90 dark:hover:bg-slate-800/90 border border-slate-200/70 dark:border-slate-700/60 hover:border-primary-500/40 dark:hover:border-primary-500/40 cursor-pointer transition-all shadow-xs"
+            >
+                <div className="min-w-0 flex-1 pl-2.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-bold text-slate-800 dark:text-slate-100 text-xs sm:text-sm truncate">
+                            {displayCustomerName}
+                        </span>
+                        {isCredit && (
+                            <span className="text-[10px] bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 px-2 py-0.5 rounded-md font-black tracking-wide">
+                                {language === 'ar' ? 'آجل' : 'Credit'}
+                            </span>
+                        )}
+                        {isCard && (
+                            <span className="text-[10px] bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30 px-2 py-0.5 rounded-md font-black tracking-wide">
+                                {language === 'ar' ? 'فيزا' : 'Card'}
+                            </span>
+                        )}
+                        {isWallet && (
+                            <span className="text-[10px] bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-md font-black tracking-wide">
+                                {language === 'ar' ? 'إنستاباي' : 'Wallet'}
+                            </span>
+                        )}
+                        {isMixed && (
+                            <span className="text-[10px] bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-md font-black tracking-wide">
+                                {language === 'ar' ? 'مجزأ' : 'Split'}
+                            </span>
+                        )}
+                    </div>
+                    <div className="flex items-center gap-2 text-[10px] text-slate-400 font-mono mt-1 flex-wrap">
+                        <span className="bg-slate-200 dark:bg-slate-700/90 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded font-black">
+                            #{inv.id}
+                        </span>
+                        {showDate && inv.date && (
+                            <span className="flex items-center gap-1">
+                                <Calendar size={11} className="text-slate-400" />
+                                <span>{inv.date}</span>
+                            </span>
+                        )}
+                        {inv.staffName && (
+                            <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-sans font-medium">
+                                <span>•</span>
+                                <User size={11} className="text-slate-400" />
+                                <span>{inv.staffName}</span>
+                            </span>
+                        )}
+                    </div>
+                </div>
+                <div className={`shrink-0 font-mono font-black text-xs sm:text-sm px-2.5 py-1 rounded-lg border transition-all ${
+                    isCredit
+                        ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25 group-hover:bg-rose-500/20'
+                        : isCard
+                        ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/25 group-hover:bg-sky-500/20'
+                        : isWallet
+                        ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25 group-hover:bg-blue-500/20'
+                        : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 group-hover:bg-emerald-500/20'
+                }`}>
+                    {isCredit ? '' : '+'}{formattedAmount} {t('egp')}
+                </div>
+            </div>
+        );
+    };
 
     // الساعة الحية
     const [currentTime, setCurrentTime] = useState(new Date());
@@ -173,74 +283,60 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
     // 4. تحصيلات الديون خلال الفترة المحددة والفرع
     const periodDebtPayments = useMemo(() => {
         return (state.customerPayments || []).filter(cp => {
-            if (cp.locationId && String(cp.locationId) !== activeLocId) return false;
+            if (!belongsToBranch(cp, activeLocId, activeBranchName || undefined)) return false;
             const t = cp.timestamp || (cp.date ? parseInvoiceDate(cp.date).getTime() : 0);
             return t >= activePeriod.from && t <= activePeriod.to;
         });
-    }, [state.customerPayments, activePeriod, activeLocId]);
+    }, [state.customerPayments, activePeriod, activeLocId, activeBranchName]);
 
     // 5. الحسابات المالية الدقيقة 100%
     const totalRevenue = useMemo(() => sumRevenue(periodFilteredInvoices), [periodFilteredInvoices]);
     const totalExpenses = useMemo(() => sumExpenses(periodFilteredExpenses), [periodFilteredExpenses]);
+    const periodCashExpenses = useMemo(() => {
+        return round2(periodFilteredExpenses.reduce((acc, curr) => {
+            const pm = ((curr as any).paymentMethod || 'cash').toLowerCase();
+            return pm === 'cash' ? acc + (curr.amount || 0) : acc;
+        }, 0));
+    }, [periodFilteredExpenses]);
     const totalReturns = useMemo(() => sumReturns(periodFilteredReturns), [periodFilteredReturns]);
     const totalInvoicesCount = periodFilteredInvoices.length;
+    const totalVisitorsCount = useMemo(() => {
+        const uniqueVisitors = new Set<string>();
+        periodFilteredInvoices.forEach(inv => {
+            if (inv.customerId) uniqueVisitors.add(`id_${inv.customerId}`);
+            else if (inv.customerName && inv.customerName !== 'عميل نقدي' && inv.customerName.trim()) uniqueVisitors.add(`name_${inv.customerName.trim()}`);
+            else uniqueVisitors.add(`inv_${inv.id}`);
+        });
+        return uniqueVisitors.size;
+    }, [periodFilteredInvoices]);
     const averageInvoice = totalInvoicesCount > 0 ? round2(totalRevenue / totalInvoicesCount) : 0;
 
-    // حساب التكلفة التجارية للبضائع والخدمات المباعة (COGS)
+    // حساب التكلفة التجارية للبضائع المباعة (COGS) مع طرح المرتجعات وتجاهل الخدمات
     const totalCOGS = useMemo(() => {
-        let sum = 0;
-        periodFilteredInvoices.forEach(inv => {
-            (inv.items || []).forEach(it => {
-                const itemMeta = itemsMap.get(it.itemId);
-                const unitCost = it.cost !== undefined ? it.cost : (itemMeta?.cost || 0);
-                const qty = it.quantity || 1;
-                sum += (unitCost * qty);
-            });
-        });
-        return round2(sum);
-    }, [periodFilteredInvoices, itemsMap]);
+        return sumCOGS(periodFilteredInvoices, state.items, periodFilteredReturns);
+    }, [periodFilteredInvoices, state.items, periodFilteredReturns]);
 
-    // تفصيل طرق الدفع للمبيعات
+    // تفصيل طرق الدفع للمبيعات (موحد عبر byPaymentMethod لمنع تضارب Split/Single)
     const paymentBreakdown = useMemo(() => {
-        let cash = 0;
-        let card = 0;
-        let wallet = 0;
-        let instapay = 0;
-        let credit = 0;
-
-        periodFilteredInvoices.forEach(inv => {
-            if (inv.paymentMethod === 'credit') {
-                credit += (inv.total || 0);
-            } else if (inv.paymentParts && inv.paymentParts.length > 0) {
-                inv.paymentParts.forEach(p => {
-                    if (p.method === 'cash') cash += p.amount;
-                    else if (p.method === 'card') card += p.amount;
-                    else if (p.method === 'wallet') wallet += p.amount;
-                    else if (p.method === 'instapay') instapay += p.amount;
-                });
-            } else {
-                if (inv.paymentMethod === 'cash') cash += (inv.cashPaid !== undefined ? inv.cashPaid : inv.total || 0);
-                else if (inv.paymentMethod === 'card' || inv.paymentMethod === 'visa') card += (inv.total || 0);
-                else if (inv.paymentMethod === 'wallet') wallet += (inv.total || 0);
-                else if (inv.paymentMethod === 'instapay') instapay += (inv.total || 0);
-                else cash += (inv.total || 0);
-            }
-        });
-
+        const p = byPaymentMethod(periodFilteredInvoices);
         return {
-            cash: round2(cash),
-            card: round2(card),
-            wallet: round2(wallet),
-            instapay: round2(instapay),
-            credit: round2(credit),
-            totalCollected: round2(cash + card + wallet + instapay)
+            ...p,
+            totalCollected: round2(p.cash + p.card + p.wallet + p.instapay)
         };
     }, [periodFilteredInvoices]);
 
-    // ديون العملاء
+    // ديون العملاء المرتبطة بالفرع أو العامة
     const debtors = useMemo(() => {
-        return state.customers.filter(c => (c.balance || 0) > 0);
-    }, [state.customers]);
+        return state.customers.filter(c => {
+            if ((c.balance || 0) <= 0) return false;
+            const belongs = !c.locationId
+                ? (activeLocId === '1' ||
+                   state.invoices.some(inv => inv.customerId === c.id && belongsToBranch(inv, activeLocId, activeBranchName || undefined)) ||
+                   (state.customerPayments || []).some(cp => cp.customerId === c.id && belongsToBranch(cp, activeLocId, activeBranchName || undefined)))
+                : String(c.locationId) === activeLocId;
+            return belongs;
+        });
+    }, [state.customers, state.invoices, state.customerPayments, activeLocId, activeBranchName]);
     const totalCurrentDebts = useMemo(() => {
         return round2(debtors.reduce((s, c) => s + (c.balance || 0), 0));
     }, [debtors]);
@@ -248,20 +344,20 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
         return round2(periodDebtPayments.reduce((s, cp) => s + (cp.amount || 0), 0));
     }, [periodDebtPayments]);
 
-    // تكلفة العمالة في الفترة
+    // تكلفة العمالة في الفترة (معزولة بالفرع)
     const periodStaffPayments = useMemo(() => {
         return (state.staffPayments || []).filter(sp => {
+            if (!belongsToBranch(sp, activeLocId, activeBranchName || undefined)) return false;
             const t = sp.timestamp || (sp.date ? parseInvoiceDate(sp.date).getTime() : 0);
             return t >= activePeriod.from && t <= activePeriod.to;
         });
-    }, [state.staffPayments, activePeriod]);
+    }, [state.staffPayments, activePeriod, activeLocId, activeBranchName]);
     const periodStaffCosts = useMemo(() => {
         const COST_TYPES = ['salary', 'commission', 'bonus'];
         return round2(periodStaffPayments.filter(sp => COST_TYPES.includes(sp.type)).reduce((s, sp) => s + (sp.amount || 0), 0));
     }, [periodStaffPayments]);
 
-    // صافي الربح الدفتري (Accrual Profit) والربح النقدي الفعلي (Cash Profit)
-    // المعادلة الصارمة: الربح الدفتري = الإيرادات - تكلفة البضائع والخدمات المباعة - المصروفات - المرتجعات - أجور الموظفين
+    // صافي الربح الدفتري (Accrual Profit) الموحد مع التقارير
     const accrualNetProfit = useMemo(() => {
         return round2(totalRevenue - totalCOGS - totalExpenses - totalReturns - periodStaffCosts);
     }, [totalRevenue, totalCOGS, totalExpenses, totalReturns, periodStaffCosts]);
@@ -290,10 +386,11 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
     const staffModalInvoices = useMemo(() => {
         return state.invoices.filter(inv => {
             if (!countableInvoice(inv)) return false;
+            if (!belongsToBranch(inv, activeLocId, activeBranchName || undefined)) return false;
             const t = inv.timestamp || (inv.date ? parseInvoiceDate(inv.date).getTime() : 0);
             return t >= staffModalPeriod.from && t <= staffModalPeriod.to;
         });
-    }, [state.invoices, staffModalPeriod]);
+    }, [state.invoices, staffModalPeriod, activeLocId, activeBranchName]);
 
     const staffModalRows = useMemo(() => {
         const rows = byStaff(staffModalInvoices, t('unknown_staff'));
@@ -309,105 +406,39 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
     }, [staffModalInvoices, staffSortCriteria, t]);
 
     // =========================================================================
-    // حسابات حركة الدرج اليومية والمبلغ المتوقع والرصيد الافتتاحي بدقة 100%
+    // حسابات حركة الدرج اليومية والمبلغ المتوقع والرصيد الافتتاحي عبر المحرك الموحد (صفر ازدواج)
     // =========================================================================
     const todayStr = localIsoToday();
+    const drawerState = useMemo(() => {
+        return calcBranchDrawerState({
+            closingReports: state.closingReports,
+            settings: state.settings,
+            drawerMovements: state.drawerMovements,
+            invoices: state.invoices,
+            customerPayments: state.customerPayments,
+            expenses: state.expenses,
+            returns: state.returns,
+            staffPayments: state.staffPayments,
+            currentDate: todayStr,
+            locationId: activeLocId,
+            branchName: activeBranchName || undefined,
+        });
+    }, [state.closingReports, state.settings, state.drawerMovements, state.invoices, state.customerPayments, state.expenses, state.returns, state.staffPayments, todayStr, activeLocId, activeBranchName]);
 
-    // 1. الرصيد الافتتاحي المعتمد للدرج لليوم (في اليوم الجديد هو إجمالي المتبقي من اليوم السابق تلقائياً)
-    const drawerOpeningInfo = useMemo(() => {
-        return getDrawerOpeningBalance(state.closingReports || [], state.settings, todayStr);
-    }, [state.closingReports, state.settings, todayStr]);
-
-    const drawerOpeningBalance = drawerOpeningInfo.balance;
+    const drawerOpeningInfo = drawerState.openingInfo;
+    const drawerOpeningBalance = drawerState.openingBalance;
     const yesterdayRemainingInDrawer = drawerOpeningInfo.yesterdayRemaining;
     const hasManualOverrideToday = drawerOpeningInfo.hasManualOverride;
-
-    const previousClosingReport = drawerOpeningInfo.previousReport || null;
-
-    // 2. حركات الدرج للوردية الحالية (تظل مستمرة بمرور الأيام طالما لم يتم إقفال وردية أو سحب)
-    const isOpeningMovement = (m: any) => {
-        const r = (m.reason || '').toLowerCase();
-        return r.includes('افتتاحي') || r.includes('opening') || r.includes('بداية') || r.includes('رصيد الدرج');
-    };
-
-    const todayDrawerMovements = useMemo(() => {
-        return (state.drawerMovements || []).filter(m => isAfterClosing(m.date, m.timestamp, previousClosingReport));
-    }, [state.drawerMovements, previousClosingReport]);
-
-    const todayDrawerDeposits = useMemo(() => {
-        return todayDrawerMovements
-            .filter(m => m.type === 'deposit' && !isOpeningMovement(m))
-            .reduce((s, m) => s + (m.amount || 0), 0);
-    }, [todayDrawerMovements]);
-
-    const todayDrawerWithdrawals = useMemo(() => {
-        return todayDrawerMovements
-            .filter(m => m.type === 'withdrawal')
-            .reduce((s, m) => s + (m.amount || 0), 0);
-    }, [todayDrawerMovements]);
-
-    // 3. المبيعات النقدية المحصلة بالدرج كاش للوردية الحالية
-    const todayCashSales = useMemo(() => {
-        return state.invoices
-            .filter(inv => countableInvoice(inv) && isAfterClosing(inv.date, inv.timestamp, previousClosingReport))
-            .reduce((s, inv) => {
-                if (inv.paymentParts && inv.paymentParts.length > 0) {
-                    return s + inv.paymentParts.filter(p => p.method === 'cash').reduce((ps, p) => ps + p.amount, 0);
-                }
-                return s + (inv.paymentMethod === 'cash' ? (inv.cashPaid !== undefined ? inv.cashPaid : inv.total) : 0);
-            }, 0);
-    }, [state.invoices, previousClosingReport]);
-
-    // 4. سداد ديون العملاء كاش للوردية الحالية
-    const todayCustomerDebtCash = useMemo(() => {
-        return (state.customerPayments || [])
-            .filter(cp => isAfterClosing(cp.date, (cp as any).timestamp, previousClosingReport) && (cp.paymentMethod === 'cash' || !cp.paymentMethod))
-            .reduce((s, cp) => s + (cp.amount || 0), 0);
-    }, [state.customerPayments, previousClosingReport]);
-
-    // 5. المصروفات النقدية المسحوبة من الدرج للوردية الحالية
-    const todayCashExpensesDeducted = useMemo(() => {
-        return state.expenses
-            .filter(e => isCashExpense(e) && isAfterClosing(e.date, (e as any).timestamp, previousClosingReport))
-            .reduce((s, e) => s + (e.amount || 0), 0);
-    }, [state.expenses, previousClosingReport]);
-
-    // 6. المرتجعات النقدية المردودة كاش للوردية الحالية
-    const todayCashReturnsDeducted = useMemo(() => {
-        return (state.returns || [])
-            .filter(r => isAfterClosing(r.date, (r as any).timestamp, previousClosingReport) && (r.refundMethod === 'cash' || !r.refundMethod))
-            .reduce((s, r) => s + (r.total || 0), 0);
-    }, [state.returns, previousClosingReport]);
-
-    // 7. سلف ومرتبات كاش مدفوعة من الدرج للوردية الحالية
-    const todayStaffCashPayouts = useMemo(() => {
-        return (state.staffPayments || [])
-            .filter((sp: any) => isAfterClosing(sp.date, (sp as any).timestamp, previousClosingReport) && (sp.method || 'cash') === 'cash' && ['advance', 'salary', 'bonus'].includes(sp.type))
-            .reduce((s, sp) => s + (sp.amount || 0), 0);
-    }, [state.staffPayments, previousClosingReport]);
-
-    // 8. المبلغ المتوقع بالدرج حالياً بدقة 100%
-    const expectedDrawerCash = useMemo(() => {
-        return round2(
-            drawerOpeningBalance +
-            todayCashSales +
-            todayCustomerDebtCash +
-            todayDrawerDeposits -
-            todayCashExpensesDeducted -
-            todayDrawerWithdrawals -
-            todayCashReturnsDeducted -
-            todayStaffCashPayouts
-        );
-    }, [
-        drawerOpeningBalance,
-        todayCashSales,
-        todayCustomerDebtCash,
-        todayDrawerDeposits,
-        todayCashExpensesDeducted,
-        todayDrawerWithdrawals,
-        todayCashReturnsDeducted,
-        todayStaffCashPayouts
-    ]);
+    const previousClosingReport = drawerState.previousClosingReport;
+    const todayDrawerMovements = drawerState.shiftMovements;
+    const todayDrawerDeposits = drawerState.manualDeposits;
+    const todayDrawerWithdrawals = drawerState.withdrawals;
+    const todayCashSales = drawerState.cashSales;
+    const todayCustomerDebtCash = drawerState.customerPaymentsCash;
+    const todayCashExpensesDeducted = drawerState.cashExpenses;
+    const todayCashReturnsDeducted = drawerState.cashRefunds;
+    const todayStaffCashPayouts = drawerState.staffCashPayouts;
+    const expectedDrawerCash = drawerState.expectedCash;
 
     // حساب ساعة الذروة في الفترة المحددة
     const peakHour = useMemo(() => {
@@ -579,15 +610,9 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
             };
         }
         if (chartMetric === 'visitors') {
-            const uniqueVisitors = new Set<string>();
-            periodFilteredInvoices.forEach(inv => {
-                if (inv.customerId) uniqueVisitors.add(`id_${inv.customerId}`);
-                else if (inv.customerName && inv.customerName !== 'عميل نقدي' && inv.customerName.trim()) uniqueVisitors.add(`name_${inv.customerName.trim()}`);
-                else uniqueVisitors.add(`inv_${inv.id}`);
-            });
             return {
                 label: language === 'ar' ? 'إجمالي عدد الزوار:' : 'Total Visitors:',
-                value: `${uniqueVisitors.size} ${language === 'ar' ? 'زائر' : 'visitors'}`,
+                value: `${totalVisitorsCount} ${language === 'ar' ? 'زائر' : 'visitors'}`,
                 unit: language === 'ar' ? 'زائر' : 'visitors'
             };
         }
@@ -769,22 +794,27 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                 totals: [
                     { label: 'عدد الفواتير', value: `${totalInvoicesCount}` },
                     { label: 'إجمالي قيمة الفواتير', value: `${totalRevenue.toLocaleString('en-US')} ج.م` },
-                    { label: 'متوسط الفاتورة', value: `${averageInvoice.toLocaleString('en-US')} ج.م` }
+                    { label: 'عدد الزوار', value: `${totalVisitorsCount} زائر` }
                 ]
             };
             openReportPreview(doc, { autoPrint: false });
-        } else if (type === 'avg') {
+        } else if (type === 'visitors' || (type as string) === 'avg') {
             const doc: ReportDoc = {
-                title: `تقرير تحليل متوسط قيمة الفواتير - ${periodTitle}`,
-                subtitle: `المعادلة: إجمالي المبيعات ÷ عدد الفواتير`,
-                headers: ['المؤشر المالي', 'القيمة'],
-                rows: [
-                    ['إجمالي المبيعات', `${totalRevenue.toLocaleString('en-US')} ج.م`],
-                    ['عدد الفواتير المنفذة', `${totalInvoicesCount} فاتورة`],
-                    ['متوسط الفاتورة الواحدة', `${averageInvoice.toLocaleString('en-US')} ج.م`]
-                ],
+                title: `تقرير إجمالي عدد الزوار - ${periodTitle}`,
+                subtitle: `تاريخ التقرير: ${new Date().toLocaleDateString('ar-EG')}`,
+                headers: ['#', 'العميل / الزائر', 'رقم الفاتورة', 'الموظف / الحلاق', 'طريقة الدفع', 'المبلغ (ج.م)'],
+                rows: periodFilteredInvoices.map((inv, idx) => [
+                    idx + 1,
+                    inv.customerName || 'عميل نقدي',
+                    `#${inv.id}`,
+                    inv.staffName || '-',
+                    inv.paymentMethod === 'credit' ? 'آجل' : inv.paymentMethod === 'cash' ? 'نقدي' : inv.paymentMethod,
+                    inv.total.toLocaleString('en-US')
+                ]),
                 totals: [
-                    { label: 'المتوسط الحسابي', value: `${averageInvoice.toLocaleString('en-US')} ج.م` }
+                    { label: 'إجمالي عدد الزوار', value: `${totalVisitorsCount} زائر` },
+                    { label: 'عدد الفواتير المنفذة', value: `${totalInvoicesCount} فاتورة` },
+                    { label: 'إجمالي قيمة المبيعات', value: `${totalRevenue.toLocaleString('en-US')} ج.م` }
                 ]
             };
             openReportPreview(doc, { autoPrint: false });
@@ -819,6 +849,11 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
         { key: 'all', label: language === 'ar' ? 'المدة الكاملة' : 'All Time' }
     ];
 
+    const getRangeLabel = (rKey: DashboardRange): string => {
+        if (rKey === 'day' || rKey === 'today') return language === 'ar' ? 'اليوم' : 'Today';
+        return rangeLabels.find(r => r.key === rKey)?.label || (language === 'ar' ? 'اليوم' : 'Today');
+    };
+
     const renderExecutiveCard = (cardId: KpiCardId) => {
         switch (cardId) {
             case 'revenue':
@@ -829,16 +864,16 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                         className="rounded-2xl p-5 bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group relative overflow-hidden flex flex-col justify-between"
                         title="انقر لعرض تفاصيل المبيعات وطباعة التقرير"
                     >
-                        <div className="flex items-center justify-between gap-1.5 mb-3">
-                            <span className="text-xs font-black text-slate-700 dark:text-slate-300">
-                                {t('total_revenue')} ({rangeLabels.find(r => r.key === range)?.label})
+                        <div className="flex items-center justify-between gap-1.5 mb-3 min-h-[22px]">
+                            <span className="text-xs font-black text-slate-700 dark:text-slate-300 truncate">
+                                {t('total_revenue')} ({getRangeLabel(range)})
                             </span>
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0 font-mono">
                                 {periodFilteredInvoices.length} فاتورة
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
                                 <DollarSign size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -862,16 +897,16 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                         className="rounded-2xl p-5 bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group relative overflow-hidden flex flex-col justify-between"
                         title="انقر لعرض تفاصيل العملية الحسابية للأرباح وطباعة التقرير"
                     >
-                        <div className="flex items-center justify-between gap-1.5 mb-3">
+                        <div className="flex items-center justify-between gap-1.5 mb-3 min-h-[22px]">
                             <span className="text-xs font-black text-slate-700 dark:text-slate-300">
-                                {t('net_profit')} وهامش الربح
+                                {t('net_profit')}
                             </span>
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono shrink-0 ${profitMargin >= 0 ? 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20' : 'bg-rose-500/10 text-rose-600 border border-rose-500/20'}`}>
                                 {profitMargin}% هامش
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
                                 <TrendingUp size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -895,16 +930,16 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                         className="rounded-2xl p-5 bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group relative overflow-hidden flex flex-col justify-between"
                         title="انقر لعرض تفاصيل المصروفات وطباعة التقرير"
                     >
-                        <div className="flex items-center justify-between gap-1.5 mb-3">
-                            <span className="text-xs font-black text-slate-700 dark:text-slate-300">
-                                {t('expenses')} ({rangeLabels.find(r => r.key === range)?.label})
+                        <div className="flex items-center justify-between gap-1.5 mb-3 min-h-[22px]">
+                            <span className="text-xs font-black text-slate-700 dark:text-slate-300 truncate">
+                                {t('expenses')} ({getRangeLabel(range)})
                             </span>
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 font-mono">
                                 {periodFilteredExpenses.length} مصروف
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-600 to-red-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-500/20 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0">
                                 <PieChart size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -912,7 +947,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                     <span className="truncate">{totalExpenses.toLocaleString('en-US')}</span> <span className="text-xs font-bold text-slate-400 shrink-0">{t('egp')}</span>
                                 </h3>
                                 <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
-                                    <span>نقدي: <b className="font-mono text-rose-600 dark:text-rose-400">{todayCashExpensesDeducted.toLocaleString('en-US')}</b></span>
+                                    <span>نقدي: <b className="font-mono text-rose-600 dark:text-rose-400">{periodCashExpenses > 0 ? `${periodCashExpenses.toLocaleString('en-US')} ${t('egp')}` : '0 ج.م'}</b></span>
                                     <span className="text-rose-500 font-bold group-hover:-translate-x-0.5 transition-transform text-[11px]">تفاصيل ←</span>
                                 </div>
                             </div>
@@ -928,8 +963,8 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                         className="rounded-2xl p-5 bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group relative overflow-hidden flex flex-col justify-between"
                         title="انقر لعرض تفاصيل العملاء والديون"
                     >
-                        <div className="flex items-center justify-between gap-1.5 mb-3">
-                            <span className="text-xs font-black text-slate-700 dark:text-slate-300">
+                        <div className="flex items-center justify-between gap-1.5 mb-3 min-h-[22px]">
+                            <span className="text-xs font-black text-slate-700 dark:text-slate-300 truncate">
                                 العملاء والنشاط
                             </span>
                             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold shrink-0 font-mono ${lowStockCount > 0 ? 'bg-rose-500/10 text-rose-600 border border-rose-500/20' : 'bg-blue-500/10 text-blue-600 border border-blue-500/20'}`}>
@@ -937,16 +972,16 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-sky-600 to-blue-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-sky-500/20 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
                                 <Users size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
                                 <h3 className={`${getAutoShrinkNumberClass(state.customers.length, 'kpi-exec')} font-black text-slate-900 dark:text-white tracking-tight flex items-baseline gap-1 truncate`} dir="ltr">
                                     <span className="truncate">{state.customers.length.toLocaleString('en-US')}</span> <span className="text-xs font-bold text-slate-400 shrink-0">عميل مسجل</span>
                                 </h3>
-                                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
-                                    <span>ديون: <b className="font-mono text-rose-500">{totalCurrentDebts.toLocaleString('en-US')}</b></span>
-                                    <span className="text-sky-500 font-bold group-hover:-translate-x-0.5 transition-transform text-[11px]">كشف الحساب ←</span>
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+                                    <span className="truncate">ديون: <b className="font-mono text-rose-500">{totalCurrentDebts.toLocaleString('en-US')}</b></span>
+                                    <span className="text-sky-500 font-bold group-hover:-translate-x-0.5 transition-transform text-[11px] shrink-0">كشف الحساب ←</span>
                                 </div>
                             </div>
                         </div>
@@ -965,12 +1000,12 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             <span className="text-xs font-black text-slate-700 dark:text-slate-300">
                                 المتوقع بالدرج
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0 font-mono">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 font-mono">
                                 افتتاحي: {drawerOpeningBalance.toLocaleString('en-US')}
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-600 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-500/20 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0">
                                 <Wallet size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -979,7 +1014,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                 </h3>
                                 <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
                                     <span>مبيعات نقدي: <b className="font-mono text-emerald-500">{paymentBreakdown.cash.toLocaleString('en-US')}</b></span>
-                                    <span className="text-amber-500 font-bold group-hover:-translate-x-0.5 transition-transform text-[11px]">الجرد ←</span>
+                                    <span className="text-rose-500 font-bold group-hover:-translate-x-0.5 transition-transform text-[11px]">الجرد ←</span>
                                 </div>
                             </div>
                         </div>
@@ -992,18 +1027,18 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                         key="invoices"
                         onClick={() => setActiveModal('invoices')}
                         className="rounded-2xl p-5 bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group relative overflow-hidden flex flex-col justify-between"
-                        title="انقر لعرض سجل الفواتير والمتوسط"
+                        title={language === 'ar' ? 'انقر لعرض سجل الفواتير وعدد الزوار' : 'Click to view invoices & visitors'}
                     >
                         <div className="flex items-center justify-between gap-1.5 mb-3">
                             <span className="text-xs font-black text-slate-700 dark:text-slate-300">
-                                عدد الفواتير
+                                {language === 'ar' ? 'عدد الفواتير والزوار' : 'Invoices & Visitors'}
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0 font-mono">
-                                {averageInvoice.toLocaleString('en-US')} ج.م / متوسط
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0 font-mono">
+                                {totalVisitorsCount} {language === 'ar' ? 'زائر' : 'visitors'}
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
                                 <FileText size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -1031,21 +1066,21 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             <span className="text-xs font-black text-slate-700 dark:text-slate-300">
                                 المرتجعات
                             </span>
-                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20 shrink-0 font-mono">
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 font-mono">
                                 {periodFilteredReturns.length} عملية
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0">
                                 <History size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <h3 className={`${getAutoShrinkNumberClass(totalReturns, 'kpi-exec')} font-black text-orange-600 dark:text-orange-400 font-mono tracking-tight flex items-baseline gap-1 truncate`} dir="ltr" title={`${totalReturns.toLocaleString('en-US')} ${t('egp')}`}>
+                                <h3 className={`${getAutoShrinkNumberClass(totalReturns, 'kpi-exec')} font-black text-rose-600 dark:text-rose-400 font-mono tracking-tight flex items-baseline gap-1 truncate`} dir="ltr" title={`${totalReturns.toLocaleString('en-US')} ${t('egp')}`}>
                                     <span className="truncate">{totalReturns.toLocaleString('en-US')}</span> <span className="text-xs font-bold text-slate-400 shrink-0">{t('egp')}</span>
                                 </h3>
                                 <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
                                     <span>مرتجع معتمد</span>
-                                    <span className="text-orange-500 font-bold group-hover:-translate-x-0.5 transition-transform text-[11px]">تفاصيل ←</span>
+                                    <span className="text-rose-500 font-bold group-hover:-translate-x-0.5 transition-transform text-[11px]">تفاصيل ←</span>
                                 </div>
                             </div>
                         </div>
@@ -1069,7 +1104,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-red-600 to-rose-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-red-500/20 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center shrink-0">
                                 <CreditCard size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -1102,7 +1137,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             </span>
                         </div>
                         <div className="flex items-center gap-3.5">
-                            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-teal-600 to-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-teal-500/20 group-hover:scale-105 transition-transform">
+                            <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center shrink-0">
                                 <Banknote size={24} />
                             </div>
                             <div className="min-w-0 flex-1">
@@ -1152,50 +1187,57 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
 
                 <div className="flex flex-wrap items-center gap-2">
                     <button
-                        onClick={() => onNavigate('debts')}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-300 dark:border-slate-700 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                        title="ديون وحسابات العملاء"
-                    >
-                        <CreditCard size={15} className="shrink-0 text-primary-500" />
-                        <span>ديون العملاء</span>
-                    </button>
-                    <button
-                        onClick={() => onNavigate('expenses')}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                        title={t('expenses')}
-                    >
-                        <Banknote size={15} className="shrink-0" />
-                        <span>{t('expenses')}</span>
-                    </button>
-                    <button
-                        onClick={() => onNavigate('closing')}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                        title={t('closing')}
-                    >
-                        <Award size={15} className="shrink-0" />
-                        <span>{t('closing')}</span>
-                    </button>
-                    <button
-                        onClick={() => onNavigate('closing_history')}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-bold transition-all shadow-xs cursor-pointer active:scale-95"
-                        title={language === 'ar' ? 'سجل تقارير الإقفال اليومية' : 'Closing Records History'}
-                    >
-                        <History size={15} className="shrink-0 text-indigo-600 dark:text-indigo-400" />
-                        <span>{language === 'ar' ? 'سجل الإقفال' : 'Closing Records'}</span>
-                    </button>
-                    <button
+                        type="button"
                         onClick={() => onNavigate('create_invoice')}
-                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
+                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95 whitespace-nowrap"
                     >
-                        <Plus size={16} className="stroke-[2.5]" />
-                        <span>{t('new_invoice')}</span>
+                        <Plus size={15} />
+                        <span>{language === 'ar' ? 'فاتورة جديدة' : 'New Invoice'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => onNavigate('closing')}
+                        className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-white border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all cursor-pointer active:scale-95 whitespace-nowrap"
+                    >
+                        <Award size={15} className="text-primary-500" />
+                        <span>{language === 'ar' ? 'تقفيل الوردية' : 'Close Shift'}</span>
+                    </button>
+                </div>
+            </div>
+
+            {/* شريط التبويب: التحليلات المقارنة (الافتراضي على اليمين) مقابل ملخص اليوم والدرج */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
+                    <button
+                        type="button"
+                        onClick={() => setDashboardTab('analytics')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            dashboardTab === 'analytics'
+                                ? 'bg-primary-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                    >
+                        <BarChart2 size={15} />
+                        <span>{language === 'ar' ? 'التحليلات المقارنة' : 'Comparative Analytics'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setDashboardTab('daily')}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            dashboardTab === 'daily'
+                                ? 'bg-primary-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                    >
+                        <Wallet size={15} />
+                        <span>{language === 'ar' ? 'ملخص اليوم والدرج' : 'Daily Summary & Register'}</span>
                     </button>
                 </div>
             </div>
 
             {/* بطاقة البدء السريع وإعداد المتجر الجديد (تظهر عند عدم وجود أصناف وفواتير) */}
             {state.items.length === 0 && state.invoices.length === 0 && (
-                <div className="p-5 md:p-6 rounded-3xl bg-gradient-to-r from-amber-500/10 via-primary-500/10 to-amber-500/10 border border-primary-500/30 text-slate-800 dark:text-slate-100 shadow-sm animate-fade-in relative overflow-hidden">
+                <div className="p-5 md:p-6 rounded-3xl bg-gradient-to-r from-rose-500/10 via-primary-500/10 to-rose-500/10 border border-primary-500/30 text-slate-800 dark:text-slate-100 shadow-sm animate-fade-in relative overflow-hidden">
                     <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                         <div className="flex items-center gap-3.5">
                             <div className="w-12 h-12 rounded-2xl bg-primary-500/20 text-primary-600 dark:text-primary-400 border border-primary-500/30 flex items-center justify-center shrink-0">
@@ -1203,7 +1245,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             </div>
                             <div>
                                 <h3 className="text-base md:text-lg font-black text-slate-900 dark:text-white">
-                                    {language === 'ar' ? 'مرحباً بك في RaiZon Pro! متجرك الجديد جاهز للبدء' : 'Welcome to RaiZon Pro! Your clean store is ready'}
+                                    {language === 'ar' ? 'مرحباً بك في Flare One! متجرك الجديد جاهز للبدء' : 'Welcome to Flare One! Your clean store is ready'}
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                     {language === 'ar' ? 'ابدأ تشغيل نشاطك التجاري في 3 خطوات سريعة ومرنة:' : 'Start your business operations in 3 simple steps:'}
@@ -1241,108 +1283,408 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                 </div>
             )}
 
-            {/* 1.5 شريط الإجراءات والوصول السريع للعمليات اليومية (Quick Actions Launchpad) */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-                <button
-                    type="button"
-                    onClick={() => onNavigate('create_invoice')}
-                    className="flex items-center gap-2.5 p-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs shadow-md shadow-emerald-500/20 transition-all cursor-pointer active:scale-97 group border border-emerald-400/20"
-                >
-                    <div className="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <Plus size={18} strokeWidth={2.8} />
-                    </div>
-                    <div className="text-right truncate">
-                        <span className="block truncate font-black text-white">{language === 'ar' ? 'فاتورة جديدة' : 'New Invoice'}</span>
-                        <span className="text-[10px] text-emerald-100 font-mono">F1</span>
-                    </div>
-                </button>
+            {/* =========================================================================
+                التبويب 1: ملخص اليوم والدرج (Daily Summary & Register) - الافتراضي
+               ========================================================================= */}
+            {dashboardTab === 'daily' && (
+                <div className="space-y-6 animate-fade-in">
+                    {/* الإطار المالي المعماري الموحد */}
+                    <div className="rounded-3xl bg-white dark:bg-[#0B0E17] border border-slate-200 dark:border-slate-800/80 p-6 shadow-sm dark:shadow-2xl relative overflow-hidden">
+                        <div className="relative z-10 space-y-6">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200/80 dark:border-slate-800/70 pb-5">
+                                <div>
+                                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 block mb-1">
+                                        {language === 'ar' ? 'إجمالي مبيعات اليوم المحصلة' : "Today's Total Sales"}
+                                    </span>
+                                    <div className="flex items-baseline gap-2">
+                                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 dark:text-white font-mono tracking-tight" dir="ltr">
+                                            {todaySalesTotal.toLocaleString('en-US')}
+                                        </h1>
+                                        <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400 font-sans">{t('egp')}</span>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-right">
+                                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-bold">{language === 'ar' ? 'عدد فواتير اليوم' : "Today's Invoices"}</span>
+                                        <span className="text-lg font-black text-emerald-600 dark:text-emerald-400 font-mono">{todayInvoicesList.length}</span>
+                                    </div>
+                                </div>
+                            </div>
 
-                <button
-                    type="button"
-                    onClick={() => onNavigate('expenses')}
-                    className="flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-97 group"
-                >
-                    <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <TrendingUp size={16} />
-                    </div>
-                    <div className="text-right truncate">
-                        <span className="block truncate font-black">{language === 'ar' ? 'تسجيل مصروف' : 'Add Expense'}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">خوارج اليوم</span>
-                    </div>
-                </button>
+                            {/* شبكة 2×2 بفواصل دقيقة — هادئة بدون شارات مزدحمة */}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200/80 dark:bg-slate-800/60 rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800/70">
+                                {/* 1. الدرج النقدي كاش */}
+                                <div className="bg-slate-50/70 dark:bg-[#101420] p-4 flex flex-col justify-between">
+                                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5 mb-2">
+                                        <Wallet size={14} className="text-emerald-600 dark:text-emerald-400" />
+                                        <span>{language === 'ar' ? 'الدرج النقدي (كاش)' : 'Drawer Cash'}</span>
+                                    </span>
+                                    <div>
+                                        <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tracking-tight tabular-nums" dir="ltr">
+                                            {expectedDrawerCash.toLocaleString('en-US')}
+                                        </div>
+                                        <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+                                            {language === 'ar' ? `مبيعات كاش: ${paymentBreakdown.cash.toLocaleString('en-US')} ج.م` : `Cash Sales: ${paymentBreakdown.cash}`}
+                                        </span>
+                                    </div>
+                                </div>
 
-                <button
-                    type="button"
-                    onClick={() => onNavigate('clients')}
-                    className="flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-97 group"
-                >
-                    <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <Users size={16} />
-                    </div>
-                    <div className="text-right truncate">
-                        <span className="block truncate font-black">{language === 'ar' ? 'سجل العملاء' : 'Clients'}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">{state.customers.length} عميل</span>
-                    </div>
-                </button>
+                                {/* 2. إنستاباي وفيزا */}
+                                <div className="bg-slate-50/70 dark:bg-[#101420] p-4 flex flex-col justify-between">
+                                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5 mb-2">
+                                        <CreditCard size={14} className="text-blue-600 dark:text-blue-400" />
+                                        <span>{language === 'ar' ? 'إنستاباي وفيزا' : 'InstaPay & Cards'}</span>
+                                    </span>
+                                    <div>
+                                        <div className="text-2xl font-bold text-blue-600 dark:text-blue-400 font-mono tracking-tight tabular-nums" dir="ltr">
+                                            {round2((paymentBreakdown.instapay || 0) + (paymentBreakdown.card || 0)).toLocaleString('en-US')}
+                                        </div>
+                                        <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+                                            {language === 'ar' ? `إنستا: ${paymentBreakdown.instapay.toLocaleString('en-US')} • فيزا: ${paymentBreakdown.card.toLocaleString('en-US')}` : `Insta: ${paymentBreakdown.instapay} • Visa: ${paymentBreakdown.card}`}
+                                        </span>
+                                    </div>
+                                </div>
 
-                <button
-                    type="button"
-                    onClick={() => onNavigate('inventory')}
-                    className="flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-97 group"
-                >
-                    <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <Package size={16} />
-                    </div>
-                    <div className="text-right truncate">
-                        <span className="block truncate font-black">{language === 'ar' ? 'إدارة المخزون' : 'Inventory'}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">{lowStockCount > 0 ? `${lowStockCount} نواقص` : 'المخزون كافي'}</span>
-                    </div>
-                </button>
+                                {/* 3. المحافظ الإلكترونية */}
+                                <div className="bg-slate-50/70 dark:bg-[#101420] p-4 flex flex-col justify-between">
+                                    <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5 mb-2">
+                                        <Phone size={14} className="text-primary-600 dark:text-primary-400" />
+                                        <span>{language === 'ar' ? 'المحافظ الإلكترونية' : 'E-Wallets'}</span>
+                                    </span>
+                                    <div>
+                                        <div className="text-2xl font-bold text-primary-600 dark:text-primary-400 font-mono tracking-tight tabular-nums" dir="ltr">
+                                            {paymentBreakdown.wallet.toLocaleString('en-US')}
+                                        </div>
+                                        <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
+                                            {language === 'ar' ? 'محصل بالمحافظ اليوم' : 'Collected today'}
+                                        </span>
+                                    </div>
+                                </div>
 
-                <button
-                    type="button"
-                    onClick={() => onNavigate('closing')}
-                    className="flex items-center gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-800/90 hover:bg-slate-50 dark:hover:bg-slate-750 border border-slate-200 dark:border-slate-700/80 text-slate-800 dark:text-slate-100 font-bold text-xs shadow-xs transition-all cursor-pointer active:scale-97 group"
-                >
-                    <div className="w-8 h-8 rounded-xl bg-purple-500/10 text-purple-500 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
-                        <Wallet size={16} />
+                                {/* 4. المديونيات والآجل */}
+                                <div className="bg-slate-50/70 dark:bg-[#101420] p-4 flex flex-col justify-between">
+                                    <div className="flex items-center justify-between gap-2 mb-2">
+                                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-400 flex items-center gap-1.5">
+                                            <Users size={14} className="text-rose-600 dark:text-rose-400" />
+                                            <span>{language === 'ar' ? 'المديونيات والآجل' : 'Debts & Credit'}</span>
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => onNavigate('debts')}
+                                            className="text-[10px] font-bold text-rose-400 hover:underline cursor-pointer whitespace-nowrap shrink-0"
+                                        >
+                                            {language === 'ar' ? 'عرض ←' : 'View →'}
+                                        </button>
+                                    </div>
+                                    <div>
+                                        <div className="text-2xl font-bold text-rose-400 font-mono tracking-tight tabular-nums" dir="ltr">
+                                            {totalCurrentDebts.toLocaleString('en-US')}
+                                        </div>
+                                        <span className="text-[11px] text-slate-500 mt-1 block">
+                                            {language === 'ar' ? `على ${debtors.length} عميل` : `Across ${debtors.length} clients`}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <div className="text-right truncate">
-                        <span className="block truncate font-black">{language === 'ar' ? 'إقفال الوردية' : 'Close Shift'}</span>
-                        <span className="text-[10px] text-slate-400 font-mono">الدرج والخزينة</span>
-                    </div>
-                </button>
-            </div>
 
-            {/* 2. شريط فلترة الفترة الزمنية المتطور الشامل (إحصائيات اليوم | يوم | أسبوع | شهر | سنة | المدة الكاملة) والفروع */}
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 shadow-xs">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                        <Filter size={13} className="text-primary-500" />
-                        <span>الفترة المحددة:</span>
-                        <span className="text-slate-800 dark:text-slate-100 font-extrabold">
-                            {rangeLabels.find(r => r.key === range)?.label}
-                        </span>
-                    </span>
+                    {/* شريط طلبات الحجز الواردة بقبول/رفض فوري */}
+                    <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 shadow-xs">
+                        <div className="flex items-center justify-between gap-3 mb-4">
+                            <div className="flex items-center gap-2.5">
+                                <div className="p-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 rounded-xl">
+                                    <Calendar size={18} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold text-slate-800 dark:text-slate-100 text-sm flex items-center gap-2">
+                                        <span>{language === 'ar' ? 'طلبات الحجز الواردة لليوم' : "Today's Booking Requests"}</span>
+                                        <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-black bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                                            {todayReservationsList.length}
+                                        </span>
+                                    </h3>
+                                    <p className="text-[11px] text-slate-400 mt-0.5">
+                                        {language === 'ar' ? 'قبول أو إلغاء فوري بضغطة واحدة، مع زر التحويل المباشر للفاتورة' : 'Quick 1-click confirmation or direct checkout'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => onNavigate('reservations')}
+                                className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline flex items-center gap-1 cursor-pointer"
+                            >
+                                <span>{language === 'ar' ? 'عرض جدول الكراسي والمواعيد الكامل ←' : 'Full Appointments Table →'}</span>
+                            </button>
+                        </div>
+
+                        {todayReservationsList.length === 0 ? (
+                            <div className="text-center py-6 text-slate-400 flex flex-col items-center justify-center gap-1.5">
+                                <Calendar size={28} className="text-slate-300 dark:text-slate-600" />
+                                <p className="text-xs font-bold">{language === 'ar' ? 'لا توجد طلبات حجز مسجلة لليوم حالياً - جدول اليوم منتظم' : 'No bookings for today'}</p>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                                {todayReservationsList.slice(0, 6).map(res => {
+                                    const isConfirmed = res.status === 'confirmed';
+                                    const isPending = res.status === 'pending';
+                                    const staffObj = state.staff.find(s => String(s.id) === String(res.staffId));
+                                    const barberName = staffObj?.name || res.staffName || (res as any).staff_name || 'مصفف الصالون';
+                                    const cName = res.customerName || (res as any).customer_name || '';
+                                    const pMatch = cName ? cName.match(/\(([^)]+)\)/) : null;
+                                    const rawPhone = (res as any).phone || (pMatch ? pMatch[1] : (state.customers.find(c => c.id === res.customerId)?.phone || ''));
+                                    const cleanPhone = (rawPhone || '').replace(/[^0-9+]/g, '');
+                                    const cleanCustomerName = cName ? cName.replace(/\s*\([^)]*\)/, '').trim() : 'عميل بدون اسم';
+
+                                    return (
+                                        <div
+                                            key={res.id}
+                                            className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
+                                                isConfirmed 
+                                                    ? 'bg-emerald-500/5 border-emerald-500/20' 
+                                                    : isPending 
+                                                    ? 'bg-rose-500/5 border-rose-500/25'
+                                                    : 'bg-slate-800/40 border-slate-700/60'
+                                            }`}
+                                        >
+                                            <div>
+                                                <div className="flex items-start justify-between gap-2 mb-2">
+                                                    <div className="flex flex-col gap-0.5">
+                                                        <span className="font-mono text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1" dir="ltr">
+                                                            <Clock size={12} className="text-emerald-500" />
+                                                            <span>{formatAppointmentTime(res.time)}</span>
+                                                        </span>
+                                                        <span className="font-mono text-[10px] text-slate-400 flex items-center gap-1" dir="ltr">
+                                                            <Calendar size={10} className="text-slate-400" />
+                                                            <span>{formatAppointmentDate(res.date)}</span>
+                                                        </span>
+                                                    </div>
+                                                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                                                        isConfirmed 
+                                                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
+                                                            : isPending 
+                                                            ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                                                            : 'bg-slate-700/60 text-slate-300'
+                                                    }`}>
+                                                        {isConfirmed ? 'مؤكد' : isPending ? 'قيد الانتظار' : res.status}
+                                                    </span>
+                                                </div>
+
+                                                <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">
+                                                    {cleanCustomerName}
+                                                </h4>
+
+                                                <div className="flex items-center justify-between gap-2 text-xs text-slate-400 mt-1.5">
+                                                    <span className="truncate">{barberName}</span>
+                                                    {cleanPhone && (
+                                                        <span className="font-mono text-[11px] text-emerald-400 font-bold" dir="ltr">
+                                                            {cleanPhone}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-1.5 pt-2 border-t border-slate-200/50 dark:border-slate-800">
+                                                {res.status === 'completed' ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            onNavigate('invoices');
+                                                        }}
+                                                        className="flex-1 py-1.5 px-2 rounded-xl bg-blue-500/15 hover:bg-blue-500/25 text-blue-400 font-bold text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+                                                    >
+                                                        <FileText size={13} />
+                                                        <span>معاينة الفاتورة</span>
+                                                    </button>
+                                                ) : isPending ? (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                updateReservation?.({ ...res, status: 'confirmed' });
+                                                                addToast?.(`تم تأكيد حجز ${cleanCustomerName}`, 'success');
+                                                            }}
+                                                            className="flex-1 py-1.5 px-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer"
+                                                            title="قبول وتأكيد الحجز"
+                                                        >
+                                                            <Check size={14} className="stroke-[2.5]" />
+                                                            <span>قبول</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                updateReservation?.({ ...res, status: 'cancelled' });
+                                                                addToast?.(`تم رفض حجز ${cleanCustomerName}`, 'info');
+                                                            }}
+                                                            className="p-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition-all cursor-pointer"
+                                                            title="رفض الحجز"
+                                                        >
+                                                            <X size={14} className="stroke-[2.5]" />
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                sessionStorage.setItem('pending_pos_reservation', JSON.stringify({
+                                                                    id: res.id,
+                                                                    customerName: cleanCustomerName,
+                                                                    phone: cleanPhone,
+                                                                    staffId: res.staffId,
+                                                                    serviceName: res.serviceName,
+                                                                    notes: `حجز موعد ${res.date} ${res.time}`
+                                                                }));
+                                                                updateReservation?.({ ...res, status: 'completed' });
+                                                                addToast?.(`تم تحويل حجز ${cleanCustomerName} لفاتورة وتصنيفه كمكتمل`, 'success');
+                                                                onNavigate('create_invoice');
+                                                            }}
+                                                            className="flex-1 py-1.5 px-2 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer"
+                                                        >
+                                                            <FileText size={13} />
+                                                            <span>تحويل لفاتورة</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                updateReservation?.({ ...res, status: 'cancelled' });
+                                                                addToast?.(`تم إلغاء حجز ${cleanCustomerName}`, 'info');
+                                                            }}
+                                                            className="p-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition-all cursor-pointer"
+                                                            title="إلغاء الحجز"
+                                                        >
+                                                            <X size={14} className="stroke-[2.5]" />
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* عمودين بالأسفل: أحدث الفواتير + ترتيب أداء الحلاقين */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        {/* العمود 1: أحدث الفواتير */}
+                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div className="flex justify-between items-center mb-4">
+                                    <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                        <div className="p-1.5 bg-blue-500/10 rounded-lg text-blue-400">
+                                            <FileText size={16} />
+                                        </div>
+                                        <span>أحدث فواتير اليوم</span>
+                                    </h3>
+                                    <button
+                                        type="button"
+                                        onClick={() => onNavigate('invoices')}
+                                        className="text-xs font-bold text-primary-500 hover:underline flex items-center gap-0.5 cursor-pointer"
+                                    >
+                                        <span>سجل الفواتير ←</span>
+                                    </button>
+                                </div>
+
+                                <div className="space-y-2">
+                                    {todayInvoicesList.length === 0 ? (
+                                        <p className="text-slate-400 text-xs text-center py-8">لم تصدر أي فواتير اليوم حتى الآن</p>
+                                    ) : (
+                                        todayInvoicesList.slice(0, 5).map(inv => renderRecentInvoiceCard(inv, false))
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* العمود 2: ترتيب أداء الحلاقين بترقيم تحريري 01, 02, 03 */}
+                        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-5 shadow-xs flex flex-col justify-between">
+                            <div>
+                                <div className="flex justify-between items-center mb-4">
+                                    <h3 className="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                        <div className="p-1.5 bg-rose-500/10 rounded-lg text-rose-400">
+                                            <Award size={16} />
+                                        </div>
+                                        <span>ترتيب أداء الحلاقين</span>
+                                    </h3>
+                                    <span className="text-[11px] text-slate-400 font-mono">
+                                        {staffRows.length} مصفف
+                                    </span>
+                                </div>
+
+                                <div className="space-y-2">
+                                    {staffRows.length === 0 ? (
+                                        <p className="text-slate-400 text-xs text-center py-8">لم تسجل مبيعات حلاقين حتى الآن</p>
+                                    ) : (
+                                        staffRows.slice(0, 5).map((staff, idx) => (
+                                            <div
+                                                key={staff.name}
+                                                className="flex justify-between items-center p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 transition-all"
+                                            >
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <span className="text-xs font-mono font-black text-primary-400 w-5">
+                                                        {String(idx + 1).padStart(2, '0')}
+                                                    </span>
+                                                    <div className="min-w-0">
+                                                        <h4 className="font-bold text-xs text-slate-800 dark:text-slate-100 truncate">
+                                                            {staff.name}
+                                                        </h4>
+                                                        <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                                                            {staff.invoices} {language === 'ar' ? 'فواتير' : 'invoices'} • {staff.services || 0} {language === 'ar' ? 'خدمات' : 'services'}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                <div className="text-left font-mono shrink-0 flex items-baseline gap-1" dir="ltr">
+                                                    <span className="font-black text-xs text-emerald-500 dark:text-emerald-400">
+                                                        {staff.revenue.toLocaleString('en-US')}
+                                                    </span>
+                                                    <span className="text-[10px] text-slate-400 font-bold">
+                                                        {t('egp')}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        ))
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
+            )}
 
-                {/* أزرار اختيار الفترة الشاملة بنمط Material Design 3 Segmented Pill Buttons */}
-                <div className="inline-flex items-center p-1 rounded-full bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 gap-1 flex-wrap m3-elevation-0">
-                    {rangeLabels.map(item => (
-                        <button
-                            key={item.key}
-                            onClick={() => setRange(item.key)}
-                            className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer m3-state-layer ${
-                                range === item.key
-                                    ? 'bg-primary-600 text-white shadow-xs font-black'
-                                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/80'
-                            }`}
-                        >
-                            {item.label}
-                        </button>
-                    ))}
-                </div>
-            </div>
+            {/* =========================================================================
+                التبويب 2: التحليلات المقارنة (Comparative Analytics)
+               ========================================================================= */}
+            {dashboardTab === 'analytics' && (
+                <div className="space-y-6 animate-fade-in">
+                    {/* شريط فلترة الفترة الزمنية المتطور الشامل */}
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/80 rounded-xl px-3.5 py-2.5 shadow-xs">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <Filter size={13} className="text-primary-500" />
+                                <span>الفترة المحددة:</span>
+                                <span className="text-slate-800 dark:text-slate-100 font-extrabold">
+                                    {getRangeLabel(range)}
+                                </span>
+                            </span>
+                        </div>
+
+                        {/* أزرار اختيار الفترة الشاملة */}
+                        <div className="inline-flex items-center p-1 rounded-full bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800 gap-1 flex-wrap m3-elevation-0">
+                            {rangeLabels.map(item => (
+                                <button
+                                    key={item.key}
+                                    onClick={() => setRange(item.key)}
+                                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer m3-state-layer ${
+                                        (range === item.key || (range === 'day' && item.key === 'today'))
+                                            ? 'bg-primary-600 text-white shadow-xs font-black'
+                                            : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/80'
+                                    }`}
+                                >
+                                    {item.label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
 
             {/* 3. شبكة البطاقات الإحصائية التفاعلية (قابلة للنقر لعرض التفاصيل الكاملة والطباعة) */}
             {showStats && (
@@ -1404,7 +1746,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                             {t('total_revenue')}
                                         </span>
                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0 whitespace-nowrap">
-                                            {rangeLabels.find(r => r.key === range)?.label}
+                                            {getRangeLabel(range)}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-3">
@@ -1561,12 +1903,12 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                         <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                                             ديون العملاء
                                         </span>
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0 whitespace-nowrap">
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 whitespace-nowrap">
                                             {debtors.length} عميل
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                                        <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/60 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                                             <CreditCard size={20} />
                                         </div>
                                         <div className="min-w-0 flex-1">
@@ -1576,7 +1918,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                             </h3>
                                             <div className="flex items-center justify-between gap-1 text-[10px] text-slate-400 mt-1 truncate">
                                                 <span className="truncate">آجل بالفترة: <b className="font-mono">{paymentBreakdown.credit.toLocaleString('en-US')}</b></span>
-                                                <span className="text-amber-500 group-hover:-translate-x-0.5 transition-transform text-[10px] font-bold shrink-0">كشف الحساب ←</span>
+                                                <span className="text-rose-500 group-hover:-translate-x-0.5 transition-transform text-[10px] font-bold shrink-0">كشف الحساب ←</span>
                                             </div>
                                         </div>
                                     </div>
@@ -1613,32 +1955,32 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                     </div>
                                 </div>
 
-                                {/* 8. متوسط الفاتورة */}
+                                {/* 8. عدد الزوار */}
                                 <div 
-                                    onClick={() => setActiveModal('avg')}
+                                    onClick={() => setActiveModal('visitors')}
                                     className="rounded-2xl p-4 bg-white dark:bg-slate-800/95 border border-slate-200/90 dark:border-slate-700/80 shadow-xs hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group relative overflow-hidden flex flex-col justify-between"
-                                    title="انقر لعرض تحليل سلة المبيعات وطباعة التقرير"
+                                    title={language === 'ar' ? 'انقر لعرض إحصائيات الزوار وطباعة التقرير' : 'Click to view visitor analytics & report'}
                                 >
                                     <div className="flex items-center justify-between gap-1.5 mb-2.5">
                                         <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                            {language === 'ar' ? 'متوسط الفاتورة' : 'Avg Invoice'}
+                                            {language === 'ar' ? 'عدد الزوار' : 'Total Visitors'}
                                         </span>
                                         <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 shrink-0 whitespace-nowrap">
-                                            معدل السلة
+                                            {language === 'ar' ? 'إقبال العملاء' : 'Footfall'}
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200/60 dark:border-blue-800/60 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
-                                            <TrendingUp size={20} />
+                                            <Users size={20} />
                                         </div>
                                         <div className="min-w-0 flex-1">
-                                            <h3 className={`${getAutoShrinkNumberClass(averageInvoice, 'kpi-card')} font-black text-primary-600 dark:text-primary-400 font-mono tracking-tight flex items-baseline gap-1`} dir="ltr" title={`${averageInvoice.toLocaleString('en-US')} ${t('egp')}`}>
-                                                <span className="shrink-0">{averageInvoice.toLocaleString('en-US')}</span>
-                                                <span className="text-xs font-bold text-slate-400 shrink-0">{t('egp')}</span>
+                                            <h3 className={`${getAutoShrinkNumberClass(totalVisitorsCount, 'kpi-card')} font-black text-blue-600 dark:text-blue-400 font-mono tracking-tight flex items-baseline gap-1`} dir="ltr" title={`${totalVisitorsCount.toLocaleString('en-US')} ${language === 'ar' ? 'زائر' : 'visitors'}`}>
+                                                <span className="shrink-0">{totalVisitorsCount.toLocaleString('en-US')}</span>
+                                                <span className="text-xs font-bold text-slate-400 shrink-0">{language === 'ar' ? 'زائر' : 'visitors'}</span>
                                             </h3>
                                             <div className="flex items-center justify-between gap-1 text-[10px] text-slate-400 mt-1 truncate">
-                                                <span className="truncate">الإيرادات ÷ عدد الفواتير</span>
-                                                <span className="text-blue-500 group-hover:-translate-x-0.5 transition-transform text-[10px] font-bold shrink-0">تحليل ←</span>
+                                                <span className="truncate">{language === 'ar' ? 'العملاء الوافدون للفرع' : 'Unique branch visitors'}</span>
+                                                <span className="text-blue-500 group-hover:-translate-x-0.5 transition-transform text-[10px] font-bold shrink-0">{language === 'ar' ? 'إحصائيات ←' : 'Stats ←'}</span>
                                             </div>
                                         </div>
                                     </div>
@@ -1654,12 +1996,12 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                         <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                                             {t('returns')}
                                         </span>
-                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0 whitespace-nowrap">
+                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 whitespace-nowrap">
                                             {periodFilteredReturns.length} عملية
                                         </span>
                                     </div>
                                     <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+                                        <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border border-rose-200/60 dark:border-rose-800/60 flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
                                             <TrendingDown size={20} />
                                         </div>
                                         <div className="min-w-0 flex-1">
@@ -1669,7 +2011,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                             </h3>
                                             <div className="flex items-center justify-between gap-1 text-[10px] text-slate-400 mt-1 truncate">
                                                 <span className="truncate">مرتجعات الفترة</span>
-                                                <span className="text-amber-500 group-hover:-translate-x-0.5 transition-transform text-[10px] font-bold shrink-0">السجل ←</span>
+                                                <span className="text-rose-500 group-hover:-translate-x-0.5 transition-transform text-[10px] font-bold shrink-0">السجل ←</span>
                                             </div>
                                         </div>
                                     </div>
@@ -1831,336 +2173,77 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             {periodFilteredInvoices.length === 0 ? (
                                 <p className="text-slate-400 text-center py-8">{t('no_data')}</p>
                             ) : (
-                                periodFilteredInvoices.slice(0, 5).map(inv => (
-                                    <div 
-                                        key={inv.id} 
-                                        onClick={() => onNavigate('invoices')}
-                                        className="group flex justify-between items-center p-3 hover:bg-slate-50 dark:hover:bg-slate-700/50 rounded-xl transition-all border border-slate-100 dark:border-slate-700/60 hover:border-primary-200 dark:hover:border-primary-700/50 cursor-pointer"
-                                    >
-                                        <div className="min-w-0">
-                                            <p className="font-bold text-slate-800 dark:text-slate-200 text-sm truncate flex items-center gap-1.5">
-                                                <span>{inv.customerName || (language === 'ar' ? 'عميل نقدي' : 'Cash Customer')}</span>
-                                                {inv.paymentMethod === 'credit' && (
-                                                    <span className="text-[10px] bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 px-1.5 py-0.2 rounded font-black border border-amber-300">
-                                                        آجل
-                                                    </span>
-                                                )}
-                                            </p>
-                                            <p className="text-[10px] text-slate-400 font-mono flex items-center gap-1.5 mt-0.5">
-                                                <span className="bg-slate-100 dark:bg-slate-700/80 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-300 font-bold">#{inv.id}</span>
-                                                <span>{inv.date}</span>
-                                                {inv.staffName && <span>• {inv.staffName}</span>}
-                                            </p>
-                                        </div>
-                                        <div className="font-bold text-emerald-600 dark:text-emerald-400 text-sm bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 rounded-lg group-hover:bg-emerald-100 dark:group-hover:bg-emerald-900/40 transition-colors shrink-0 font-mono">
-                                            +{inv.total} {t('egp')}
-                                        </div>
-                                    </div>
-                                ))
+                                periodFilteredInvoices.slice(0, 5).map(inv => renderRecentInvoiceCard(inv, true))
                             )}
                         </div>
                     </div>
                 </Card>
             </div>
 
-            {/* بطاقة مواعيد وحجوزات اليوم للصالون */}
-            <div className="animate-fade-in">
-                <Card className="relative overflow-hidden border border-slate-200/80 dark:border-slate-700/80 shadow-sm">
-                    <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-                        <div className="flex items-center gap-2.5">
-                            <div className="p-2 bg-emerald-50 dark:bg-emerald-900/30 rounded-xl text-emerald-600 dark:text-emerald-400">
-                                <Calendar size={20} />
-                            </div>
-                            <div>
-                                <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                    <span>{language === 'ar' ? 'مواعيد وحجوزات اليوم' : "Today's Appointments"}</span>
-                                    <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 font-mono font-bold">
-                                        {todayReservationsList.length} {language === 'ar' ? 'موعد' : 'res'}
-                                    </span>
+                    {/* 5. الأصناف والخدمات الأكثر طلباً ومبيعاً خلال الفترة مع حساب الأرباح */}
+                    <div className="animate-fade-in">
+                        <Card className="relative overflow-hidden">
+                            <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+                                <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100 flex items-center gap-2.5">
+                                    <div className="p-2 bg-rose-50 dark:bg-rose-900/30 rounded-xl text-rose-600 dark:text-rose-400">
+                                        <Award size={20} />
+                                    </div>
+                                    <span>الأصناف والخدمات الأكثر مبيعاً في {getRangeLabel(range)}</span>
                                 </h3>
-                                <p className="text-xs text-slate-400 mt-0.5">
-                                    {language === 'ar' ? 'متابعة مباشرة للعملاء القادمين ومصففيهم مع إمكانية التحويل الفوري للفاتورة' : 'Live tracking of incoming bookings with quick checkout'}
-                                </p>
+                                <span className="text-xs text-slate-400 font-medium">
+                                    {language === 'ar' ? 'مرتبة بحسب حجم المبيعات والأرباح' : 'Ranked by volume'}
+                                </span>
                             </div>
-                        </div>
 
-                        <div className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                onClick={() => onNavigate('reservations')}
-                                className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all flex items-center gap-1 cursor-pointer"
-                            >
-                                <span>{language === 'ar' ? 'إدارة كل الحجوزات' : 'All Bookings'}</span>
-                                <ChevronRight size={14} className="rtl:rotate-180" />
-                            </button>
-                        </div>
-                    </div>
-
-                    {todayReservationsList.length === 0 ? (
-                        <div className="text-center py-6 text-slate-400 flex flex-col items-center justify-center gap-2">
-                            <Calendar size={32} className="text-slate-300 dark:text-slate-600" />
-                            <p className="text-xs font-bold">{language === 'ar' ? 'لا توجد حجوزات مسجلة لليوم حتى الآن' : 'No bookings for today'}</p>
-                            <button
-                                type="button"
-                                onClick={() => onNavigate('reservations')}
-                                className="mt-1 text-xs font-bold text-primary-600 hover:underline cursor-pointer"
-                            >
-                                {language === 'ar' ? '+ تسجيل موعد جديد' : '+ New Booking'}
-                            </button>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                            {todayReservationsList.slice(0, 6).map(res => {
-                                const isConfirmed = res.status === 'confirmed';
-                                const isPending = res.status === 'pending';
-                                const isCompleted = res.status === 'completed';
-
-                                const staffObj = state.staff.find(s => s.id === res.staffId);
-                                const barberName = staffObj?.name || 'مصفف الصالون';
-
-                                const cName = res.customerName || (res as any).customer_name || '';
-                                const pMatch = cName ? cName.match(/\(([^)]+)\)/) : null;
-                                const rawPhone = (res as any).phone || (pMatch ? pMatch[1] : (state.customers.find(c => c.id === res.customerId)?.phone || ''));
-                                const cleanPhone = (rawPhone || '').replace(/[^0-9+]/g, '');
-                                const cleanCustomerName = cName ? cName.replace(/\s*\([^)]*\)/, '').trim() : 'عميل بدون اسم';
-
-                                return (
-                                    <div 
-                                        key={res.id} 
-                                        className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
-                                            isConfirmed 
-                                                ? 'bg-emerald-50/40 dark:bg-emerald-950/20 border-emerald-200/80 dark:border-emerald-800/40' 
-                                                : isPending 
-                                                ? 'bg-amber-50/40 dark:bg-amber-950/20 border-amber-200/80 dark:border-amber-800/40'
-                                                : 'bg-slate-50/60 dark:bg-slate-800/50 border-slate-200/80 dark:border-slate-700/80'
-                                        }`}
-                                    >
-                                        <div>
-                                            <div className="flex items-start justify-between gap-2 mb-2">
-                                                <div className="flex flex-col gap-0.5">
-                                                    <span className="font-mono text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1">
-                                                        <Clock size={13} className="text-emerald-600" />
-                                                        <span>{formatAppointmentTime(res.time)}</span>
+                            {topSellingItems.length === 0 ? (
+                                <div className="text-center py-6 text-slate-400 text-sm">
+                                    {language === 'ar' ? 'لا توجد مبيعات مسجلة في هذه الفترة' : 'No sales recorded in this period'}
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+                                    {topSellingItems.map((item, idx) => {
+                                        const rankColors = [
+                                            'from-rose-500 to-rose-400 text-rose-950',
+                                            'from-slate-300 to-slate-400 text-slate-900',
+                                            'from-rose-700 to-rose-600 text-white',
+                                            'from-primary-600 to-sky-500 text-white',
+                                            'from-teal-600 to-emerald-600 text-white',
+                                        ];
+                                        return (
+                                            <div 
+                                                key={item.name} 
+                                                className="relative p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/60 hover:shadow-md transition-all duration-200 group"
+                                            >
+                                                <div className="flex items-center justify-between gap-2 mb-2">
+                                                    <span className={`w-6 h-6 rounded-lg bg-gradient-to-br ${rankColors[idx] || rankColors[3]} flex items-center justify-center text-xs font-black shadow-sm`}>
+                                                        #{idx + 1}
                                                     </span>
-                                                    <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
-                                                        <Calendar size={11} className="text-slate-400" />
-                                                        <span>{formatAppointmentDate(res.date)}</span>
+                                                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-700 px-2 py-0.5 rounded-md border border-slate-200/50 dark:border-slate-600 font-mono">
+                                                        {item.count} {language === 'ar' ? 'طلب' : 'sold'}
                                                     </span>
                                                 </div>
-                                                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                                                    isConfirmed 
-                                                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300' 
-                                                        : isPending 
-                                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300'
-                                                        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
-                                                }`}>
-                                                    {isConfirmed ? (language === 'ar' ? 'مؤكد' : 'Confirmed') : 
-                                                     isPending ? (language === 'ar' ? 'قيد الانتظار' : 'Pending') : 
-                                                     isCompleted ? (language === 'ar' ? 'مكتمل' : 'Completed') : res.status}
-                                                </span>
+                                                <h4 className="font-bold text-slate-800 dark:text-slate-100 text-sm truncate mb-1" title={item.name}>
+                                                    {item.name}
+                                                </h4>
+                                                <div className="flex items-center justify-between text-xs">
+                                                    <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">
+                                                        {item.total.toLocaleString('en-US')} {t('egp')}
+                                                    </span>
+                                                    {item.cost > 0 && (
+                                                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-bold" title="ربح الصنف بعد خصم التكلفة">
+                                                            +{item.profit.toLocaleString('en-US')} ربح
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </div>
-
-                                            <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100 truncate">
-                                                {cleanCustomerName}
-                                            </h4>
-
-                                            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1.5">
-                                                <span className="truncate">✂️ {barberName}</span>
-                                                {cleanPhone ? (
-                                                    <a 
-                                                        href={`tel:${cleanPhone}`} 
-                                                        className="font-mono text-[11px] text-emerald-600 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1 shrink-0" 
-                                                        dir="ltr"
-                                                        title="اتصال بالعميل"
-                                                    >
-                                                        <Phone size={11} />
-                                                        <span>{cleanPhone}</span>
-                                                    </a>
-                                                ) : (
-                                                    <span className="text-slate-400 text-[11px]">-</span>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center gap-1.5 pt-2 border-t border-slate-200/50 dark:border-slate-700/50">
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    const cName = res.customerName || (res as any).customer_name || '';
-                                                    const pMatch = cName ? cName.match(/\(([^)]+)\)/) : null;
-                                                    const pPhone = pMatch ? pMatch[1] : (state.customers.find(c => c.id === res.customerId)?.phone || '');
-                                                    const cleanName = cName ? cName.replace(/\s*\([^)]*\)/, '').trim() : 'عميل';
-                                                    sessionStorage.setItem('pending_pos_reservation', JSON.stringify({
-                                                        customerName: cleanName,
-                                                        phone: pPhone,
-                                                        staffId: res.staffId,
-                                                        serviceName: res.serviceName,
-                                                        notes: `حجز موعد ${res.date} ${res.time}`
-                                                    }));
-                                                    onNavigate('create_invoice');
-                                                }}
-                                                className="flex-1 py-1.5 px-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs flex items-center justify-center gap-1 shadow-xs transition-all cursor-pointer"
-                                                title="فتح الفاتورة وتحصيل المبلغ"
-                                            >
-                                                <FileText size={13} />
-                                                <span>{language === 'ar' ? 'تحويل لفاتورة' : 'POS Checkout'}</span>
-                                            </button>
-
-                                            {isPending && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => {
-                                                        if (updateReservation) {
-                                                            updateReservation({ ...res, status: 'confirmed' });
-                                                            addToast(language === 'ar' ? `تم تأكيد حجز ${res.customerName}` : 'Booking confirmed', 'success');
-                                                        }
-                                                    }}
-                                                    className="p-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 font-bold transition-all cursor-pointer"
-                                                    title="تأكيد الموعد"
-                                                >
-                                                    <Check size={14} />
-                                                </button>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </Card>
-            </div>
-
-            {/* 5. الأصناف والخدمات الأكثر طلباً ومبيعاً خلال الفترة مع حساب الأرباح */}
-            <div className="animate-fade-in">
-                <Card className="relative overflow-hidden">
-                    <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-                        <h3 className="font-bold text-lg text-slate-800 dark:text-slate-100 flex items-center gap-2.5">
-                            <div className="p-2 bg-amber-50 dark:bg-amber-900/30 rounded-xl text-amber-600 dark:text-amber-400">
-                                <Award size={20} />
-                            </div>
-                            <span>الأصناف والخدمات الأكثر مبيعاً في {rangeLabels.find(r => r.key === range)?.label}</span>
-                        </h3>
-                        <span className="text-xs text-slate-400 font-medium">
-                            {language === 'ar' ? 'مرتبة بحسب حجم المبيعات والأرباح' : 'Ranked by volume'}
-                        </span>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </Card>
                     </div>
-
-                    {topSellingItems.length === 0 ? (
-                        <div className="text-center py-6 text-slate-400 text-sm">
-                            {language === 'ar' ? 'لا توجد مبيعات مسجلة في هذه الفترة' : 'No sales recorded in this period'}
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-                            {topSellingItems.map((item, idx) => {
-                                const rankColors = [
-                                    'from-amber-500 to-yellow-400 text-amber-950',
-                                    'from-slate-300 to-slate-400 text-slate-900',
-                                    'from-amber-700 to-amber-600 text-white',
-                                    'from-primary-600 to-sky-500 text-white',
-                                    'from-teal-600 to-emerald-600 text-white',
-                                ];
-                                return (
-                                    <div 
-                                        key={item.name} 
-                                        className="relative p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-800/60 hover:shadow-md transition-all duration-200 group"
-                                    >
-                                        <div className="flex items-center justify-between gap-2 mb-2">
-                                            <span className={`w-6 h-6 rounded-lg bg-gradient-to-br ${rankColors[idx] || rankColors[3]} flex items-center justify-center text-xs font-black shadow-sm`}>
-                                                #{idx + 1}
-                                            </span>
-                                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 bg-white dark:bg-slate-700 px-2 py-0.5 rounded-md border border-slate-200/50 dark:border-slate-600 font-mono">
-                                                {item.count} {language === 'ar' ? 'طلب' : 'sold'}
-                                            </span>
-                                        </div>
-                                        <h4 className="font-bold text-slate-800 dark:text-slate-100 text-sm truncate mb-1" title={item.name}>
-                                            {item.name}
-                                        </h4>
-                                        <div className="flex items-center justify-between text-xs">
-                                            <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-                                                {item.total.toLocaleString('en-US')} {t('egp')}
-                                            </span>
-                                            {item.cost > 0 && (
-                                                <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-bold" title="ربح الصنف بعد خصم التكلفة">
-                                                    +{item.profit.toLocaleString('en-US')} ربح
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </Card>
-            </div>
-
-            {/* 6. أزرار الوصول السريع (Quick Access) */}
-            <div>
-                 <h3 className="font-bold text-lg mb-4 text-slate-700 dark:text-slate-200 flex items-center gap-2">
-                     <ShoppingCart size={20} className="text-primary-600" />
-                     <span>{t('quick_access')}</span>
-                 </h3>
-                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
-                     <button
-                        onClick={() => onNavigate('create_invoice')}
-                        className="card-hover flex flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-emerald-600 to-green-700 hover:from-emerald-700 hover:to-green-800 p-5 rounded-2xl shadow-lg shadow-emerald-600/25 transition-all group relative overflow-hidden ring-2 ring-emerald-400/30 hover:scale-[1.02] active:scale-95 cursor-pointer text-center"
-                     >
-                         <div className="w-12 h-12 rounded-2xl bg-white/20 text-white flex items-center justify-center group-hover:scale-110 transition-transform duration-300 shadow-inner">
-                            <Plus size={26} strokeWidth={2.5} />
-                         </div>
-                         <span className="font-black text-white text-sm">{t('new_invoice')}</span>
-                     </button>
-                     
-                     <button
-                        onClick={() => onNavigate('invoices')}
-                        className="card-hover flex flex-col items-center justify-center gap-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all group relative overflow-hidden hover:scale-[1.02] active:scale-95 cursor-pointer text-center"
-                     >
-                         <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                            <FileText size={24} strokeWidth={1.75} />
-                         </div>
-                         <span className="font-bold text-slate-700 dark:text-slate-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors text-sm">{t('invoices')}</span>
-                     </button>
-                     
-                     <button
-                        onClick={() => onNavigate('inventory')}
-                        className="card-hover flex flex-col items-center justify-center gap-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all group relative overflow-hidden hover:scale-[1.02] active:scale-95 cursor-pointer text-center"
-                     >
-                         <div className="w-12 h-12 rounded-2xl bg-orange-50 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                            <Package size={24} strokeWidth={1.75} />
-                         </div>
-                         <span className="font-bold text-slate-700 dark:text-slate-200 group-hover:text-orange-600 dark:group-hover:text-orange-400 transition-colors text-sm">{t('inventory')}</span>
-                     </button>
-                     
-                     <button
-                        onClick={() => onNavigate('debts')}
-                        className="card-hover flex flex-col items-center justify-center gap-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all group relative overflow-hidden hover:scale-[1.02] active:scale-95 cursor-pointer text-center"
-                     >
-                         <div className="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                            <CreditCard size={24} strokeWidth={1.75} />
-                         </div>
-                         <span className="font-bold text-slate-700 dark:text-slate-200 group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors text-sm">ديون العملاء</span>
-                     </button>
-
-                     <button
-                        onClick={() => onNavigate('closing')}
-                        className="card-hover flex flex-col items-center justify-center gap-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all group relative overflow-hidden hover:scale-[1.02] active:scale-95 cursor-pointer text-center"
-                     >
-                         <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                            <Award size={24} strokeWidth={1.75} />
-                         </div>
-                         <span className="font-bold text-slate-700 dark:text-slate-200 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors text-sm">{t('closing')}</span>
-                     </button>
-
-                     <button
-                        onClick={() => onNavigate('closing_history')}
-                        className="card-hover flex flex-col items-center justify-center gap-2.5 bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all group relative overflow-hidden hover:scale-[1.02] active:scale-95 cursor-pointer text-center"
-                     >
-                         <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-110 transition-transform duration-300">
-                            <History size={24} strokeWidth={1.75} />
-                         </div>
-                         <span className="font-bold text-slate-700 dark:text-slate-200 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors text-sm">{language === 'ar' ? 'سجل الإقفال' : 'Closing Records'}</span>
-                     </button>
-                 </div>
-            </div>
+                </div>
+            )}
 
             {/* ========================================================================= */}
             {/* النوافذ المنبثقة التفصيلية عند الضغط على أي بطاقة مع زر الطباعة         */}
@@ -2178,7 +2261,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                         <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
                             <div className="flex items-center justify-between mb-2">
                                 <span className="text-xs font-bold text-rose-800 dark:text-rose-300">
-                                    المعادلة الحسابية لإجمالي المصروفات ({rangeLabels.find(r => r.key === range)?.label}):
+                                    المعادلة الحسابية لإجمالي المصروفات ({getRangeLabel(range)}):
                                 </span>
                                 <span className="font-bold text-rose-600 dark:text-rose-400 font-mono text-base">
                                     الإجمالي = {totalExpenses.toLocaleString('en-US')} {t('egp')}
@@ -2266,9 +2349,9 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                     <div className="space-y-4">
                         {/* بطاقات المؤشرات السريعة للديون */}
                         <div className="grid grid-cols-3 gap-2.5 text-center">
-                            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-                                <span className="text-[10px] text-amber-700 dark:text-amber-400 block font-bold">إجمالي الديون القائمة</span>
-                                <span className="text-base font-black text-amber-600 dark:text-amber-300 font-mono">
+                            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
+                                <span className="text-[10px] text-rose-700 dark:text-rose-400 block font-bold">إجمالي الديون القائمة</span>
+                                <span className="text-base font-black text-rose-600 dark:text-rose-300 font-mono">
                                     {totalCurrentDebts.toLocaleString('en-US')} ج.م
                                 </span>
                             </div>
@@ -2332,7 +2415,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             <div className="flex gap-2">
                                 <button
                                     onClick={() => handlePrintCard('debts')}
-                                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
+                                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
                                 >
                                     <Printer size={16} />
                                     <span>طباعة كشف الديون</span>
@@ -2365,7 +2448,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                     <div className="space-y-4">
                         <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800">
                             <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center justify-between">
-                                <span>المعادلة المحاسبية المعتمدة ({rangeLabels.find(r => r.key === range)?.label}):</span>
+                                <span>المعادلة المحاسبية المعتمدة ({getRangeLabel(range)}):</span>
                                 <span className="font-mono text-emerald-600 dark:text-emerald-400 font-extrabold text-base">
                                     صافي الربح = {accrualNetProfit.toLocaleString('en-US')} {t('egp')}
                                 </span>
@@ -2385,8 +2468,8 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                     <span className="font-bold text-rose-600">-{totalExpenses.toLocaleString('en-US')} ج.م</span>
                                 </div>
                                 <div className="flex justify-between items-center p-2 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                                    <span className="text-amber-700 dark:text-amber-400 font-bold">[-] المرتجعات المعتمدة:</span>
-                                    <span className="font-bold text-amber-600">-{totalReturns.toLocaleString('en-US')} ج.م</span>
+                                    <span className="text-rose-700 dark:text-rose-400 font-bold">[-] المرتجعات المعتمدة:</span>
+                                    <span className="font-bold text-rose-600">-{totalReturns.toLocaleString('en-US')} ج.م</span>
                                 </div>
                                 {periodStaffCosts > 0 && (
                                     <div className="flex justify-between items-center p-2 rounded-lg bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
@@ -2409,7 +2492,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                             <div className="grid grid-cols-2 gap-2 text-center pt-1 font-mono">
                                 <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border">
                                     <span className="text-[10px] text-slate-500 block">فواتير آجلة لم تُسدد بعد</span>
-                                    <b className="text-amber-600">{paymentBreakdown.credit.toLocaleString('en-US')} ج.م</b>
+                                    <b className="text-rose-600">{paymentBreakdown.credit.toLocaleString('en-US')} ج.م</b>
                                 </div>
                                 <div className="p-2 rounded-lg bg-white dark:bg-slate-800 border">
                                     <span className="text-[10px] text-slate-500 block">صافي الأرباح المحصلة نقداً</span>
@@ -2465,15 +2548,15 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                     {paymentBreakdown.wallet.toLocaleString('en-US')} ج.م
                                 </span>
                             </div>
-                            <div className="p-3 rounded-xl bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-800">
-                                <span className="text-[10px] text-pink-700 dark:text-pink-400 block font-bold">تحويل بنكي (انستا)</span>
-                                <span className="text-base font-black text-pink-600 dark:text-pink-300 font-mono">
+                            <div className="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800">
+                                <span className="text-[10px] text-blue-700 dark:text-blue-400 block font-bold">تحويل بنكي (انستا)</span>
+                                <span className="text-base font-black text-blue-600 dark:text-blue-300 font-mono">
                                     {paymentBreakdown.instapay.toLocaleString('en-US')} ج.م
                                 </span>
                             </div>
-                            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
-                                <span className="text-[10px] text-amber-700 dark:text-amber-400 block font-bold">آجل (على الحساب)</span>
-                                <span className="text-base font-black text-amber-600 dark:text-amber-300 font-mono">
+                            <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
+                                <span className="text-[10px] text-rose-700 dark:text-rose-400 block font-bold">آجل (على الحساب)</span>
+                                <span className="text-base font-black text-rose-600 dark:text-rose-300 font-mono">
                                     {paymentBreakdown.credit.toLocaleString('en-US')} ج.م
                                 </span>
                             </div>
@@ -2524,7 +2607,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                         key={item.key}
                                         onClick={() => setStaffModalRange(item.key)}
                                         className={`px-2.5 py-1 rounded-md text-[11px] font-bold transition-all cursor-pointer ${
-                                            staffModalRange === item.key
+                                            (staffModalRange === item.key || (staffModalRange === 'day' && item.key === 'today'))
                                                 ? 'bg-primary-600 text-white shadow-xs'
                                                 : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                         }`}
@@ -2630,9 +2713,9 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                             <tr key={st.name} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                                                 <td className="p-2.5">
                                                     <span className={`inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-black ${
-                                                        idx === 0 ? 'bg-amber-400 text-amber-950' :
+                                                        idx === 0 ? 'bg-rose-400 text-rose-950' :
                                                         idx === 1 ? 'bg-slate-300 text-slate-900' :
-                                                        idx === 2 ? 'bg-amber-700 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                                        idx === 2 ? 'bg-rose-700 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                                                     }`}>
                                                         #{idx + 1}
                                                     </span>
@@ -2677,7 +2760,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
             {/* 6. نافذة تفاصيل الفواتير */}
             {activeModal === 'invoices' && (
                 <ModalShell 
-                    title={`سجل فواتير ${rangeLabels.find(r => r.key === range)?.label}`} 
+                    title={`سجل فواتير ${getRangeLabel(range)}`} 
                     onClose={() => setActiveModal(null)}
                     maxWidth="max-w-2xl"
                 >
@@ -2685,7 +2768,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                         <div className="flex justify-between items-center p-3 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs">
                             <span>إجمالي الفواتير: <b>{totalInvoicesCount}</b></span>
                             <span>إجمالي القيمة: <b>{totalRevenue.toLocaleString('en-US')} ج.م</b></span>
-                            <span>متوسط الفاتورة: <b>{averageInvoice.toLocaleString('en-US')} ج.م</b></span>
+                            <span>عدد الزوار: <b>{totalVisitorsCount} زائر</b></span>
                         </div>
 
                         <div className="max-h-64 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl">
@@ -2707,7 +2790,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                             <td className="p-2.5 text-slate-500">{inv.staffName || '-'}</td>
                                             <td className="p-2.5 text-slate-500">
                                                 {inv.paymentMethod === 'credit' ? (
-                                                    <span className="text-amber-600 font-bold">آجل</span>
+                                                    <span className="text-rose-600 font-bold">آجل</span>
                                                 ) : inv.paymentMethod}
                                             </td>
                                             <td className="p-2.5 font-bold font-mono text-primary-600 text-left">
@@ -2738,33 +2821,44 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                 </ModalShell>
             )}
 
-            {/* 7. نافذة متوسط الفاتورة */}
-            {activeModal === 'avg' && (
+            {/* 7. نافذة إحصائيات عدد الزوار */}
+            {(activeModal === 'visitors' || activeModal === 'avg') && (
                 <ModalShell 
-                    title="تحليل متوسط قيمة الفاتورة" 
+                    title={language === 'ar' ? 'إحصائيات وتحليل عدد الزوار' : 'Visitors Analytics'} 
                     onClose={() => setActiveModal(null)}
                     maxWidth="max-w-md"
                 >
                     <div className="space-y-4">
-                        <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-2 text-xs">
-                            <p className="font-bold text-blue-900 dark:text-blue-200">المعادلة المحاسبية للمتوسط:</p>
-                            <div className="p-3 bg-white dark:bg-slate-900 rounded-lg font-mono text-slate-800 dark:text-slate-200 text-center font-bold">
-                                {totalRevenue.toLocaleString('en-US')} ج.م (المبيعات) ÷ {totalInvoicesCount} (الفواتير) = {averageInvoice.toLocaleString('en-US')} ج.م
+                        <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-3 text-xs">
+                            <div className="flex items-center justify-between">
+                                <span className="font-bold text-blue-900 dark:text-blue-200">إجمالي عدد الزوار خلال الفترة:</span>
+                                <span className="font-mono font-black text-sm text-blue-700 dark:text-blue-300">{totalVisitorsCount} زائر</span>
                             </div>
+                            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                                <span>عدد الفواتير المنفذة:</span>
+                                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{totalInvoicesCount} فاتورة</span>
+                            </div>
+                            <div className="flex items-center justify-between text-slate-600 dark:text-slate-400">
+                                <span>إجمالي مبيعات الفترة:</span>
+                                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{totalRevenue.toLocaleString('en-US')} ج.م</span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-blue-200/60 dark:border-blue-800/60">
+                                {language === 'ar' ? 'يتم احتساب الزوار بناءً على العملاء الفريدين والوافدين للصالون خلال الفترة المحددة.' : 'Calculated based on unique visiting clients and customer walk-ins during the period.'}
+                            </p>
                         </div>
                         <div className="flex justify-between items-center pt-2">
                             <button
-                                onClick={() => handlePrintCard('avg')}
+                                onClick={() => handlePrintCard('visitors')}
                                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white text-xs font-bold shadow-sm transition-all cursor-pointer active:scale-95"
                             >
                                 <Printer size={16} />
-                                <span>طباعة التقرير</span>
+                                <span>{language === 'ar' ? 'طباعة التقرير' : 'Print Report'}</span>
                             </button>
                             <button
                                 onClick={() => setActiveModal(null)}
                                 className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-200 cursor-pointer"
                             >
-                                إغلاق
+                                {language === 'ar' ? 'إغلاق' : 'Close'}
                             </button>
                         </div>
                     </div>
@@ -2779,8 +2873,8 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                     maxWidth="max-w-xl"
                 >
                     <div className="space-y-4">
-                        <div className="p-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 rounded-xl text-xs flex justify-between items-center">
-                            <span>إجمالي المرتجعات: <b className="font-mono text-amber-700">{totalReturns.toLocaleString('en-US')} ج.م</b></span>
+                        <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 rounded-xl text-xs flex justify-between items-center">
+                            <span>إجمالي المرتجعات: <b className="font-mono text-rose-700">{totalReturns.toLocaleString('en-US')} ج.م</b></span>
                             <span>العمليات: <b>{periodFilteredReturns.length}</b></span>
                         </div>
                         <div className="max-h-60 overflow-y-auto border rounded-xl divide-y text-xs">
@@ -2793,7 +2887,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                             <p className="font-bold">فاتورة #{r.invoiceId} - {r.customerName || 'عميل نقدي'}</p>
                                             <p className="text-[10px] text-slate-400">{r.date} • {r.reason || 'طلب العميل'}</p>
                                         </div>
-                                        <span className="font-bold font-mono text-amber-600">-{r.refundAmount} ج.م</span>
+                                        <span className="font-bold font-mono text-rose-600">-{r.refundAmount} ج.م</span>
                                     </div>
                                 ))
                             )}
@@ -2835,7 +2929,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                         <div className="space-y-2 text-xs border border-slate-100 dark:border-slate-800 rounded-xl p-3 divide-y divide-slate-100 dark:divide-slate-800 font-mono">
                             <div className="flex justify-between py-1.5 font-bold text-slate-800 dark:text-slate-100">
                                 <span>[+] الرصيد الافتتاحي المعتمد للدرج:</span>
-                                <span className="text-purple-600">{drawerOpeningBalance.toLocaleString('en-US')} ج.م</span>
+                                <span className="text-blue-600">{drawerOpeningBalance.toLocaleString('en-US')} ج.م</span>
                             </div>
                             <div className="flex justify-between py-1.5 text-emerald-600 dark:text-emerald-400 font-bold">
                                 <span>[+] مبيعات نقدي المحصلة بالدرج اليوم:</span>
@@ -2858,7 +2952,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                 <span>-{todayCashExpensesDeducted.toLocaleString('en-US')} ج.م</span>
                             </div>
                             {todayDrawerWithdrawals > 0 && (
-                                <div className="flex justify-between py-1.5 text-amber-600 dark:text-amber-400">
+                                <div className="flex justify-between py-1.5 text-rose-600 dark:text-rose-400">
                                     <span>[-] مسحوبات عهدة من الدرج اليوم:</span>
                                     <span>-{todayDrawerWithdrawals.toLocaleString('en-US')} ج.م</span>
                                 </div>
@@ -2870,7 +2964,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                                 </div>
                             )}
                             {todayStaffCashPayouts > 0 && (
-                                <div className="flex justify-between py-1.5 text-orange-500">
+                                <div className="flex justify-between py-1.5 text-rose-500">
                                     <span>[-] سلف وأجور مدفوعة نقداً من الدرج اليوم:</span>
                                     <span>-{todayStaffCashPayouts.toLocaleString('en-US')} ج.م</span>
                                 </div>
@@ -2912,12 +3006,12 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
                     maxWidth="max-w-md"
                 >
                     <div className="space-y-4 text-right" dir="rtl">
-                        <div className="p-4 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 space-y-2 text-xs">
-                            <p className="font-bold text-purple-900 dark:text-purple-200">الرصيد الافتتاحي المعتمد لبداية اليوم:</p>
-                            <div className="text-3xl font-bold font-mono text-purple-600 dark:text-purple-400">
+                        <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-2 text-xs">
+                            <p className="font-bold text-blue-900 dark:text-blue-200">الرصيد الافتتاحي المعتمد لبداية اليوم:</p>
+                            <div className="text-3xl font-bold font-mono text-blue-600 dark:text-blue-400">
                                 {drawerOpeningBalance.toLocaleString('en-US')} <span className="text-sm font-normal text-slate-500">ج.م</span>
                             </div>
-                            <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed mt-2 pt-2 border-t border-purple-200/50 dark:border-purple-800/50">
+                            <p className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed mt-2 pt-2 border-t border-blue-200/50 dark:border-blue-800/50">
                                 {hasManualOverrideToday 
                                     ? 'تم تعيين هذا الرصيد يدوياً من إعدادات النظام كبداية لليوم.' 
                                     : (yesterdayRemainingInDrawer !== null 

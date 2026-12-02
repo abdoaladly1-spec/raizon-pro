@@ -4,10 +4,11 @@ import {
   enqueueInvoice, flushQueue, buildInvoicePayload, buildCustomerPayload, pushCustomer, notifySyncStatus,
   pullInvoices, mapServerInvoice, mergePulledInvoices, newInvoiceUid,
   enqueueReturn, buildReturnPayload, flushReturnQueue, pullReturns, mergePulledReturns, newReturnUid,
+  clearSyncError,
   type ServerConfig, type ReturnFlushResult,
 } from '../lib/serverSync';
 import { validateReturn, reversedPointsFor, commissionReversalPlan } from '../lib/returns';
-import { round2, PAYMENT_KINDS } from '../lib/payments';
+import { round2, PAYMENT_KINDS, paymentOf } from '../lib/payments';
 import {
   pushInvoiceToSupabase, pushCustomerToSupabase, pushBranchToSupabase, deleteBranchFromSupabase,
   pushUserToSupabase, deleteUserFromSupabase, pullUsersFromSupabase,
@@ -15,8 +16,10 @@ import {
   pushReservationToSupabase, deleteReservationFromSupabase, pullReservationsFromSupabase,
   pushBookingSettingsToSupabase, pullBookingSettingsFromSupabase,
   subscribeSupabaseRealtime, pullFromSupabase, DEFAULT_SUPABASE_URL, DEFAULT_SUPABASE_ANON_KEY,
-  getCloudAccount, isCloudAccountConfigured
+  getCloudAccount, isCloudAccountConfigured,
+  setSupabaseIsolationContext, pushBranchSettingsToSupabase, pullBranchSettingsFromSupabase, pushExpenseToSupabase
 } from '../lib/supabaseSync';
+import { normalizePhone } from '../lib/phoneUtils';
 import { toIsoDate } from '../lib/dates';
 import { buildPrintIdentity } from '../lib/printDesign';
 import { idbGet, idbSet, idbRemove } from '../lib/idb';
@@ -362,7 +365,7 @@ const translations = {
     sales: 'المبيعات',
     recent_invoices: 'الفواتير الأخيرة',
     quick_access: 'الوصول السريع',
-    closing_report: 'تاريخ الإغلاقات',
+    closing_report: 'سجل التقفيلات',
     expected_cash: 'الخزنة المتوقعة',
     actual_cash: 'الخزنة الفعلية',
     difference: 'الفرق',
@@ -400,7 +403,7 @@ const translations = {
     search_placeholder: 'بحث...',
     filter: 'تصفية',
     created_by: 'أنشئ بواسطة',
-    save_print: 'طباعة / حفظ PDF',
+    save_print: 'طباعة الفاتورة',
     add_items_first: 'يرجى إضافة عناصر أولاً',
     // Loyalty & Points
     available_points: 'النقاط المتاحة',
@@ -439,7 +442,7 @@ const translations = {
     platinum: 'بلاتيني',
     diamond: 'دايموند',
     held_invoices: 'الفواتير المعلقة',
-    confirm_closing: 'هل أنت متأكد من إجراء الإغلاق الآن؟',
+    confirm_closing: 'متأكد إنك عايز تقفل الوردية دلوقتي؟',
     confirm_delete_note: 'هل أنت متأكد من حذف هذه الملاحظة؟',
     confirm_delete_expense: 'هل أنت متأكد من حذف هذا المصروف؟',
     confirm_reset: 'هل أنت متأكد من إعادة ضبط النظام؟ سيتم حذف جميع البيانات.',
@@ -486,7 +489,7 @@ const translations = {
     // Sidebar / Settings ldbels (كانت ناقصة => تظهر فارغة في القائمة)
     clients: 'العملاء',
     debts: 'الديون والآجل',
-    debts_management: 'إدارة الديون والعملاء الآجل',
+    debts_management: 'حسابات الديون والآجل',
     instapay: 'تحويل بنكي (انستا)',
     commission_type: 'نوع النسبة',
     commission_value: 'قيمة النسبة / المبلغ',
@@ -539,7 +542,7 @@ const translations = {
     reports: 'التقارير',
     /* --- التحليلات والتقارير: الأقسام والفلاتر --- */
     section_analytics: 'التحليلات',
-    welcome_user: 'مرحباً يا',
+    welcome_user: 'أهلاً بك،',
     period_today: 'اليوم',
     period_yesterday: 'أمس',
     period_this_week: 'هذا الأسبوع',
@@ -1828,7 +1831,9 @@ export const AppProvider = ({ children }: any) => {
   const discardSettingsHandlerRef = useRef<(() => void) | null>(null);
   const [currentUser, setCurrentUser] = useState<User | null>(() => {
     try {
-      const saved = localStorage.getItem('pos_current_user');
+      // مسح أي جلسة دائمة قديمة لضمان طلب تسجيل الدخول عند كل فتح جديد للتطبيق
+      localStorage.removeItem('pos_current_user');
+      const saved = sessionStorage.getItem('pos_current_user');
       if (saved) return JSON.parse(saved);
     } catch {}
     return null;
@@ -1845,7 +1850,11 @@ export const AppProvider = ({ children }: any) => {
                 categories: Array.isArray(parsed.categories) ? parsed.categories : [],
                 items: Array.isArray(parsed.items) ? parsed.items : [],
                 customers: Array.isArray(parsed.customers) ? parsed.customers : [],
-                staff: Array.isArray(parsed.staff) ? parsed.staff : [],
+                staff: (Array.isArray(parsed.staff) ? parsed.staff : []).map((s: any) => ({
+                    ...s,
+                    name: (s.name || '').replace(/^(?:الكابتن|كابتن)\s+/u, 'حلاق ').replace(/كابتن/gu, 'حلاق'),
+                    role: (s.role || '').replace(/^(?:الكابتن|كابتن)\s+/u, 'حلاق ').replace(/كابتن/gu, 'حلاق')
+                })),
                 suppliers: Array.isArray(parsed.suppliers) ? parsed.suppliers : [],
                 inventoryHistory: Array.isArray(parsed.inventoryHistory) ? parsed.inventoryHistory : [],
                 purchaseOrders: Array.isArray(parsed.purchaseOrders) ? parsed.purchaseOrders : [],
@@ -1909,8 +1918,25 @@ export const AppProvider = ({ children }: any) => {
         enableSound: true,
         enableScreenSaver: false,
         touchMode: false,
+        touchKeyboardMode: 'on_type' as 'on_type' | 'on_click',
+        enabledPaymentMethods: { cash: true, card: true, wallet: true, credit: true },
+        paymentFeeMode: 'none' as 'none' | 'tiered',
+        depositFeeTiers: [
+          { id: 'tier_lt_500', minAmount: 0, maxAmount: 499.99, fee: 5 },
+          { id: 'tier_500_1000', minAmount: 500, maxAmount: 1000, fee: 10 },
+          { id: 'tier_1001_1500', minAmount: 1000.01, maxAmount: 1500, fee: 15 },
+        ],
+        withdrawalFeeTiers: [
+          { id: 'tier_lt_500', minAmount: 0, maxAmount: 499.99, fee: 5 },
+          { id: 'tier_500_1000', minAmount: 500, maxAmount: 1000, fee: 10 },
+          { id: 'tier_1001_1500', minAmount: 1000.01, maxAmount: 1500, fee: 15 },
+        ],
+        extraFeeStepAmount: 500,
+        extraFeeStepValue: 5,
+        depositFeePer1000: 10,
+        withdrawalFeePer1000: 10,
         themeColor: 'forest',
-        loyaltyEnabled: true,
+        loyaltyEnabled: false,
         loyaltyMinSpend: 0,
         loyaltyPointsAward: 1,
         loyaltyRedeemRate: 1,
@@ -1920,7 +1946,7 @@ export const AppProvider = ({ children }: any) => {
         serverApiKey: '',
         cashDrawerOpening: 0,
         githubRepo: 'abdoaladly1-spec/raizon-pro',
-        githubToken: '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',
+        githubToken: '',
         autoCheckUpdates: true,
         autoUpdate: true,
         printDesign: {
@@ -2160,8 +2186,13 @@ export const AppProvider = ({ children }: any) => {
     const unsub = subscribeSupabaseRealtime({
       onNewInvoice: (inv) => {
         if (!inv || !inv.invoice_number) return;
+        const activeBranchId = String(getCloudAccount()?.branchId || state.settings.currentLocationId || '1');
+        // عزل تام: الكاشير لا يستقبل فواتير أي فرع آخر نهائياً
+        if (currentUser && currentUser.role !== 'admin' && inv.branch_id && String(inv.branch_id) !== activeBranchId) {
+          return;
+        }
         setState(prev => {
-          if (prev.invoices.some(i => (i as any).client_key === inv.client_key || String(i.id) === String(inv.invoice_number))) {
+          if (prev.invoices.some(i => (i as any).client_key === inv.client_key || i.uid === inv.client_key || (String(i.id) === String(inv.invoice_number) && String(i.locationId || '1') === String(inv.branch_id || '1')))) {
             return prev;
           }
           const mappedInvoice: Invoice = {
@@ -2252,8 +2283,62 @@ export const AppProvider = ({ children }: any) => {
         if (!res || !res.id) return;
         setState(prev => {
           if (prev.reservations.some(r => String(r.id) === String(res.id))) return prev;
+          
+          let nextCustomers = [...prev.customers];
+          let nextAuditLogs = [...prev.auditLogs];
+
+          // المطابقة التلقائية للعملاء حسب رقم الهاتف والاسم
+          const rawName = (res.customerName || (res as any).customer_name || '').trim();
+          const pMatch = rawName ? rawName.match(/\(([^)]+)\)/) : null;
+          const rawPhone = res.phone || (res as any).phone || (pMatch ? pMatch[1].trim() : '');
+          const cleanP = normalizePhone(rawPhone);
+          const cleanN = rawName ? rawName.replace(/\s*\([^)]*\)/, '').trim() : '';
+
+          if (cleanP && cleanP !== '--' && cleanP !== '01000000000') {
+            const existingIdx = nextCustomers.findIndex(c => normalizePhone(c.phone) === cleanP);
+            if (existingIdx >= 0) {
+              const existingCust = nextCustomers[existingIdx];
+              if (cleanN && cleanN.toLowerCase() !== existingCust.name.trim().toLowerCase()) {
+                const oldName = existingCust.name;
+                nextCustomers[existingIdx] = { ...existingCust, name: cleanN };
+                nextAuditLogs.unshift({
+                  id: crypto.randomUUID(),
+                  action: 'Customers',
+                  details: `Auto-updated customer name from "${oldName}" to "${cleanN}" for phone ${cleanP} from web booking #${res.id}`,
+                  detailsAr: `تم تحديث اسم العميل تلقائياً من "${oldName}" إلى "${cleanN}" لصاحب الرقم (${cleanP}) بناءً على طلب حجز جديد من الويب`,
+                  user: 'النظام (System)',
+                  timestamp: Date.now()
+                });
+              }
+            } else if (cleanN) {
+              const newCustId = nextCustomers.length > 0 ? Math.max(...nextCustomers.map(c => c.id || 0)) + 1 : 1;
+              nextCustomers.push({
+                id: newCustId,
+                name: cleanN,
+                phone: cleanP,
+                balance: 0,
+                creditLimit: 2000,
+                totalSpent: 0,
+                lastVisit: res.date || toIsoDate(new Date()),
+                loyaltyPoints: 0,
+                locationId: res.locationId || prev.settings.currentLocationId || '',
+                notes: 'تمت إضافته تلقائياً بواسطة النظام عند طلب حجز جديد من الويب'
+              });
+              nextAuditLogs.unshift({
+                id: crypto.randomUUID(),
+                action: 'Customers',
+                details: `Auto-created customer "${cleanN}" (${cleanP}) from web booking #${res.id}`,
+                detailsAr: `إضافة عميل جديد تلقائياً "${cleanN}" (${cleanP}) من طلب الحجز عبر الويب بواسطة النظام`,
+                user: 'النظام (System)',
+                timestamp: Date.now()
+              });
+            }
+          }
+
           return {
             ...prev,
+            customers: nextCustomers,
+            auditLogs: nextAuditLogs,
             reservations: [res, ...prev.reservations]
           };
         });
@@ -2279,8 +2364,8 @@ export const AppProvider = ({ children }: any) => {
         } catch (e) {}
         addToast(
           language === 'ar' 
-            ? `🔔 حجز جديد قادم من الويب: ${res.customerName || 'عميل'} (${res.date || ''} - ${res.time || ''})`
-            : `🔔 New Web Booking: ${res.customerName} (${res.time})`, 
+            ? `حجز جديد قادم من الويب: ${res.customerName || 'عميل'} (${res.date || ''} - ${res.time || ''})`
+            : `New Web Booking: ${res.customerName} (${res.time})`, 
           'success'
         );
       },
@@ -2331,40 +2416,52 @@ export const AppProvider = ({ children }: any) => {
           setState(prev => {
             const map = new Map<string, Reservation>(prev.reservations.map(r => [String(r.id), r]));
             const newOnes: Reservation[] = [];
+            let hasChanges = false;
             for (const pr of res.reservations) {
-              if (!map.has(String(pr.id))) {
+              const existing = map.get(String(pr.id));
+              if (!existing) {
                 map.set(String(pr.id), pr);
                 newOnes.push(pr);
+                hasChanges = true;
+              } else {
+                // إذا كان السيرفر يحمل حالة مؤكدة أو ملغية والحالة المحلية لا تزال معلقة، نحدثها
+                if (pr.status && pr.status !== 'pending' && existing.status === 'pending') {
+                  map.set(String(pr.id), { ...existing, ...pr });
+                  hasChanges = true;
+                }
+                // وإذا كانت الحالة المحلية مؤكدة أو منفذة، نحافظ عليها تماماً ونمنع العودة إلى قيد الانتظار
               }
             }
-            if (newOnes.length === 0) return prev;
-            // تشغيل رنين التنبيه وإشعار الكاشير
-            try {
-              const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
-              if (AudioContextClass) {
-                const ctx = new AudioContextClass();
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(523.25, ctx.currentTime);
-                osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12);
-                osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.24);
-                osc.frequency.setValueAtTime(1046.50, ctx.currentTime + 0.36);
-                gain.gain.setValueAtTime(0.3, ctx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.7);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start();
-                osc.stop(ctx.currentTime + 0.7);
-              }
-            } catch (e) {}
-            const latest = newOnes[0];
-            addToast(
-              language === 'ar' 
-                ? `🔔 وصل حجز موعد جديد: ${latest.customerName || 'عميل'} (${latest.date || ''} - ${latest.time || ''})`
-                : `🔔 New appointment: ${latest.customerName} (${latest.time})`,
-              'success'
-            );
+            if (!hasChanges && newOnes.length === 0) return prev;
+            // تشغيل رنين التنبيه وإشعار الكاشير للحجوزات الجديدة فقط
+            if (newOnes.length > 0) {
+              try {
+                const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+                if (AudioContextClass) {
+                  const ctx = new AudioContextClass();
+                  const osc = ctx.createOscillator();
+                  const gain = ctx.createGain();
+                  osc.type = 'triangle';
+                  osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+                  osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12);
+                  osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.24);
+                  osc.frequency.setValueAtTime(1046.50, ctx.currentTime + 0.36);
+                  gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                  gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.7);
+                  osc.connect(gain);
+                  gain.connect(ctx.destination);
+                  osc.start();
+                  osc.stop(ctx.currentTime + 0.7);
+                }
+              } catch (e) {}
+              const latest = newOnes[0];
+              addToast(
+                language === 'ar' 
+                  ? `وصل حجز موعد جديد: ${latest.customerName || 'عميل'} (${latest.date || ''} - ${latest.time || ''})`
+                  : `New appointment: ${latest.customerName} (${latest.time})`,
+                'success'
+              );
+            }
             return {
               ...prev,
               reservations: Array.from(map.values())
@@ -2695,6 +2792,30 @@ export const AppProvider = ({ children }: any) => {
     }
 
     if (!ok) return false;
+
+    const deviceBranchId = String(getCloudAccount()?.branchId || state.settings.currentLocationId || '1').trim();
+    const assignedBranchId = String(user.locationId || '').trim();
+
+    // منع فتح حساب كاشير فرع 1 على جهاز فرع 2 أو العكس
+    if (user.role !== 'admin' && assignedBranchId && assignedBranchId !== deviceBranchId) {
+      try {
+        sessionStorage.setItem(
+          'login_error_reason',
+          language === 'ar'
+            ? 'هذا الحساب مخصص لفرع آخر ولا يمكن فتحه على هذا الفرع'
+            : 'This cashier account belongs to another branch'
+        );
+      } catch {}
+      addAuditLog(
+        'Security',
+        `Blocked cross-branch login for ${username} (assigned: ${assignedBranchId}, device: ${deviceBranchId})`,
+        `محاولة دخول مرفوضة للكاشير "${username}" على فرع غير مخصص له`
+      );
+      return false;
+    }
+
+    try { sessionStorage.removeItem('login_error_reason'); } catch {}
+    setSupabaseIsolationContext(deviceBranchId, user.role);
 
     const now = Date.now();
     const userWithLogin: User = { ...(migrated || user), lastLogin: now };
@@ -3068,13 +3189,16 @@ export const AppProvider = ({ children }: any) => {
     localStorage.setItem('experimentalMode', experimentalMode ? 'true' : 'false');
   }, [experimentalMode]);
 
-  // حفظ واسترجاع المستخدم الحالي ومزامنته دائماً مع بيانات المستخدمين في النظام
+  // حفظ جلسة المستخدم في sessionStorage فقط (تنتهي تلقائياً عند إغلاق التطبيق ليظهر تسجيل الدخول في كل فتح جديد)
   useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem('pos_current_user', JSON.stringify(currentUser));
-    } else {
+    try {
       localStorage.removeItem('pos_current_user');
-    }
+      if (currentUser) {
+        sessionStorage.setItem('pos_current_user', JSON.stringify(currentUser));
+      } else {
+        sessionStorage.removeItem('pos_current_user');
+      }
+    } catch {}
   }, [currentUser]);
 
   useEffect(() => {
@@ -3093,8 +3217,10 @@ export const AppProvider = ({ children }: any) => {
       normalizedTheme = 'ocean';
     } else if (normalizedTheme === 'luxury') {
       normalizedTheme = 'luxury';
+    } else if (normalizedTheme === 'sunset') {
+      normalizedTheme = 'sunset';
     } else if (normalizedTheme === 'purple' || normalizedTheme === 'midnight') {
-      normalizedTheme = 'purple';
+      normalizedTheme = 'ocean';
     } else if (normalizedTheme === 'forest') {
       normalizedTheme = 'forest';
     } else {
@@ -3308,14 +3434,27 @@ export const AppProvider = ({ children }: any) => {
     }));
   };
 
+  const adjustBranchItemStock = (item: Item, locId: string, deltaQty: number): Item => {
+    const prevLocs = { ...(item.locationQuantities || {}) };
+    const hasLocEntry = Object.prototype.hasOwnProperty.call(prevLocs, locId);
+    const currentBranchQty = hasLocEntry ? Number(prevLocs[locId] ?? 0) : Number(item.quantity ?? 0);
+    const nextBranchQty = Math.max(0, round2(currentBranchQty + deltaQty));
+    prevLocs[locId] = nextBranchQty;
+    const nextGlobalQty = hasLocEntry
+      ? round2(Object.values(prevLocs).reduce((s, q) => s + Number(q || 0), 0))
+      : Math.max(0, round2(Number(item.quantity ?? 0) + deltaQty));
+    return { ...item, quantity: nextGlobalQty, locationQuantities: prevLocs };
+  };
+
   const addInvoice = (invoiceData: Omit<Invoice, 'id'>) => {
-    const newId = state.invoices.length + 1;
+    const newId = state.invoices.reduce((max, inv) => Math.max(max, Number(inv.id) || 0), 0) + 1;
+    const saleLoc = String(invoiceData.locationId || state.settings.currentLocationId || state.locations?.[0]?.id || '1');
     const newInvoice: Invoice = { 
       ...invoiceData, 
       id: newId,
       // هوية ثابتة (UUID) لا تعتمد على الترتيب حتى لا تتطابق فاتورتان من جهازين
       uid: invoiceData.uid || newInvoiceUid(),
-      locationId: state.settings.currentLocationId,
+      locationId: saleLoc,
       status: invoiceData.status || 'paid',
       createdBy: currentUser?.username || 'Unknown',
       // هوية الطباعة التاريخية: توقيع الإيصال وقت البيع (يبقى محلياً ولا يُزامَن)
@@ -3326,10 +3465,14 @@ export const AppProvider = ({ children }: any) => {
     // ملاحظة: تُحسب داخل setState على prev لعدم محو أي تحديث سابق في نفس الدفّة
     // (مثل العميل الذي أنشأه addCustomer قبل استدعائنا هنا مباشرة)
     setState(prev => {
+      const qtyByItem = new Map<string, number>();
+      (invoiceData.items || []).forEach(ii => {
+        qtyByItem.set(ii.itemId, (qtyByItem.get(ii.itemId) || 0) + (Number(ii.quantity) || 0));
+      });
       const updatedItems = prev.items.map(item => {
-        const invoiceItem = invoiceData.items.find(ii => ii.itemId === item.id);
-        if (invoiceItem && item.trackStock) {
-          return { ...item, quantity: item.quantity - invoiceItem.quantity };
+        const deductQty = qtyByItem.get(item.id);
+        if (deductQty && deductQty > 0 && item.trackStock) {
+          return adjustBranchItemStock(item, saleLoc, -deductQty);
         }
         return item;
       });
@@ -3338,10 +3481,10 @@ export const AppProvider = ({ children }: any) => {
       // بمعرّف حتمي sale:{uid}:{itemId} لمنع التكرار عند أي إعادة استدعاء
       const historyIds = new Set(prev.inventoryHistory.map(h => h.id));
       let inventoryHistory = prev.inventoryHistory;
-      const saleLoc = state.settings.currentLocationId || '1';
       for (const item of prev.items) {
+        const deductQty = qtyByItem.get(item.id);
         const invoiceItem = invoiceData.items.find(ii => ii.itemId === item.id);
-        if (!invoiceItem || !item.trackStock || !invoiceItem.quantity || invoiceItem.quantity <= 0) continue;
+        if (!invoiceItem || !item.trackStock || !deductQty || deductQty <= 0) continue;
         const hid = `sale:${newInvoice.uid}:${item.id}`;
         if (historyIds.has(hid)) continue;
         historyIds.add(hid);
@@ -3350,34 +3493,35 @@ export const AppProvider = ({ children }: any) => {
           itemId: item.id,
           variantId: invoiceItem.variantId,
           type: 'sale' as const,
-          quantityChange: -invoiceItem.quantity,
+          quantityChange: -deductQty,
           reason: `فاتورة #${newInvoice.id}`,
           timestamp: newInvoice.timestamp || Date.now(),
           userId: newInvoice.createdBy || currentUser?.username || '',
           locationId: saleLoc,
           unitPrice: invoiceItem.price,
-          totalValue: invoiceItem.price * invoiceItem.quantity,
+          totalValue: round2(invoiceItem.price * deductQty),
           invoiceId: newInvoice.uid,
         }];
       }
 
       const updatedCustomers = prev.customers.map(c => {
         if (c.id === invoiceData.customerId) {
-          const newTotalSpent = c.totalSpent + invoiceData.total;
+          const newTotalSpent = round2((Number(c.totalSpent) || 0) + (Number(invoiceData.total) || 0));
 
           const creditPart = round2(
             (invoiceData.paymentParts || [])
               .filter((p: any) => p.method === 'credit')
               .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0)
-          ) || (invoiceData.paymentMethod === 'credit' ? invoiceData.total : 0);
-          const newBalance = round2((c.balance || 0) + creditPart);
+          ) || (invoiceData.paymentMethod === 'credit' ? round2(Number(invoiceData.total) || 0) : 0);
+          const newBalance = round2((Number(c.balance) || 0) + creditPart);
+          const earnedPts = 0;
 
           return {
             ...c,
             totalSpent: newTotalSpent,
             lastVisit: new Date().toISOString(),
             balance: newBalance,
-            loyaltyPoints: 0
+            loyaltyPoints: Math.max(0, (Number(c.loyaltyPoints) || 0) + earnedPts)
           };
         }
         return c;
@@ -3431,14 +3575,29 @@ export const AppProvider = ({ children }: any) => {
       `إنشاء فاتورة مبيعات جديدة رقم #${newId} بقيمة ${invoiceData.total} ج.م (عدد الأصناف: ${invoiceData.items?.length || 0}) — طريقة الدفع: ${pMethod}${cText}`
     );
 
-    // مزامنة الفاتورة مع السيرفر المركزي (تخزين + إيميل تلقائي لصاحب المشروع)
+    // مزامنة الفاتورة مع السحابة (Supabase) والسيرفر الإضافي إن وُجد
     try {
-      const targetServerUrl = state.settings.serverUrl || 'http://127.0.0.1:8087';
       const customer = state.customers.find(c => c.id === invoiceData.customerId);
-      enqueueInvoice(buildInvoicePayload(newInvoice, customer, state.settings));
-      void flushQueue({ url: targetServerUrl, apiKey: state.settings.serverApiKey || '' });
+      const invoicePayload = {
+        ...newInvoice,
+        phone: (newInvoice as any).phone || customer?.phone || null,
+        customerName: newInvoice.customerName || customer?.name || null,
+      };
       // مزامنة فورية مع Supabase السحابي لحظياً
-      void pushInvoiceToSupabase(newInvoice, state.settings.supabaseUrl, state.settings.supabaseKey);
+      const supaUrl = state.settings.supabaseUrl || DEFAULT_SUPABASE_URL;
+      const supaKey = state.settings.supabaseKey || DEFAULT_SUPABASE_ANON_KEY;
+      void pushInvoiceToSupabase(invoicePayload, supaUrl, supaKey).then((res) => {
+        if (res?.ok) {
+          clearSyncError();
+        }
+      }).catch(() => undefined);
+
+      // المزامنة مع السيرفر الشبكي الإضافي فقط إذا تم تحديد عنوان سيرفر مخصص غير المحلي الافتراضي
+      const customServerUrl = (state.settings.serverUrl || '').trim();
+      if (customServerUrl && customServerUrl !== 'http://127.0.0.1:8087') {
+        enqueueInvoice(buildInvoicePayload(invoicePayload, customer, state.settings));
+        void flushQueue({ url: customServerUrl, apiKey: state.settings.serverApiKey || '' });
+      }
     } catch (e) {
       console.error('sync enqueue failed', e);
     }
@@ -3458,14 +3617,19 @@ export const AppProvider = ({ children }: any) => {
 
   const voidInvoice = (id: number): boolean => {
     const target = state.invoices.find(i => i.id === id);
-    if (!target) return false;
+    if (!target || target.status === 'void') return false;
+    const targetLocId = String(target.locationId || state.settings.currentLocationId || '1');
 
     setState(prev => {
-      // 1) Restore inventory stock
+      // 1) Restore inventory stock for the exact branch
+      const qtyByItem = new Map<string, number>();
+      (target.items || []).forEach(ii => {
+        qtyByItem.set(ii.itemId, (qtyByItem.get(ii.itemId) || 0) + (Number(ii.quantity) || 0));
+      });
       const updatedItems = prev.items.map(item => {
-        const invItem = target.items.find(ii => ii.itemId === item.id);
-        if (invItem && item.trackStock) {
-          return { ...item, quantity: (Number(item.quantity) || 0) + (Number(invItem.quantity) || 0) };
+        const restoreQty = qtyByItem.get(item.id);
+        if (restoreQty && restoreQty > 0 && item.trackStock) {
+          return adjustBranchItemStock(item, targetLocId, restoreQty);
         }
         return item;
       });
@@ -3473,19 +3637,15 @@ export const AppProvider = ({ children }: any) => {
       // 2) Remove sales inventory history
       const updatedHistory = prev.inventoryHistory.filter(h => h.invoiceId !== target.uid && h.id !== `sale:${target.uid}`);
 
-      // 3) Restore customer balance & loyalty
+      // 3) Restore customer balance & loyalty (handles both single-method credit and split parts)
       const updatedCustomers = prev.customers.map(c => {
         if (c.id === target.customerId) {
-          const creditPart = round2(
-            (target.paymentParts || [])
-              .filter((p: any) => p.method === 'credit')
-              .reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0)
-          );
-          const earnedPts = Math.floor((target.total || 0) * (prev.settings.loyaltyPointsAward || 0));
+          const creditPart = round2(paymentOf(target).creditPaid);
+          const earnedPts = Math.floor((Number(target.total) || 0) * (Number(prev.settings.loyaltyPointsAward) || 0));
           return {
             ...c,
-            totalSpent: Math.max(0, (Number(c.totalSpent) || 0) - (Number(target.total) || 0)),
-            balance: Math.max(0, (Number(c.balance) || 0) - creditPart),
+            totalSpent: round2(Math.max(0, (Number(c.totalSpent) || 0) - (Number(target.total) || 0))),
+            balance: round2(Math.max(0, (Number(c.balance) || 0) - creditPart)),
             loyaltyPoints: Math.max(0, (Number(c.loyaltyPoints) || 0) - earnedPts)
           };
         }
@@ -3533,8 +3693,9 @@ export const AppProvider = ({ children }: any) => {
       restock.set(it.itemId, (restock.get(it.itemId) || 0) + (Number(it.quantity) || 0));
     }
     const existingIds = new Set(prev.items.map(i => i.id));
+    const retLocId = String(rec.locationId || invoice?.locationId || prev.settings.currentLocationId || '1');
     const items = prev.items.map(i =>
-      restock.has(i.id) ? { ...i, quantity: (Number(i.quantity) || 0) + (restock.get(i.id) || 0) } : i
+      restock.has(i.id) ? adjustBranchItemStock(i, retLocId, restock.get(i.id) || 0) : i
     );
     const history: InventoryHistory[] = [...prev.inventoryHistory];
     const historyIds = new Set(prev.inventoryHistory.map(h => h.id));
@@ -3550,23 +3711,29 @@ export const AppProvider = ({ children }: any) => {
         reason: `مرتجع فاتورة #${rec.invoiceId}`,
         timestamp: rec.timestamp || Date.now(),
         userId: rec.staffName || rec.createdBy || 'system',
-        locationId: rec.locationId || prev.settings.currentLocationId || '1',
+        locationId: retLocId,
       });
     }
     const stdmpedItems = (rec.items || []).map(it =>
       !it.restocked && restock.has(it.itemId) && existingIds.has(it.itemId) ? { ...it, restocked: true } : it
     );
 
-    // 2) عكس الولاء: خصم النقاط + خصم الإنفاق + إعادة تقييم المستوى
+    // 2) عكس الولاء والمديونية: خصم النقاط + خصم الإنفاق + تخفيض رصيد الآجل إن وجد
     let customers = prev.customers;
     if (rec.customerId && Number(rec.refundAmount) > 0) {
       const reversed = Number(rec.pointsReversed) || 0;
+      const creditRefund = round2(
+        (rec.refundParts || [])
+          .filter((p: any) => p.method === 'credit')
+          .reduce((s: number, p: any) => s + Number(p.amount || 0), 0)
+      ) || (rec.refundMethod === 'credit' ? round2(Number(rec.refundAmount) || 0) : 0);
       customers = prev.customers.map(c => {
         if (c.id !== rec.customerId) return c;
-        const newTotalSpent = Math.max(0, (Number(c.totalSpent) || 0) - (Number(rec.refundAmount) || 0));
+        const newTotalSpent = round2(Math.max(0, (Number(c.totalSpent) || 0) - (Number(rec.refundAmount) || 0)));
         return {
           ...c,
           totalSpent: newTotalSpent,
+          balance: round2(Math.max(0, (Number(c.balance) || 0) - creditRefund)),
           loyaltyPoints: Math.max(0, (Number(c.loyaltyPoints) || 0) - reversed),
         };
       });
@@ -3763,9 +3930,10 @@ export const AppProvider = ({ children }: any) => {
         }
       }
 
+      const retLocId = String(target.locationId || prev.settings.currentLocationId || '1');
       const items = prev.items.map(i =>
         restockToRevert.has(i.id)
-          ? { ...i, quantity: Math.max(0, (Number(i.quantity) || 0) - (restockToRevert.get(i.id) || 0)) }
+          ? adjustBranchItemStock(i, retLocId, -(restockToRevert.get(i.id) || 0))
           : i
       );
 
@@ -3779,19 +3947,25 @@ export const AppProvider = ({ children }: any) => {
           reason: `إلغاء مرتجع وإعادة الصنف لفاتورة العميل #${target.invoiceId}`,
           timestamp: Date.now(),
           userId: currentUser?.name || currentUser?.username || 'system',
-          locationId: target.locationId || prev.settings.currentLocationId || '1',
+          locationId: retLocId,
         });
       }
 
-      // 2) استعادة نقاط الولاء والإنفاق للعميل
+      // 2) استعادة نقاط الولاء والإنفاق والمديونية للعميل
       let customers = prev.customers;
       if (target.customerId && Number(target.refundAmount) > 0) {
         const reversed = Number(target.pointsReversed) || 0;
+        const creditRefund = round2(
+          (target.refundParts || [])
+            .filter((p: any) => p.method === 'credit')
+            .reduce((s: number, p: any) => s + Number(p.amount || 0), 0)
+        ) || (target.refundMethod === 'credit' ? round2(Number(target.refundAmount) || 0) : 0);
         customers = prev.customers.map(c => {
           if (c.id !== target.customerId) return c;
           return {
             ...c,
-            totalSpent: (Number(c.totalSpent) || 0) + (Number(target.refundAmount) || 0),
+            totalSpent: round2((Number(c.totalSpent) || 0) + (Number(target.refundAmount) || 0)),
+            balance: round2((Number(c.balance) || 0) + creditRefund),
             loyaltyPoints: (Number(c.loyaltyPoints) || 0) + reversed,
           };
         });
@@ -3963,10 +4137,13 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const addCustomerPayment = (paymentData: Omit<CustomerPayment, 'id' | 'timestamp'> & { timestamp?: number; locationId?: string }) => {
+    const cleanAmount = round2(Math.max(0, Number(paymentData.amount) || 0));
+    if (!(cleanAmount > 0)) return;
     const payTimestamp = (paymentData as any).timestamp || (paymentData.date ? new Date(paymentData.date).getTime() : Date.now());
-    const locId = paymentData.locationId || state.settings.currentLocationId || '1';
+    const locId = String(paymentData.locationId || state.settings.currentLocationId || state.locations?.[0]?.id || '1');
     const newPayment: CustomerPayment = {
       ...paymentData,
+      amount: cleanAmount,
       locationId: locId,
       id: crypto.randomUUID(),
       timestamp: payTimestamp,
@@ -3976,7 +4153,7 @@ export const AppProvider = ({ children }: any) => {
       customerPayments: [...(prev.customerPayments || []), newPayment],
       customers: prev.customers.map(c => {
         if (c.id === paymentData.customerId) {
-          const newBal = Math.max(0, (c.balance || 0) - paymentData.amount);
+          const newBal = round2(Math.max(0, (Number(c.balance) || 0) - cleanAmount));
           return { ...c, balance: newBal };
         }
         return c;
@@ -3987,7 +4164,7 @@ export const AppProvider = ({ children }: any) => {
           id: crypto.randomUUID(),
           locationId: locId,
           type: 'deposit',
-          amount: paymentData.amount,
+          amount: cleanAmount,
           reason: `سداد آجل: ${paymentData.customerName || `عميل #${paymentData.customerId}`}`,
           date: paymentData.date,
           timestamp: payTimestamp,
@@ -4055,12 +4232,62 @@ export const AppProvider = ({ children }: any) => {
     deleteUserFromSupabase(id, effectiveUrl, effectiveKey);
   };
 
+  const BRANCH_SCOPED_KEYS = [
+    'shopName', 'phone', 'address', 'printerName',
+    'defaultDiscountPercent', 'defaultTaxPercent', 'cashDrawerOpening',
+    'receiptFooter', 'printDesign', 'serverUrl', 'serverApiKey'
+  ] as const;
+
   const updateSettings = (settings: Partial<AppState['settings']> | AppState['settings']) => {
-    setState(prev => ({ ...prev, settings: { ...prev.settings, ...settings } }));
+    setState(prev => {
+      const prevLocId = String(prev.settings.currentLocationId || '1');
+      const nextLocId = String((settings as any).currentLocationId || prevLocId);
+      const existingMap = { ...(prev.branchSettingsMap || {}) };
+
+      // حفظ إعدادات الفرع السابق قبل التبديل
+      const prevBranchSnapshot: Record<string, any> = { ...(existingMap[prevLocId] || {}) };
+      for (const k of BRANCH_SCOPED_KEYS) {
+        if ((prev.settings as any)[k] !== undefined) {
+          prevBranchSnapshot[k] = (prev.settings as any)[k];
+        }
+      }
+      existingMap[prevLocId] = prevBranchSnapshot;
+
+      let mergedSettings = { ...prev.settings, ...settings };
+
+      // إذا تم تبديل الفرع: استرجاع إعدادات الفرع المستهدف المستقلة
+      if (nextLocId !== prevLocId) {
+        const targetBranchSaved = existingMap[nextLocId] || {};
+        const restored: Record<string, any> = {};
+        for (const k of BRANCH_SCOPED_KEYS) {
+          if (targetBranchSaved[k] !== undefined && (settings as any)[k] === undefined) {
+            restored[k] = targetBranchSaved[k];
+          }
+        }
+        mergedSettings = { ...mergedSettings, ...restored };
+        setSupabaseIsolationContext(nextLocId, currentUser?.role || 'admin');
+      } else {
+        // حفظ التعديل في إعدادات الفرع النشط ومزامنته مع Supabase
+        const nextBranchSnapshot: Record<string, any> = { ...(existingMap[nextLocId] || {}) };
+        for (const k of BRANCH_SCOPED_KEYS) {
+          if ((mergedSettings as any)[k] !== undefined) {
+            nextBranchSnapshot[k] = (mergedSettings as any)[k];
+          }
+        }
+        existingMap[nextLocId] = nextBranchSnapshot;
+        void pushBranchSettingsToSupabase(nextLocId, nextBranchSnapshot, mergedSettings.supabaseUrl, mergedSettings.supabaseKey);
+      }
+
+      return {
+        ...prev,
+        settings: mergedSettings,
+        branchSettingsMap: existingMap,
+      };
+    });
     addAuditLog(
       'Settings',
       'Updated system settings',
-      'تحديث وتعديل الإعدادات العامة للنظام'
+      'تحديث وتعديل الإعدادات الخاصة بالفرع'
     );
   };
 
@@ -4219,22 +4446,116 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const addReservation = (reservation: Reservation) => {
+    // المطابقة التلقائية للعملاء حسب رقم الهاتف والاسم
+    const rawName = (reservation.customerName || (reservation as any).customer_name || '').trim();
+    const pMatch = rawName ? rawName.match(/\(([^)]+)\)/) : null;
+    const rawPhone = reservation.phone || (reservation as any).phone || (pMatch ? pMatch[1].trim() : '');
+    const cleanP = normalizePhone(rawPhone);
+    const cleanN = rawName ? rawName.replace(/\s*\([^)]*\)/, '').trim() : '';
+
+    if (cleanP && cleanP !== '--' && cleanP !== '01000000000') {
+      const existingCust = state.customers.find(c => normalizePhone(c.phone) === cleanP);
+      if (existingCust) {
+        if (cleanN && cleanN.toLowerCase() !== existingCust.name.trim().toLowerCase()) {
+          const oldName = existingCust.name;
+          updateCustomer({ ...existingCust, name: cleanN });
+          addAuditLog(
+            'Customers',
+            `Auto-updated customer name from "${oldName}" to "${cleanN}" for phone ${cleanP} from reservation #${reservation.id || ''}`,
+            `تم تحديث اسم العميل تلقائياً من "${oldName}" إلى "${cleanN}" لصاحب الرقم (${cleanP}) بناءً على طلب حجز جديد`
+          );
+        }
+      } else if (cleanN) {
+        const newCustId = addCustomer({
+          name: cleanN,
+          phone: cleanP,
+          creditLimit: 2000,
+          balance: 0,
+          locationId: reservation.locationId || state.settings.currentLocationId || '',
+          notes: 'تمت إضافته تلقائياً بواسطة النظام عند طلب حجز جديد'
+        } as any);
+        addAuditLog(
+          'Customers',
+          `Auto-created customer "${cleanN}" (${cleanP}) from reservation #${reservation.id || ''}`,
+          `إضافة عميل جديد تلقائياً "${cleanN}" (${cleanP}) من طلب الحجز بواسطة النظام`
+        );
+      }
+    }
+
     setState(prev => ({ ...prev, reservations: [...prev.reservations, reservation] }));
     const cloudAcc = getCloudAccount();
     const effectiveUrl = state.settings.supabaseUrl || cloudAcc?.supabaseUrl || DEFAULT_SUPABASE_URL;
     const effectiveKey = state.settings.supabaseKey || cloudAcc?.supabaseKey || DEFAULT_SUPABASE_ANON_KEY;
     pushReservationToSupabase(reservation, effectiveUrl, effectiveKey).catch(() => {});
+
+    // مزامنة فورية مباشرة مع خادم الويب لحجب الموعد فوراً ومنع أي تداخل مواعيد
+    try {
+      const syncPayload = JSON.stringify({ reservation });
+      fetch('/api/public/reservations/cashier-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'FlareOne-Cashier' },
+        body: syncPayload
+      }).catch(() => {});
+      fetch('http://localhost:3000/api/public/reservations/cashier-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'FlareOne-Cashier' },
+        body: syncPayload
+      }).catch(() => {});
+    } catch (e) {}
   };
 
   const updateReservation = (reservation: Reservation) => {
-    setState(prev => ({
-      ...prev,
-      reservations: prev.reservations.map(r => String(r.id) === String(reservation.id) ? reservation : r)
-    }));
+    setState(prev => {
+      const nextReservations = prev.reservations.map(r =>
+        String(r.id) === String(reservation.id) ? { ...r, ...reservation } : r
+      );
+      try {
+        const raw = localStorage.getItem('appState');
+        const stateObj: Record<string, unknown> = raw ? JSON.parse(raw) : {};
+        stateObj.reservations = nextReservations;
+        localStorage.setItem('appState', JSON.stringify(stateObj));
+        localStorage.setItem('raizon_local_reservations', JSON.stringify(nextReservations.slice(0, 150)));
+      } catch (e) {}
+      return {
+        ...prev,
+        reservations: nextReservations
+      };
+    });
+
     const cloudAcc = getCloudAccount();
     const effectiveUrl = state.settings.supabaseUrl || cloudAcc?.supabaseUrl || DEFAULT_SUPABASE_URL;
     const effectiveKey = state.settings.supabaseKey || cloudAcc?.supabaseKey || DEFAULT_SUPABASE_ANON_KEY;
     pushReservationToSupabase(reservation, effectiveUrl, effectiveKey).catch(() => {});
+
+    // مزامنة فورية مباشرة مع خادم الويب لحجب الموعد فوراً ومنع أي تداخل مواعيد
+    try {
+      const syncPayload = JSON.stringify({ reservation });
+      fetch('/api/public/reservations/cashier-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'FlareOne-Cashier' },
+        body: syncPayload
+      }).catch(() => {});
+      fetch('http://localhost:3000/api/public/reservations/cashier-sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'FlareOne-Cashier' },
+        body: syncPayload
+      }).catch(() => {});
+    } catch (e) {}
+
+    // إخطار خادم الويب المحلي فوراً بالقرار لتحديث الكاش السحابي والمحلي
+    try {
+      fetch('/api/admin/reservations/' + encodeURIComponent(reservation.id) + '/decision', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'FlareOne-Client'
+        },
+        body: JSON.stringify({
+          decision: reservation.status,
+          reservation
+        })
+      }).catch(() => {});
+    } catch (e) {}
   };
 
   const deleteReservation = (id: string) => {
@@ -4302,6 +4623,7 @@ export const AppProvider = ({ children }: any) => {
         console.warn('[EXPENSE] Push error:', err);
       }
       setState(prev => ({ ...prev, expenses: [...prev.expenses, expenseWithLoc] }));
+      void pushExpenseToSupabase(expenseWithLoc, state.settings.supabaseUrl, state.settings.supabaseKey);
       addAuditLog(
         'Expense',
         `Added expense: ${expense.title} (${expense.amount})`,
@@ -4332,7 +4654,7 @@ export const AppProvider = ({ children }: any) => {
       : `فتح درج النقدية بواسطة: ${currentUser?.name || 'كاشير'}`;
     addAuditLog('Drawer', customReason ? `Cash drawer opened: ${customReason}` : 'Cash drawer opened (F7 / Direct Button)', reasonText);
     if (!silent) {
-      addToast(customReason ? `تم فتح درج النقدية تلقائياً 💰` : 'تم إرسال أمر فتح درج النقدية (F7) 💰', 'success');
+      addToast(customReason ? `تم فتح درج النقدية تلقائياً` : 'تم إرسال أمر فتح درج النقدية (F7) ', 'success');
     }
   };
 

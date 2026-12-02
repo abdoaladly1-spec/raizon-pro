@@ -977,7 +977,7 @@ ipcMain.handle('updater:check', async (event, opts = {}) => {
     return { ok: false, error: 'يرجى تحديد مستودع GitHub بالشكل الصحيح: username/repo' };
   }
 
-  const token = (opts.token || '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').trim();
+  const token = (opts.token || process.env.GITHUB_TOKEN || '').trim();
   const headers = {
     'User-Agent': 'RaiZonPro-Desktop-App',
     'Accept': 'application/vnd.github.v3+json',
@@ -1172,7 +1172,7 @@ ipcMain.handle('updater:download', async (event, opts = {}) => {
   const destPath = path.join(targetDir, filename);
 
   try {
-    const token = (opts.token || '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').trim();
+    const token = (opts.token || process.env.GITHUB_TOKEN || '').trim();
     const fetchHeaders = { 'User-Agent': 'RaiZonPro-Desktop-App' };
     if (token) {
       fetchHeaders['Authorization'] = 'token ' + token;

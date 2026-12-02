@@ -1,0 +1,8 @@
+{
+  "name": "فلير وان - Flare One",
+  "description": "نظام فلير وان السحابي لحجز مواعيد الصالون وإدارة نقاط البيع والمبيعات والمخزون.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

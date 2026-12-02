@@ -18,7 +18,10 @@ const QUEUE_KEY = 'procashier_sync_queue';
 const RET_QUEUE_KEY = 'procashier_returns_queue';
 const STATUS_KEY = 'procashier_sync_status';
 const MAX_ATTEMPTS = 50;
-const TIMEOUT_MS = 10000;
+const TIMEOUT_MS = 5000;
+
+let isFlushingQueue = false;
+let isFlushingReturns = false;
 
 const readJson = <T,>(key: string, fallback: T): T => {
   try {
@@ -162,9 +165,23 @@ export const buildCustomerPayload = (customer: any) => ({
   tier: customer.tier || 'Bronze',
 });
 
+export const normalizeServerUrl = (url?: string): string => {
+  let base = (url || '').trim().replace(/\/+$/, '');
+  if (!base) return '';
+  if (typeof window !== 'undefined') {
+    const curHost = window.location.hostname;
+    if (curHost === 'localhost' && base.includes('127.0.0.1')) {
+      base = base.replace('127.0.0.1', 'localhost');
+    } else if (curHost === '127.0.0.1' && base.includes('localhost')) {
+      base = base.replace('localhost', '127.0.0.1');
+    }
+  }
+  return base;
+};
+
 /** إرسال/تحديث عميل في السيرفر (لحظي، فشل لا يوقف التطبيق) */
 export const pushCustomer = async (config: ServerConfig | undefined, payload: any): Promise<void> => {
-  const baseUrl = (config?.url || '').trim().replace(/\/+$/, '');
+  const baseUrl = normalizeServerUrl(config?.url);
   if (!baseUrl || !payload?.id) return;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
@@ -197,65 +214,87 @@ export const enqueueInvoice = (payload: any): void => {
 
 /** يحاول إرسال كل ما في الطابور للسيرفر */
 export const flushQueue = async (config?: ServerConfig): Promise<{ sent: number; errors: number }> => {
-  const cfg = config || { url: '', apiKey: '' };
-  const baseUrl = (cfg.url || '').trim().replace(/\/+$/, '');
-  const queue = getQueue();
+  if (isFlushingQueue) return { sent: 0, errors: 0 };
+  isFlushingQueue = true;
+  try {
+    const cfg = config || { url: '', apiKey: '' };
+    const baseUrl = normalizeServerUrl(cfg.url);
+    const queue = getQueue();
 
-  if (!baseUrl || queue.length === 0) {
-    saveStatus({ lastError: null, pending: queue.length, syncing: false });
-    return { sent: 0, errors: 0 };
-  }
+    if (!baseUrl || queue.length === 0) {
+      saveStatus({ lastError: null, pending: queue.length, syncing: false });
+      return { sent: 0, errors: 0 };
+    }
 
-  saveStatus({ syncing: true });
-  let sent = 0;
-  let errors = 0;
-  let lastError: string | null = null;
-  const remaining: any[] = [];
+    saveStatus({ syncing: true });
+    let sent = 0;
+    let errors = 0;
+    let lastError: string | null = null;
+    const remaining: any[] = [];
+    let serverUnreachable = false;
 
-  for (const entry of queue) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    try {
-      const res = await fetch(`${baseUrl}/api/invoices`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(cfg.apiKey ? { 'X-API-Key': cfg.apiKey } : {}),
-        },
-        body: JSON.stringify(entry.payload),
-        signal: controller.signal,
-      });
+    for (let i = 0; i < queue.length; i++) {
+      const entry = queue[i];
 
-      if (res.ok || res.status === 409) {
-        sent++;
+      // لو تم رصد أن السيرفر غير متصل نهائياً، لا ننتظر بقية العناصر ونبقيها فوراً
+      if (serverUnreachable) {
+        remaining.push(entry);
         continue;
       }
-      const text = await res.text().catch(() => '');
-      lastError = `HTTP ${res.status} ${text.slice(0, 160)}`;
-      errors++;
-    } catch (e: any) {
-      lastError = e?.message || String(e);
-      errors++;
-    } finally {
-      clearTimeout(timer);
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      try {
+        const res = await fetch(`${baseUrl}/api/invoices`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(cfg.apiKey ? { 'X-API-Key': cfg.apiKey } : {}),
+          },
+          body: JSON.stringify(entry.payload),
+          signal: controller.signal,
+        });
+
+        if (res.ok || res.status === 409) {
+          sent++;
+          continue;
+        }
+        const text = await res.text().catch(() => '');
+        lastError = `HTTP ${res.status} ${text.slice(0, 160)}`;
+        errors++;
+      } catch (e: any) {
+        lastError = e?.message || String(e);
+        errors++;
+        // فشل شبكي أو انقطاع في السيرفر: تفعيل قاطع الدائرة الفوري لمنع تعليق النظام
+        serverUnreachable = true;
+      } finally {
+        clearTimeout(timer);
+      }
+
+      entry.attempts = (entry.attempts || 0) + 1;
+      entry.lastError = lastError;
+      if (entry.attempts < MAX_ATTEMPTS) {
+        remaining.push(entry);
+      } else {
+        console.error('Sync dropped after max attempts', entry.payload?.client_key, lastError);
+      }
     }
 
-    entry.attempts = (entry.attempts || 0) + 1;
-    entry.lastError = lastError;
-    if (entry.attempts < MAX_ATTEMPTS) {
-      remaining.push(entry);
-    } else {
-      console.error('Sync dropped after max attempts', entry.payload?.client_key, lastError);
-    }
+    setQueue(remaining);
+    saveStatus({
+      lastSyncAt: Date.now(),
+      lastError: remaining.length === 0 ? null : lastError,
+      syncing: false,
+    });
+    return { sent, errors };
+  } finally {
+    isFlushingQueue = false;
   }
-
-  setQueue(remaining);
-  saveStatus({ lastSyncAt: Date.now(), lastError, syncing: false });
-  return { sent, errors };
 };
 
 /** اختبار الاتصال بالسيرفر */
-export const testConnection = async (config: ServerConfig): Promise<{ ok: boolean; message: string; lanUrls?: string[] }> => {  const baseUrl = (config.url || '').trim().replace(/\/+$/, '');
+export const testConnection = async (config: ServerConfig): Promise<{ ok: boolean; message: string; lanUrls?: string[] }> => {
+  const baseUrl = normalizeServerUrl(config.url);
   if (!baseUrl) return { ok: false, message: 'empty' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
@@ -283,7 +322,7 @@ export const pushBackup = async (
   config: ServerConfig,
   state: unknown
 ): Promise<{ ok: boolean; message: string; bytes?: number }> => {
-  const baseUrl = (config.url || '').trim().replace(/\/+$/, '');
+  const baseUrl = normalizeServerUrl(config.url);
   if (!baseUrl) return { ok: false, message: 'empty' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
@@ -311,7 +350,7 @@ export const pushBackup = async (
 export const fetchBackup = async (
   config: ServerConfig
 ): Promise<{ ok: boolean; message: string; state?: any; modifiedAt?: number }> => {
-  const baseUrl = (config.url || '').trim().replace(/\/+$/, '');
+  const baseUrl = normalizeServerUrl(config.url);
   if (!baseUrl) return { ok: false, message: 'empty' };
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
@@ -482,7 +521,7 @@ export const pullInvoices = async (
 
   for (let page = 1; page <= 10; page++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const res = await fetch(`${baseUrl}/api/invoices?since=${start}&page=${page}&page_size=200`, {
         headers: config.apiKey ? { 'X-API-Key': config.apiKey } : {},
@@ -585,58 +624,70 @@ export interface ReturnFlushResult {
  */
 export const flushReturnQueue = async (config?: ServerConfig): Promise<ReturnFlushResult> => {
   const out: ReturnFlushResult = { sent: 0, errors: 0, approved: [], rejected: [] };
-  const cfg = config || { url: '', apiKey: '' };
-  const baseUrl = (cfg.url || '').trim().replace(/\/+$/, '');
-  const queue = getReturnQueue();
-  if (!baseUrl || queue.length === 0) return out;
+  if (isFlushingReturns) return out;
+  isFlushingReturns = true;
+  try {
+    const cfg = config || { url: '', apiKey: '' };
+    const baseUrl = normalizeServerUrl(cfg.url);
+    const queue = getReturnQueue();
+    if (!baseUrl || queue.length === 0) return out;
 
-  const remaining: any[] = [];
-  for (const entry of queue) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    let outcome: 'ok' | 'rejected' | 'retry' = 'retry';
-    let detail = '';
-    try {
-      const res = await fetch(`${baseUrl}/api/returns`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(cfg.apiKey ? { 'X-API-Key': cfg.apiKey } : {}),
-        },
-        body: JSON.stringify(entry.payload),
-        signal: controller.signal,
-      });
-      if (res.ok) {
-        out.sent++;
-        out.approved.push(String(entry.payload?.uid || ''));
-        outcome = 'ok';
-      } else if (res.status === 400 || res.status === 404 || res.status === 409) {
-        const body = (await res.json().catch(() => ({}))) as any;
-        detail = String(body?.detail || `HTTP ${res.status}`);
-        out.errors++;
-        outcome = 'rejected';
-        out.rejected.push({ uid: String(entry.payload?.uid || ''), detail });
-      } else {
-        const text = await res.text().catch(() => '');
-        detail = `HTTP ${res.status} ${text.slice(0, 160)}`;
-        out.errors++;
+    const remaining: any[] = [];
+    let serverUnreachable = false;
+    for (const entry of queue) {
+      if (serverUnreachable) {
+        remaining.push(entry);
+        continue;
       }
-    } catch (e: any) {
-      detail = e?.message || String(e);
-      out.errors++;
-    } finally {
-      clearTimeout(timer);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      let outcome: 'ok' | 'rejected' | 'retry' = 'retry';
+      let detail = '';
+      try {
+        const res = await fetch(`${baseUrl}/api/returns`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(cfg.apiKey ? { 'X-API-Key': cfg.apiKey } : {}),
+          },
+          body: JSON.stringify(entry.payload),
+          signal: controller.signal,
+        });
+        if (res.ok) {
+          out.sent++;
+          out.approved.push(String(entry.payload?.uid || ''));
+          outcome = 'ok';
+        } else if (res.status === 400 || res.status === 404 || res.status === 409) {
+          const body = (await res.json().catch(() => ({}))) as any;
+          detail = String(body?.detail || `HTTP ${res.status}`);
+          out.errors++;
+          outcome = 'rejected';
+          out.rejected.push({ uid: String(entry.payload?.uid || ''), detail });
+        } else {
+          const text = await res.text().catch(() => '');
+          detail = `HTTP ${res.status} ${text.slice(0, 160)}`;
+          out.errors++;
+        }
+      } catch (e: any) {
+        detail = e?.message || String(e);
+        out.errors++;
+        serverUnreachable = true;
+      } finally {
+        clearTimeout(timer);
+      }
+
+      if (outcome === 'retry') {
+        entry.attempts = (entry.attempts || 0) + 1;
+        entry.lastError = detail;
+        remaining.push(entry);
+      }
     }
 
-    if (outcome === 'retry') {
-      entry.attempts = (entry.attempts || 0) + 1;
-      entry.lastError = detail;
-      remaining.push(entry);
-    }
+    setReturnQueue(remaining);
+    return out;
+  } finally {
+    isFlushingReturns = false;
   }
-
-  setReturnQueue(remaining);
-  return out;
 };
 
 /** يحوّل صف مرتجع من السيرفر إلى شكل السجل المحلي */
@@ -753,7 +804,7 @@ export const pullReturns = async (
 
   for (let page = 1; page <= 10; page++) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
       const res = await fetch(`${baseUrl}/api/returns?since=${start}&page=${page}&page_size=200`, {
         headers: config.apiKey ? { 'X-API-Key': config.apiKey } : {},

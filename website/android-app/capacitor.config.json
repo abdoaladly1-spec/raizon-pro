@@ -1,0 +1,26 @@
+{
+  "appId": "com.flareone.salon",
+  "appName": "Flare One",
+  "webDir": "../dist",
+  "server": {
+    "url": "https://ais-pre-2shhbepfyaxmcfjv27oboi-73583757797.europe-west2.run.app",
+    "cleartext": false,
+    "androidScheme": "https",
+    "allowNavigation": [
+      "ais-pre-2shhbepfyaxmcfjv27oboi-73583757797.europe-west2.run.app",
+      "*.supabase.co"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#050608",
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#050608"
+    }
+  }
+}

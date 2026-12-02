@@ -10,6 +10,7 @@ lerna-debug.log*
 # ===== Dependencies & build output =====
 node_modules
 dist
+dev-dist
 dist-ssr
 dist-electron
 dist-electron-v2

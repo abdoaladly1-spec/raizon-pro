@@ -1,4 +1,4 @@
-const getItemBranchStock = (item: Item, locId?: string): number => {
+﻿const getItemBranchStock = (item: Item, locId?: string): number => {
     if (!item) return 0;
     if (locId && item.locationQuantities && typeof item.locationQuantities[locId] === 'number') {
         return item.locationQuantities[locId];
@@ -20,13 +20,12 @@ import { Card, Button, EmptyState } from '../components/ui';
 import { CategoriesPage } from './CategoriesPage';
 import { LocationsPage } from './LocationsPage';
 import { SuppliersPage } from './SuppliersPage';
-import { PurchaseOrdersPage } from './PurchaseOrdersPage';
 import { InventoryHistoryPage } from './InventoryHistoryPage';
 import { exportToCSV } from '../lib/exportUtils';
 
 export const Inventory = () => {
     const { state, t, addItem, updateItem, deleteItem, addInventoryHistory, addToast, language, formatNumber } = useApp();
-    const [subTab, setSubTab] = useState<'items' | 'categories' | 'locations' | 'suppliers' | 'orders' | 'history'>('items');
+    const [subTab, setSubTab] = useState<'items' | 'categories' | 'locations' | 'suppliers' | 'history'>('items');
     const [categoryId, setCategoryId] = useState('');
     const [typeFilter, setTypeFilter] = useState<'all' | 'product' | 'service' | 'low_stock' | 'expiring_soon' | 'expired'>('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -485,7 +484,7 @@ export const Inventory = () => {
 
         const shopName = state.settings.shopName || 'ProCashier';
         const itemName = language === 'ar' ? item.nameAr : item.nameEn;
-        const code = item.barcode || item.id.slice(0, 8);
+        const code = item.barcode || String(item.id || '').slice(0, 8);
         const price = `${item.price} ${language === 'ar' ? 'ج.م' : 'EGP'}`;
 
         let labelsHtml = '';
@@ -578,16 +577,16 @@ export const Inventory = () => {
 
     return (
         <div className="space-y-6 animate-fade-in">
-            {/* Header & Sub-Navigation Tabs */}
-            <div className="flex flex-col gap-4">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            {/* Header & Clean Underline Sub-Tabs */}
+            <div className="flex flex-col gap-3">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                     <div>
-                        <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                            <Package className="text-primary-600 dark:text-primary-400" size={26} />
-                            {t('inventory')}
+                        <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                            <Package className="text-primary-600 dark:text-primary-400" size={22} />
+                            <span>{t('inventory')}</span>
                         </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            {language === 'ar' ? 'إدارة المنتجات والخدمات والمخزون، وتحديد الكميات والأسعار والتصنيفات' : 'Manage products, services, stock quantities and categories'}
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                            {language === 'ar' ? 'إدارة المنتجات والخدمات، الكميات، والأسعار' : 'Manage products, services, stock quantities and pricing'}
                         </p>
                     </div>
 
@@ -596,39 +595,46 @@ export const Inventory = () => {
                             <Button 
                                 variant="primary" 
                                 onClick={() => handleOpenAddModal('product')}
-                                className="flex items-center gap-1.5 text-xs py-2 px-3.5 shadow-sm hover:shadow"
+                                className="flex items-center gap-1.5 text-xs py-2 px-3.5 shadow-xs whitespace-nowrap font-bold"
                             >
-                                <Plus size={16} />
-                                {language === 'ar' ? 'إضافة صنف جديد' : 'New Item'}
+                                <Plus size={15} />
+                                <span>{language === 'ar' ? 'إضافة منتج' : 'New Product'}</span>
+                            </Button>
+                            <Button 
+                                variant="secondary" 
+                                onClick={() => handleOpenAddModal('service')}
+                                className="flex items-center gap-1.5 text-xs py-2 px-3.5 shadow-xs whitespace-nowrap font-bold border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                            >
+                                <Scissors size={14} className="text-blue-500" />
+                                <span>{language === 'ar' ? 'إضافة خدمة صالون' : 'New Service'}</span>
                             </Button>
                             <Button 
                                 variant="secondary" 
                                 onClick={() => setWasteModalOpen(true)}
-                                className="flex items-center gap-1.5 text-xs py-2 px-3 border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-300 hover:bg-amber-100"
+                                className="flex items-center gap-1.5 text-xs py-2 px-3 whitespace-nowrap font-semibold"
                             >
-                                <Flask size={14} />
-                                {language === 'ar' ? 'تسجيل استهلاك / هالك' : 'Record Waste'}
+                                <Flask size={14} className="text-rose-500" />
+                                <span>{language === 'ar' ? 'تسجيل هالك' : 'Record Waste'}</span>
                             </Button>
                             <Button 
                                 variant="secondary" 
                                 onClick={handleExportCSV}
-                                className="flex items-center gap-1.5 text-xs py-2 px-3"
+                                className="flex items-center gap-1.5 text-xs py-2 px-3 whitespace-nowrap font-semibold"
                             >
                                 <FileText size={14} />
-                                {language === 'ar' ? 'تصدير Excel' : 'Export Excel'}
+                                <span>{language === 'ar' ? 'تصدير Excel' : 'Export Excel'}</span>
                             </Button>
                         </div>
                     )}
                 </div>
 
-                {/* Sub-Tabs Pills */}
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
+                {/* Clean Underline Navigation Tabs */}
+                <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800">
                     {[
-                        { id: 'items', labelAr: 'المنتجات والخدمات والمخزون', labelEn: 'Items & Stock', icon: Package },
+                        { id: 'items', labelAr: 'المنتجات والخدمات', labelEn: 'Items & Stock', icon: Package },
                         { id: 'categories', labelAr: 'التصنيفات', labelEn: 'Categories', icon: Tag },
                         { id: 'locations', labelAr: 'المواقع والمخازن', labelEn: 'Locations', icon: MapPin },
                         { id: 'suppliers', labelAr: 'الموردين', labelEn: 'Suppliers', icon: Users },
-                        { id: 'orders', labelAr: 'أوامر الشراء', labelEn: 'Purchase Orders', icon: FileText },
                         { id: 'history', labelAr: 'سجل الحركات', labelEn: 'Stock History', icon: Activity },
                     ].map(tab => {
                         const Icon = tab.icon;
@@ -637,10 +643,10 @@ export const Inventory = () => {
                             <button
                                 key={tab.id}
                                 onClick={() => setSubTab(tab.id as any)}
-                                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
+                                className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold transition-all whitespace-nowrap border-b-2 -mb-px cursor-pointer ${
                                     active 
-                                        ? 'bg-primary-600 text-white shadow-sm' 
-                                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                                        ? 'border-primary-500 text-primary-600 dark:text-primary-400' 
+                                        : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                                 }`}
                             >
                                 <Icon size={14} />
@@ -655,166 +661,179 @@ export const Inventory = () => {
             {subTab === 'categories' && <CategoriesPage />}
             {subTab === 'locations' && <LocationsPage />}
             {subTab === 'suppliers' && <SuppliersPage />}
-            {subTab === 'orders' && <PurchaseOrdersPage />}
             {subTab === 'history' && <InventoryHistoryPage />}
 
             {subTab === 'items' && (
                 <div className="space-y-4">
-                    {/* Top Stats Summary Cards */}
+                    {/* Top Stats Summary Cards — تفاعلية بنقرة واحدة لتصفية المخزون */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                                <span>{language === 'ar' ? 'إجمالي الأصناف' : 'Total Items'}</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 font-bold border border-purple-200 dark:border-purple-800/40">الكتالوج</span>
-                            </div>
-                            <h4 className="text-2xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tracking-tight">{stats.total}</h4>
-                            <p className="text-[11px] text-slate-400 mt-1 font-medium">{stats.productsCount} منتج • {stats.servicesCount} خدمة</p>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setTypeFilter('all')}
+                            className={`text-right rtl:text-right rounded-2xl bg-white dark:bg-slate-800/70 p-4 border transition-all cursor-pointer hover:shadow-xs active:scale-[0.99] ${
+                                typeFilter === 'all'
+                                    ? 'border-primary-500 ring-2 ring-primary-500/20 shadow-xs'
+                                    : 'border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
+                            }`}
+                        >
+                            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block mb-1">
+                                {language === 'ar' ? 'إجمالي الأصناف' : 'Total Items'}
+                            </span>
+                            <h4 className="text-2xl font-bold text-slate-900 dark:text-white font-mono tabular-nums">{stats.total}</h4>
+                            <p className="text-[11px] text-slate-400 mt-1">{stats.productsCount} منتج • {stats.servicesCount} خدمة</p>
+                        </button>
 
-                        <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                                <span>{language === 'ar' ? 'المنتجات بالمخزن' : 'Products Stock'}</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 font-bold border border-primary-200 dark:border-primary-800/40">رصيد</span>
-                            </div>
-                            <h4 className="text-2xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tracking-tight">
-                                {stats.totalUnits} <span className="text-xs font-bold text-slate-400">قطعة</span>
+                        <button
+                            type="button"
+                            onClick={() => setTypeFilter('product')}
+                            className={`text-right rtl:text-right rounded-2xl bg-white dark:bg-slate-800/70 p-4 border transition-all cursor-pointer hover:shadow-xs active:scale-[0.99] ${
+                                typeFilter === 'product'
+                                    ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-xs'
+                                    : 'border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
+                            }`}
+                        >
+                            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block mb-1">
+                                {language === 'ar' ? 'المنتجات بالمخزن' : 'Products Stock'}
+                            </span>
+                            <h4 className="text-2xl font-bold text-blue-600 dark:text-blue-400 font-mono tabular-nums whitespace-nowrap">
+                                {stats.totalUnits} <span className="text-xs font-normal text-slate-400">{language === 'ar' ? 'قطعة' : 'pcs'}</span>
                             </h4>
-                            <p className="text-[11px] text-slate-400 mt-1 font-medium">{stats.productsCount} منتج مسجل</p>
-                        </div>
+                            <p className="text-[11px] text-slate-400 mt-1">{stats.productsCount} منتج مسجل</p>
+                        </button>
 
-                        <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                                <span>{language === 'ar' ? 'الخدمات المتاحة' : 'Salon Services'}</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-200 dark:border-emerald-800/40">خدمات</span>
-                            </div>
-                            <h4 className="text-2xl font-extrabold text-emerald-500 font-mono tracking-tight">{stats.servicesCount}</h4>
-                            <p className="text-[11px] text-slate-400 mt-1 font-medium">{language === 'ar' ? 'خدمات بدون مخزون' : 'No stock tracking'}</p>
-                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setTypeFilter('service')}
+                            className={`text-right rtl:text-right rounded-2xl bg-white dark:bg-slate-800/70 p-4 border transition-all cursor-pointer hover:shadow-xs active:scale-[0.99] ${
+                                typeFilter === 'service'
+                                    ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-xs'
+                                    : 'border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
+                            }`}
+                        >
+                            <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block mb-1">
+                                {language === 'ar' ? 'الخدمات المتاحة' : 'Salon Services'}
+                            </span>
+                            <h4 className="text-2xl font-bold text-blue-600 dark:text-blue-400 font-mono tabular-nums">{stats.servicesCount}</h4>
+                            <p className="text-[11px] text-slate-400 mt-1">{language === 'ar' ? 'خدمات بدون مخزون' : 'No stock tracking'}</p>
+                        </button>
 
-                        <div className={`relative overflow-hidden rounded-2xl p-4 border  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all ${
-                            stats.lowStockCount > 0 
-                                ? 'bg-amber-50/50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700/60' 
-                                : 'bg-white dark:bg-slate-800/90 border-slate-200 dark:border-slate-700/80'
-                        }`}>
-                            <div className="flex items-center justify-between text-xs font-bold mb-1">
-                                <span className={stats.lowStockCount > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-slate-500 dark:text-slate-400'}>
-                                    {language === 'ar' ? 'نواقص المخزون' : 'Low Stock'}
-                                </span>
-                                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold border ${
-                                    stats.lowStockCount > 0 
-                                        ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700' 
-                                        : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 border-slate-200 dark:border-slate-600'
-                                }`}>
-                                    {stats.lowStockCount > 0 ? 'تنبيه' : 'متوفر'}
-                                </span>
-                            </div>
-                            <h4 className={`text-2xl font-extrabold font-mono tracking-tight ${stats.lowStockCount > 0 ? 'text-rose-500' : 'text-slate-800 dark:text-white'}`}>
+                        <button
+                            type="button"
+                            onClick={() => setTypeFilter('low_stock')}
+                            className={`text-right rtl:text-right rounded-2xl p-4 border transition-all cursor-pointer hover:shadow-xs active:scale-[0.99] ${
+                                typeFilter === 'low_stock'
+                                    ? 'border-rose-500 ring-2 ring-rose-500/20 shadow-xs'
+                                    : stats.lowStockCount > 0 
+                                    ? 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-300/60 dark:border-rose-700/50 hover:border-rose-400' 
+                                    : 'bg-white dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300'
+                            }`}
+                        >
+                            <span className={`text-xs font-medium block mb-1 ${stats.lowStockCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                                {language === 'ar' ? 'نواقص المخزون' : 'Low Stock'}
+                            </span>
+                            <h4 className={`text-2xl font-bold font-mono tabular-nums ${stats.lowStockCount > 0 ? 'text-rose-500' : 'text-slate-900 dark:text-white'}`}>
                                 {stats.lowStockCount}
                             </h4>
-                            <p className="text-[11px] text-slate-400 mt-1 font-medium">{stats.lowStockCount > 0 ? 'تحتاج لتوريد عاجل' : 'المخزون متوفر بالكامل'}</p>
-                        </div>
+                            <p className="text-[11px] text-slate-400 mt-1">{stats.lowStockCount > 0 ? 'تحتاج لتوريد عاجل' : 'المخزون متوفر بالكامل'}</p>
+                        </button>
                     </div>
 
-                    {/* Filter and Search Bar */}
-                    <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
-                        {/* Type Filters: All, Products, Services, Low Stock */}
-                        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                            {[
-                                { id: 'all', label: language === 'ar' ? `الكل (${stats.total})` : `All (${stats.total})` },
-                                { id: 'product', label: language === 'ar' ? `المنتجات (${stats.productsCount})` : `Products (${stats.productsCount})` },
-                                { id: 'service', label: language === 'ar' ? `الخدمات (${stats.servicesCount})` : `Services (${stats.servicesCount})` },
-                                { id: 'low_stock', label: language === 'ar' ? `النواقص (${stats.lowStockCount})` : `Low Stock (${stats.lowStockCount})` },
-                                { id: 'expiring_soon', label: language === 'ar' ? `أوشك على الانتهاء (${stats.expiringSoonCount})` : `Expiring Soon (${stats.expiringSoonCount})` },
-                                { id: 'expired', label: language === 'ar' ? `منتهي الصلاحية (${stats.expiredCount})` : `Expired (${stats.expiredCount})` },
-                            ].map(filter => (
-                                <button
-                                    key={filter.id}
-                                    onClick={() => setTypeFilter(filter.id as any)}
-                                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
-                                        typeFilter === filter.id
-                                            ? 'bg-primary-600 text-white shadow-xs'
-                                            : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
-                                    }`}
-                                >
-                                    {filter.label}
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="flex items-center gap-2.5 flex-1 max-w-lg justify-end">
-                            <div className="relative flex-1 max-w-xs">
-                                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                    {/* Filter & Search Bar — شريط الفلاتر والبحث السريع */}
+                    <div className="flex flex-col gap-2.5 bg-white dark:bg-slate-800/70 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/60">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                            <div className="relative flex-1 min-w-[220px] max-w-md">
+                                <Search className="absolute left-3 rtl:left-auto rtl:right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
                                 <input
                                     type="text"
                                     placeholder={language === 'ar' ? 'بحث بالاسم، الباركود، الكود...' : 'Search by name or barcode...'}
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full pl-9 pr-8 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
+                                    className="w-full pl-9 pr-8 rtl:pr-9 rtl:pl-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
                                 />
                                 {searchQuery && (
                                     <button
+                                        type="button"
                                         onClick={() => setSearchQuery('')}
-                                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                                        className="absolute right-2.5 rtl:right-auto rtl:left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
                                     >
                                         <X size={14} />
                                     </button>
                                 )}
                             </div>
 
-                            <select 
-                                value={categoryId} 
-                                onChange={(e) => setCategoryId(e.target.value)}
-                                className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none shrink-0"
-                            >
-                                <option value="">{t('all_categories')}</option>
-                                {state.categories.map(c => <option key={c.id} value={c.id}>{language === 'ar' ? c.nameAr : c.nameEn}</option>)}
-                            </select>
-
-                            {/* View Mode Switcher: Table (Default) / Cards */}
-                            <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-700/60 p-1 rounded-xl shrink-0 border border-slate-200 dark:border-slate-600">
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('table')}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                                        viewMode === 'table'
-                                            ? 'bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
-                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                                    }`}
-                                    title={language === 'ar' ? 'عرض جدول بيانات' : 'Table View'}
-                                >
-                                    <Layers size={13} />
-                                    <span>{language === 'ar' ? 'جدول' : 'Table'}</span>
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setViewMode('cards')}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                                        viewMode === 'cards'
-                                            ? 'bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 shadow-xs ring-1 ring-slate-200 dark:ring-slate-700'
-                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                                    }`}
-                                    title={language === 'ar' ? 'عرض كروت' : 'Cards View'}
-                                >
-                                    <Tag size={13} />
-                                    <span>{language === 'ar' ? 'كروت' : 'Cards'}</span>
-                                </button>
+                            <div className="flex items-center gap-2 flex-wrap">
+                                {/* View Mode Switcher */}
+                                <div className="flex items-center gap-0.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl shrink-0 border border-slate-200 dark:border-slate-700">
+                                    <button
+                                        type="button"
+                                        onClick={() => setViewMode('table')}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                                            viewMode === 'table'
+                                                ? 'bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 shadow-xs'
+                                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                        }`}
+                                    >
+                                        <Layers size={13} />
+                                        <span>{language === 'ar' ? 'جدول' : 'Table'}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setViewMode('cards')}
+                                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                                            viewMode === 'cards'
+                                                ? 'bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 shadow-xs'
+                                                : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                                        }`}
+                                    >
+                                        <Tag size={13} />
+                                        <span>{language === 'ar' ? 'كروت' : 'Cards'}</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    {/* Quick Interactive Notice */}
-                    <div className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-300">
-                        <div className="flex items-center gap-2">
-                            <Info size={14} className="text-primary-600 dark:text-primary-400 shrink-0" />
-                            <span className="font-medium">
-                                {language === 'ar' 
-                                    ? 'انقر على أي سطر في الجدول لفتح نافذة إعدادات وتفاصيل الصنف الشاملة (تعديل الأسعار، رصيد الفروع، الباركود، وسجل الحركات).' 
-                                    : 'Click on any row to open the complete item settings window (pricing, branch stock, barcode, and history).'}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                                {[
+                                    { id: 'all', label: language === 'ar' ? 'الكل' : 'All', count: stats.total },
+                                    { id: 'product', label: language === 'ar' ? 'المنتجات' : 'Products', count: stats.productsCount },
+                                    { id: 'service', label: language === 'ar' ? 'الخدمات' : 'Services', count: stats.servicesCount },
+                                    { id: 'low_stock', label: language === 'ar' ? 'النواقص' : 'Low Stock', count: stats.lowStockCount, isAlert: stats.lowStockCount > 0 },
+                                    ...(stats.expiringSoonCount > 0 ? [{ id: 'expiring_soon', label: language === 'ar' ? 'أوشك على الانتهاء' : 'Expiring', count: stats.expiringSoonCount, isWarn: true }] : []),
+                                    ...(stats.expiredCount > 0 ? [{ id: 'expired', label: language === 'ar' ? 'منتهي الصلاحية' : 'Expired', count: stats.expiredCount, isDanger: true }] : []),
+                                ].map(filter => {
+                                    const isActive = typeFilter === filter.id;
+                                    return (
+                                        <button
+                                            key={filter.id}
+                                            type="button"
+                                            onClick={() => setTypeFilter(filter.id as any)}
+                                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                                                isActive
+                                                    ? 'bg-primary-600 text-white shadow-xs'
+                                                    : filter.isAlert && filter.count > 0
+                                                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
+                                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                                            }`}
+                                        >
+                                            <span>{filter.label}</span>
+                                            <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono tabular-nums ${
+                                                isActive
+                                                    ? 'bg-white/20 text-white'
+                                                    : filter.isAlert && filter.count > 0
+                                                    ? 'bg-rose-200 dark:bg-rose-900 text-rose-900 dark:text-rose-100'
+                                                    : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                                            }`}>
+                                                {filter.count}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <span className="text-[11px] font-mono font-bold text-slate-400 whitespace-nowrap">
+                                {language === 'ar' ? `عرض ${filtered.length} صنف` : `${filtered.length} items`}
                             </span>
                         </div>
-                        <span className="text-[11px] font-mono font-bold text-slate-500 dark:text-slate-400">
-                            {language === 'ar' ? `${filtered.length} صنف` : `${filtered.length} items`}
-                        </span>
                     </div>
 
                     {/* Empty State */}
@@ -840,220 +859,195 @@ export const Inventory = () => {
                         <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
                             <div className="overflow-x-auto">
                                 <table className="w-full text-right text-xs">
-                                    <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase text-[11px]">
+                                    <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold text-[11px]">
                                         <tr>
-                                            <th className="py-3 px-3.5 w-10 text-center">#</th>
-                                            <th className="py-3 px-4 min-w-[210px]">{language === 'ar' ? 'اسم الصنف / الباركود' : 'Item / Barcode'}</th>
-                                            <th className="py-3 px-3.5 min-w-[125px]">{language === 'ar' ? 'التصنيف والنوع' : 'Category & Type'}</th>
-                                            <th className="py-3 px-3.5 text-center min-w-[95px]">{language === 'ar' ? 'سعر البيع' : 'Sale Price'}</th>
-                                            <th className="py-3 px-3.5 text-center min-w-[110px]">{language === 'ar' ? 'التكلفة والربح' : 'Cost & Margin'}</th>
-                                            <th className="py-3 px-3.5 text-center min-w-[165px]">{language === 'ar' ? 'المخزون والحالة' : 'Stock & Health'}</th>
-                                            <th className="py-3 px-3.5 text-center min-w-[120px]">{language === 'ar' ? 'الصلاحية والتشغيلة' : 'Expiry & Batch'}</th>
-                                            <th className="py-3 px-4 text-center w-36">{language === 'ar' ? 'الإعدادات' : 'Actions'}</th>
+                                            <th className="py-3 px-3 w-12 text-center align-middle">#</th>
+                                            <th className="py-3 px-4 min-w-[180px] align-middle">{language === 'ar' ? 'الصنف' : 'Item'}</th>
+                                            <th className="py-3 px-3 text-center whitespace-nowrap align-middle">{language === 'ar' ? 'التصنيف' : 'Type'}</th>
+                                            <th className="py-3 px-3 text-center whitespace-nowrap align-middle">{language === 'ar' ? 'سعر البيع' : 'Sale Price'}</th>
+                                            <th className="py-3 px-3 text-center whitespace-nowrap align-middle">{language === 'ar' ? 'التكلفة والربح' : 'Cost & Profit'}</th>
+                                            <th className="py-3 px-3 text-center whitespace-nowrap align-middle">{language === 'ar' ? 'المخزون' : 'Stock'}</th>
+                                            <th className="py-3 px-3 text-center whitespace-nowrap align-middle">{language === 'ar' ? 'الصلاحية' : 'Expiry'}</th>
+                                            <th className="py-3 px-4 text-center whitespace-nowrap align-middle">{language === 'ar' ? 'الإجراءات' : 'Actions'}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 font-medium">
                                         {paginatedItems.map((item, index) => {
                                             const isProduct = item.type === 'product';
                                             const curBranchQty = getItemBranchStock(item, state.settings.currentLocationId || '1');
-                                            const isLowStock = isProduct && item.trackStock && curBranchQty <= item.alertThreshold;
-                                            const isOutOfStock = isProduct && item.trackStock && curBranchQty <= 0;
-                                            const categoryName = state.categories.find(c => c.id === item.categoryId)?.nameAr || state.categories.find(c => c.id === item.categoryId)?.nameEn;
+                                            const isOutOfStock = isProduct && curBranchQty <= 0;
+                                            const isLowStock = isProduct && curBranchQty > 0 && curBranchQty <= (item.alertThreshold || 5);
                                             const profitPerUnit = item.cost ? (item.price - item.cost) : 0;
                                             const markupPct = item.cost && item.cost > 0 ? Math.round(((item.price - item.cost) / item.cost) * 100) : 0;
 
                                             return (
                                                 <tr
                                                     key={item.id}
-                                                    onClick={() => handleOpenItemSettings(item)}
-                                                    className="group cursor-pointer hover:bg-primary-50/50 dark:hover:bg-primary-950/20 transition-all duration-150"
-                                                    title={language === 'ar' ? 'انقر لفتح نافذة إعدادات وتفاصيل الصنف' : 'Click to open item settings'}
+                                                    className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-all duration-150"
                                                 >
                                                     {/* Row Index */}
-                                                    <td className="py-3.5 px-3.5 text-center font-mono text-[11px] text-slate-400 group-hover:text-primary-600 font-bold">
+                                                    <td className="py-3 px-3 text-center font-mono text-[11px] text-slate-400 group-hover:text-primary-600 font-bold align-middle">
                                                         {(currentPage - 1) * PAGE_SIZE + index + 1}
                                                     </td>
 
-                                                    {/* Item Name & Barcode */}
-                                                    <td className="py-3.5 px-4">
-                                                        <div className="flex flex-col">
-                                                            <div className="flex items-center gap-1.5">
-                                                                <span className="font-bold text-slate-800 dark:text-slate-100 text-sm group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
+                                                    {/* Item Name & Barcode (Clicking opens item settings / quantity directly) */}
+                                                    <td 
+                                                        className="py-3 px-4 align-middle cursor-pointer"
+                                                        onClick={() => handleOpenItemSettings(item, isProduct ? 'stock' : 'general')}
+                                                        title={language === 'ar' ? (isProduct ? 'انقر لتعديل الكميات والمخزون بضغطة واحدة' : 'انقر لتعديل بيانات الصنف') : (isProduct ? 'Click to adjust stock & quantity' : 'Click to edit item')}
+                                                    >
+                                                        <div className="flex flex-col group/name">
+                                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                                <span className="font-bold text-slate-900 dark:text-slate-100 text-xs sm:text-sm group-hover/name:text-primary-500 transition-colors">
                                                                     {language === 'ar' ? item.nameAr : (item.nameEn || item.nameAr)}
                                                                 </span>
                                                                 {item.returnable === false && (
-                                                                    <span className="text-[9px] px-1 py-0.2 rounded bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300">
+                                                                    <span className="text-[9px] px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 font-bold">
                                                                         {language === 'ar' ? 'لا يرد' : 'No Return'}
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            {item.nameEn && language === 'ar' && (
-                                                                <span className="text-[11px] text-slate-400 font-normal">{item.nameEn}</span>
+                                                            {item.nameEn && item.nameEn.trim() !== item.nameAr?.trim() && language === 'ar' && (
+                                                                <span className="text-[11px] text-slate-400 font-normal mt-0.5">{item.nameEn}</span>
                                                             )}
                                                             {item.barcode && (
                                                                 <div className="flex items-center gap-1 text-[10px] font-mono text-slate-400 mt-0.5">
-                                                                    <Tag size={10} />
+                                                                    <Tag size={10} className="text-slate-400" />
                                                                     <span>{item.barcode}</span>
                                                                 </div>
                                                             )}
                                                         </div>
                                                     </td>
 
-                                                    {/* Category & Type */}
-                                                    <td className="py-3.5 px-3.5">
-                                                        <div className="flex flex-col gap-1 items-start">
-                                                            {categoryName ? (
-                                                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                                                                    <Tag size={10} className="text-slate-400" />
-                                                                    {categoryName}
-                                                                </span>
-                                                            ) : (
-                                                                <span className="text-[11px] text-slate-400 italic">بدون تصنيف</span>
-                                                            )}
+                                                    {/* Category */}
+                                                    <td className="py-3 px-3 text-center align-middle whitespace-nowrap">
+                                                        <div className="flex items-center justify-center">
                                                             {isProduct ? (
-                                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-200/50 dark:border-blue-900/50">
-                                                                    <Package size={10} />
-                                                                    {language === 'ar' ? 'منتج ملموس' : 'Product'}
+                                                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                                                    <Package size={12} className="text-sky-500" />
+                                                                    <span>{language === 'ar' ? 'منتج ملموس' : 'Product'}</span>
                                                                 </span>
                                                             ) : (
-                                                                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-900/50">
-                                                                    <Scissors size={10} />
-                                                                    {language === 'ar' ? 'خدمة صالون' : 'Service'}
+                                                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                                                    <Scissors size={12} className="text-blue-400" />
+                                                                    <span>{language === 'ar' ? 'خدمة صالون' : 'Service'}</span>
                                                                 </span>
                                                             )}
                                                         </div>
                                                     </td>
 
                                                     {/* Sale Price */}
-                                                    <td className="py-3.5 px-3.5 text-center">
-                                                        <span className="font-extrabold text-sm font-mono text-primary-600 dark:text-primary-400">
-                                                            {formatNumber(item.price)} {t('egp')}
+                                                    <td className="py-3 px-3 text-center align-middle whitespace-nowrap">
+                                                        <span className="font-mono font-bold text-xs sm:text-sm text-slate-900 dark:text-white tabular-nums">
+                                                            {formatNumber(item.price)} <span className="text-[10px] text-slate-400 font-sans font-normal">{t('egp')}</span>
                                                         </span>
                                                     </td>
 
                                                     {/* Cost & Margin */}
-                                                    <td className="py-3.5 px-3.5 text-center">
+                                                    <td className="py-3 px-3 text-center align-middle whitespace-nowrap">
                                                         {isProduct && item.cost !== undefined && item.cost > 0 ? (
                                                             <div className="flex flex-col items-center">
-                                                                <span className="font-mono text-xs text-slate-600 dark:text-slate-300 font-semibold">
+                                                                <span className="font-mono text-xs text-slate-700 dark:text-slate-300 font-semibold tabular-nums">
                                                                     {formatNumber(item.cost)} {t('egp')}
                                                                 </span>
                                                                 {item.price > item.cost && (
-                                                                    <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded-full mt-0.5 border border-emerald-200/60 dark:border-emerald-800/60 font-mono">
-                                                                        +{markupPct}% ({formatNumber(profitPerUnit)})
+                                                                    <span className="text-[10px] font-mono font-bold text-emerald-500 tabular-nums">
+                                                                        +{formatNumber(profitPerUnit)} ({markupPct}%)
                                                                     </span>
                                                                 )}
                                                             </div>
                                                         ) : (
-                                                            <span className="text-slate-400 font-mono text-xs">-</span>
+                                                            <span className="text-slate-400 text-xs font-mono">-</span>
                                                         )}
                                                     </td>
 
-                                                    {/* Stock Quantity & Health */}
-                                                    <td className="py-3.5 px-3.5 text-center">
+                                                    {/* Stock Quantity (Clean & clickable to adjust quantity) */}
+                                                    <td 
+                                                        className="py-3 px-3 text-center align-middle whitespace-nowrap"
+                                                        onClick={(e) => {
+                                                            if (isProduct) {
+                                                                e.stopPropagation();
+                                                                handleOpenItemSettings(item, 'stock');
+                                                            }
+                                                        }}
+                                                    >
                                                         {isProduct ? (
-                                                            <div className="flex flex-col items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                                                                <div className="flex items-center gap-1.5">
-                                                                    <span className={`font-mono font-bold text-xs px-2.5 py-0.5 rounded-lg border ${
-                                                                        isOutOfStock
-                                                                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-200 border-rose-300 dark:border-rose-800'
-                                                                            : isLowStock
-                                                                            ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-200 border-amber-300 dark:border-amber-800'
-                                                                            : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200 border-emerald-300 dark:border-emerald-800'
-                                                                    }`}>
-                                                                        {curBranchQty} {language === 'ar' ? 'قطعة' : 'pcs'}
-                                                                    </span>
-                                                                    <div className="flex items-center gap-0.5">
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => handleQuickQuantityDelta(item, -1)}
-                                                                            disabled={curBranchQty <= 0}
-                                                                            className="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold flex items-center justify-center disabled:opacity-30 transition-colors"
-                                                                            title="-1"
-                                                                        >
-                                                                            -
-                                                                        </button>
-                                                                        <button
-                                                                            type="button"
-                                                                            onClick={() => handleQuickQuantityDelta(item, 1)}
-                                                                            className="w-5 h-5 rounded bg-primary-50 hover:bg-primary-100 dark:bg-primary-950/50 text-primary-700 dark:text-primary-300 font-bold flex items-center justify-center transition-colors"
-                                                                            title="+1"
-                                                                        >
-                                                                            +
-                                                                        </button>
-                                                                    </div>
-                                                                </div>
-                                                                {/* Mini stock health bar */}
-                                                                {item.trackStock && (
-                                                                    <div className="w-24 h-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                                                                        <div
-                                                                            className={`h-full rounded-full transition-all duration-300 ${
-                                                                                isOutOfStock ? 'bg-rose-500 w-full' : isLowStock ? 'bg-amber-500' : 'bg-emerald-500'
-                                                                            }`}
-                                                                            style={{
-                                                                                width: isOutOfStock ? '100%' : `${Math.min(100, Math.max(10, (curBranchQty / Math.max((item.alertThreshold || 5) * 3, 10)) * 100))}%`
-                                                                            }}
-                                                                        />
-                                                                    </div>
-                                                                )}
+                                                            <div 
+                                                                className="inline-flex flex-col items-center justify-center gap-0.5 cursor-pointer group/stock"
+                                                                title={language === 'ar' ? 'انقر لتعديل الكمية والمخزون' : 'Click to adjust stock quantity'}
+                                                            >
+                                                                <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-mono font-bold border transition-transform group-hover/stock:scale-105 ${
+                                                                    isOutOfStock
+                                                                        ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                                                                        : isLowStock
+                                                                        ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                                                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700'
+                                                                }`}>
+                                                                    <span className={`w-1.5 h-1.5 rounded-full ${isOutOfStock ? 'bg-rose-500' : isLowStock ? 'bg-rose-500' : 'bg-emerald-500'}`}></span>
+                                                                    <span>{curBranchQty} {language === 'ar' ? 'قطعة' : 'pcs'}</span>
+                                                                </span>
+                                                                <span className="text-[10px] text-slate-400 font-medium">
+                                                                    {isOutOfStock ? (language === 'ar' ? 'نفذ من المخزن' : 'Out of stock') : isLowStock ? (language === 'ar' ? 'أوشك على النفاد' : 'Low stock') : (language === 'ar' ? 'متوفر بالمخزن' : 'In stock')}
+                                                                </span>
                                                             </div>
                                                         ) : (
-                                                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-purple-600 dark:text-purple-400 bg-purple-50 dark:bg-purple-950/40 px-2 py-0.5 rounded-md border border-purple-200/50 dark:border-purple-800/40">
-                                                                <Scissors size={11} />
-                                                                <span>{language === 'ar' ? 'خدمة صالون' : 'Service'}</span>
+                                                            <span className="text-xs text-slate-400 font-medium">
+                                                                {language === 'ar' ? 'متاح دائماً' : 'Always Available'}
                                                             </span>
                                                         )}
                                                     </td>
 
-                                                    {/* Expiry & Batch */}
-                                                    <td className="py-3.5 px-3.5 text-center">
+                                                    {/* Expiry */}
+                                                    <td className="py-3 px-3 text-center align-middle whitespace-nowrap">
                                                         {isProduct && item.expiryDate ? (
                                                             <div className="flex flex-col items-center gap-0.5">
-                                                                <span className="text-[11px] font-mono text-slate-600 dark:text-slate-300 font-medium">
+                                                                <span className="text-[11px] font-mono text-slate-700 dark:text-slate-300 font-semibold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md border border-slate-200 dark:border-slate-700 whitespace-nowrap">
                                                                     {item.expiryDate}
                                                                 </span>
                                                                 {item.batchNumber && (
-                                                                    <span className="text-[9px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 px-1 py-0.2 rounded">
+                                                                    <span className="text-[9px] font-mono text-slate-400 whitespace-nowrap">
                                                                         #{item.batchNumber}
                                                                     </span>
                                                                 )}
                                                             </div>
                                                         ) : (
-                                                            <span className="text-slate-400 text-xs">-</span>
+                                                            <span className="text-slate-400 text-xs font-mono">-</span>
                                                         )}
                                                     </td>
 
-                                                    {/* Settings & Actions */}
-                                                    <td className="py-3.5 px-4 text-center" onClick={(e) => e.stopPropagation()}>
+                                                    {/* Actions */}
+                                                    <td className="py-3 px-4 text-center align-middle whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                                                         <div className="flex items-center justify-center gap-1.5">
                                                             <button
                                                                 type="button"
-                                                                onClick={() => handleOpenItemSettings(item)}
-                                                                className="flex items-center gap-1 py-1 px-2.5 rounded-lg text-xs font-bold bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200/80 dark:border-primary-800/70 hover:bg-primary-100 hover:shadow-xs transition-all"
-                                                                title={language === 'ar' ? 'فتح كافة إعدادات وتفاصيل الصنف' : 'Open Item Settings'}
+                                                                onClick={() => handleOpenItemSettings(item, 'general')}
+                                                                className="h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                                                                title={language === 'ar' ? 'تعديل وتفاصيل الصنف' : 'Edit Item'}
                                                             >
-                                                                <Settings size={13} className="text-primary-600 dark:text-primary-400" />
-                                                                <span>{language === 'ar' ? 'الإعدادات' : 'Settings'}</span>
+                                                                <Edit size={13} className="text-slate-500" />
+                                                                <span>{language === 'ar' ? 'تعديل' : 'Edit'}</span>
                                                             </button>
 
-                                                            {isProduct && (
+                                                            {isProduct ? (
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => {
                                                                         setBarcodeModalItem(item);
                                                                         setBarcodeLabelCount(1);
                                                                     }}
-                                                                    className="p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                                                                    title={language === 'ar' ? 'طباعة ملصق باركود' : 'Print Barcode'}
+                                                                    className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                                                                    title={language === 'ar' ? 'طباعة باركود' : 'Print Barcode'}
                                                                 >
                                                                     <Printer size={13} />
                                                                 </button>
+                                                            ) : (
+                                                                <div className="w-8 h-8" />
                                                             )}
 
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setItemToDelete(item)}
-                                                                className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                                                                className="h-8 w-8 rounded-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 border border-transparent hover:border-rose-200 dark:hover:border-rose-800/40 flex items-center justify-center transition-colors cursor-pointer"
                                                                 title={language === 'ar' ? 'حذف الصنف' : 'Delete'}
                                                             >
                                                                 <Trash2 size={13} />
@@ -1081,29 +1075,23 @@ export const Inventory = () => {
                                         key={item.id} 
                                         onClick={() => handleOpenItemSettings(item)}
                                         className={`relative flex flex-col justify-between transition-all hover:shadow-md cursor-pointer ${
-                                            isLowStock ? 'border-amber-300 dark:border-amber-700/80 bg-amber-50/20 dark:bg-amber-950/10' : ''
+                                            isLowStock ? 'border-rose-300 dark:border-rose-700/80 bg-rose-50/20 dark:bg-rose-950/10' : ''
                                         }`}
                                     >
                                         <div>
                                             {/* Card Top: Badges & Category */}
                                             <div className="flex justify-between items-start gap-2 mb-2.5">
                                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                                    {/* Product or Service Badge */}
+                                                    {/* Product or Service Badge Only */}
                                                     {isProduct ? (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 border border-blue-200/60 dark:border-blue-800/60">
-                                                            <Package size={12} />
-                                                            {language === 'ar' ? 'منتج' : 'Product'}
+                                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25">
+                                                            <Package size={13} />
+                                                            <span>{language === 'ar' ? 'منتج ملموس' : 'Product'}</span>
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200/60 dark:border-purple-800/60">
-                                                            <Scissors size={12} />
-                                                            {language === 'ar' ? 'خدمة صالون' : 'Service'}
-                                                        </span>
-                                                    )}
-
-                                                    {categoryName && (
-                                                        <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium">
-                                                            {categoryName}
+                                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25">
+                                                            <Scissors size={13} />
+                                                            <span>{language === 'ar' ? 'خدمة صالون' : 'Service'}</span>
                                                         </span>
                                                     )}
                                                 </div>
@@ -1120,7 +1108,7 @@ export const Inventory = () => {
                                             <h3 className="font-bold text-base text-slate-800 dark:text-slate-100 leading-snug">
                                                 {language === 'ar' ? item.nameAr : (item.nameEn || item.nameAr)}
                                             </h3>
-                                            {item.nameEn && language === 'ar' && (
+                                            {item.nameEn && item.nameEn.trim() !== item.nameAr?.trim() && language === 'ar' && (
                                                 <p className="text-xs text-slate-400 font-medium">{item.nameEn}</p>
                                             )}
 
@@ -1157,7 +1145,7 @@ export const Inventory = () => {
                                                                     curBranchQty <= 0
                                                                         ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 border border-rose-300'
                                                                         : isLowStock 
-                                                                        ? 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300' 
+                                                                        ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200 border border-rose-300' 
                                                                         : 'bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100'
                                                                 }`}>
                                                                     {curBranchQty} {language === 'ar' ? 'قطعة' : 'pcs'}
@@ -1187,7 +1175,7 @@ export const Inventory = () => {
                                                         {item.trackStock && (
                                                             <div className="pt-1.5">
                                                                 <div className="flex justify-between items-center text-[10px] mb-1 font-medium">
-                                                                    <span className={curBranchQty <= 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : isLowStock ? 'text-amber-600 dark:text-amber-400 font-bold' : 'text-slate-500 dark:text-slate-400'}>
+                                                                    <span className={curBranchQty <= 0 ? 'text-rose-600 dark:text-rose-400 font-bold' : isLowStock ? 'text-rose-600 dark:text-rose-400 font-bold' : 'text-slate-500 dark:text-slate-400'}>
                                                                         {curBranchQty <= 0 
                                                                             ? (language === 'ar' ? 'نفد المخزون تماماً' : 'Out of stock')
                                                                             : isLowStock 
@@ -1204,7 +1192,7 @@ export const Inventory = () => {
                                                                             curBranchQty <= 0 
                                                                                 ? 'bg-rose-500 w-full' 
                                                                                 : isLowStock 
-                                                                                ? 'bg-amber-500' 
+                                                                                ? 'bg-rose-500' 
                                                                                 : 'bg-emerald-500'
                                                                         }`}
                                                                         style={{ 
@@ -1227,7 +1215,7 @@ export const Inventory = () => {
 
                                             {/* Low stock alert badge */}
                                             {isLowStock && (
-                                                <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 text-xs font-bold mb-2 bg-amber-100/60 dark:bg-amber-900/40 px-2.5 py-1 rounded-lg border border-amber-300/60">
+                                                <div className="flex items-center gap-1.5 text-rose-700 dark:text-rose-400 text-xs font-bold mb-2 bg-rose-100/60 dark:bg-rose-900/40 px-2.5 py-1 rounded-lg border border-rose-300/60">
                                                     <AlertCircle size={14} />
                                                     <span>{t('low_stock')} ({language === 'ar' ? `المتبقي ${item.quantity} - حد التنبيه ${item.alertThreshold}` : `Remaining ${item.quantity}`})</span>
                                                 </div>
@@ -1250,7 +1238,7 @@ export const Inventory = () => {
                                                                 <span>ينتهي خلال {diffDays} يوم ({item.expiryDate})</span>
                                                             </span>
                                                         ) : diffDays <= 60 ? (
-                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
+                                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-800">
                                                                 <span>ينتهي خلال {diffDays} يوم</span>
                                                             </span>
                                                         ) : (
@@ -1270,14 +1258,14 @@ export const Inventory = () => {
 
                                         {/* Card Actions Footer: Settings, Barcode, Delete */}
                                         <div className="flex items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-700/60 mt-2" onClick={(e) => e.stopPropagation()}>
-                                            {/* Settings Button */}
+                                            {/* Edit / Settings Button */}
                                             <button
                                                 type="button"
                                                 onClick={() => handleOpenItemSettings(item)}
-                                                className="flex-1 flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-bold bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800/60 hover:bg-primary-100 transition-colors"
+                                                className="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800/60 hover:bg-primary-100 transition-all cursor-pointer active:scale-95"
                                             >
-                                                <Settings size={13} />
-                                                <span>{language === 'ar' ? 'الإعدادات' : 'Settings'}</span>
+                                                <Edit size={14} />
+                                                <span>{language === 'ar' ? 'تعديل وتفاصيل' : 'Edit'}</span>
                                             </button>
 
                                             {/* Barcode Print Button (for products) */}
@@ -1288,10 +1276,10 @@ export const Inventory = () => {
                                                         setBarcodeModalItem(item);
                                                         setBarcodeLabelCount(1);
                                                     }}
-                                                    className="flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-colors"
+                                                    className="flex items-center justify-center gap-1 py-2 px-3 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition-all cursor-pointer"
                                                     title={language === 'ar' ? 'طباعة ملصق باركود' : 'Print Barcode'}
                                                 >
-                                                    <Printer size={13} />
+                                                    <Printer size={14} />
                                                 </button>
                                             )}
 
@@ -1299,7 +1287,7 @@ export const Inventory = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => setItemToDelete(item)}
-                                                className="flex items-center justify-center p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-800 transition-colors"
+                                                className="flex items-center justify-center p-2 rounded-xl text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-800 transition-all cursor-pointer"
                                                 title={language === 'ar' ? 'حذف الصنف' : 'Delete'}
                                             >
                                                 <Trash2 size={15} />
@@ -1356,7 +1344,7 @@ export const Inventory = () => {
                             <div className="flex items-center gap-3">
                                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                                     settingsForm.type === 'service' 
-                                        ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400' 
+                                        ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400' 
                                         : 'bg-primary-100 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400'
                                 }`}>
                                     {settingsForm.type === 'service' ? <Scissors size={20} /> : <Package size={20} />}
@@ -1368,7 +1356,7 @@ export const Inventory = () => {
                                         </h3>
                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                                             settingsForm.type === 'service'
-                                                ? 'bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300'
+                                                ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
                                                 : 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
                                         }`}>
                                             {settingsForm.type === 'service' ? (language === 'ar' ? 'خدمة صالون' : 'Service') : (language === 'ar' ? 'منتج ملموس' : 'Product')}
@@ -1483,7 +1471,7 @@ export const Inventory = () => {
                                                 onClick={() => setSettingsForm(prev => prev ? ({ ...prev, type: 'service', trackStock: false, quantity: 0 }) : null)}
                                                 className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
                                                     settingsForm.type === 'service'
-                                                        ? 'bg-purple-50 dark:bg-purple-950/60 border-purple-500 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20'
+                                                        ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20'
                                                         : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                                                 }`}
                                             >
@@ -1836,12 +1824,12 @@ export const Inventory = () => {
                                                 <Printer size={15} className="text-primary-600" />
                                                 <span>{language === 'ar' ? 'طباعة ملصقات الباركود لهذا الصنف' : 'Print Barcode Labels'}</span>
                                             </h5>
-                                            <span className="font-mono text-xs text-slate-400">#{settingsForm.barcode || settingsForm.id.slice(0,8)}</span>
+                                            <span className="font-mono text-xs text-slate-400">#{settingsForm.barcode || String(settingsForm.id || '').slice(0, 8)}</span>
                                         </div>
                                         <div className="p-3 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-col items-center">
                                             <div 
                                                 className="overflow-hidden max-w-full"
-                                                dangerouslySetInnerHTML={{ __html: generateCode128Svg(settingsForm.barcode || settingsForm.id.slice(0, 8), { height: 42, moduleWidth: 1.5, showText: true, fontSize: 10 }) }}
+                                                dangerouslySetInnerHTML={{ __html: generateCode128Svg(settingsForm.barcode || String(settingsForm.id || '').slice(0, 8), { height: 42, moduleWidth: 1.5, showText: true, fontSize: 10 }) }}
                                             />
                                             <div className="text-xs font-extrabold text-primary-600 dark:text-primary-400 mt-1">
                                                 {formatNumber(settingsForm.price)} {t('egp')}
@@ -1875,9 +1863,9 @@ export const Inventory = () => {
                                     </div>
 
                                     {/* Quick Waste / Internal Use Tool */}
-                                    <div className="p-4 bg-amber-50/50 dark:bg-amber-950/20 rounded-xl border border-amber-200 dark:border-amber-800/60 space-y-3">
-                                        <h5 className="font-bold text-xs text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-                                            <Flask size={15} className="text-amber-600" />
+                                    <div className="p-4 bg-rose-50/50 dark:bg-rose-950/20 rounded-xl border border-rose-200 dark:border-rose-800/60 space-y-3">
+                                        <h5 className="font-bold text-xs text-rose-800 dark:text-rose-300 flex items-center gap-1.5">
+                                            <Flask size={15} className="text-rose-600" />
                                             <span>{language === 'ar' ? 'تسجيل هالك أو استهلاك صالون فوري' : 'Record Waste or Internal Consumption'}</span>
                                         </h5>
                                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1963,9 +1951,9 @@ export const Inventory = () => {
                                                     const typeLabels: Record<string, { label: string; color: string }> = {
                                                         sale: { label: language === 'ar' ? 'مبيعات' : 'Sale', color: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' },
                                                         purchase: { label: language === 'ar' ? 'شراء وتوريد' : 'Purchase', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' },
-                                                        adjustment: { label: language === 'ar' ? 'تسوية جردية' : 'Adjustment', color: 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300' },
+                                                        adjustment: { label: language === 'ar' ? 'تسوية جردية' : 'Adjustment', color: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' },
                                                         refund: { label: language === 'ar' ? 'مرتجع' : 'Refund', color: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' },
-                                                        transfer: { label: language === 'ar' ? 'تحويل فروع' : 'Transfer', color: 'bg-purple-50 text-purple-700 dark:bg-purple-950/60 dark:text-purple-300' },
+                                                        transfer: { label: language === 'ar' ? 'تحويل فروع' : 'Transfer', color: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' },
                                                     };
                                                     const conf = typeLabels[h.type] || { label: h.type, color: 'bg-slate-100 text-slate-700' };
                                                     return (
@@ -2048,7 +2036,7 @@ export const Inventory = () => {
                     <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden animate-scale-up max-h-[92vh] flex flex-col">
                         <div className="flex justify-between items-center p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 shrink-0">
                             <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                {itemForm.type === 'service' ? <Scissors size={18} className="text-purple-600" /> : <Package size={18} className="text-primary-600" />}
+                                {itemForm.type === 'service' ? <Scissors size={18} className="text-blue-600" /> : <Package size={18} className="text-primary-600" />}
                                 {editingItem 
                                     ? (language === 'ar' ? `تعديل الصنف: ${editingItem.nameAr}` : `Edit: ${editingItem.nameAr}`)
                                     : (language === 'ar' ? 'إضافة صنف جديد (منتج أو خدمة)' : 'Add New Item')}
@@ -2086,7 +2074,7 @@ export const Inventory = () => {
                                         onClick={() => setItemForm(prev => ({ ...prev, type: 'service', trackStock: false, quantity: 0 }))}
                                         className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
                                             itemForm.type === 'service'
-                                                ? 'bg-purple-50 dark:bg-purple-950/60 border-purple-500 text-purple-700 dark:text-purple-300 ring-2 ring-purple-500/20'
+                                                ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20'
                                                 : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50'
                                         }`}
                                     >
@@ -2343,9 +2331,9 @@ export const Inventory = () => {
             {wasteModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4 animate-fade-in">
                     <div className="bg-white dark:bg-slate-800 rounded-xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden animate-scale-up">
-                        <div className="flex justify-between items-center p-4 border-b border-slate-200 dark:border-slate-700 bg-amber-50/50 dark:bg-amber-950/20">
+                        <div className="flex justify-between items-center p-4 border-b border-slate-200 dark:border-slate-700 bg-rose-50/50 dark:bg-rose-950/20">
                             <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                <Flask size={18} className="text-amber-600" />
+                                <Flask size={18} className="text-rose-600" />
                                 {language === 'ar' ? 'تسجيل استهلاك صالون / هالك' : 'Record Internal Consumption / Waste'}
                             </h3>
                             <button
@@ -2457,11 +2445,11 @@ export const Inventory = () => {
                                     {language === 'ar' ? barcodeModalItem.nameAr : barcodeModalItem.nameEn}
                                 </div>
                                 <div className="font-mono text-xs text-slate-500 dark:text-slate-400">
-                                    {barcodeModalItem.barcode || barcodeModalItem.id.slice(0, 8)}
+                                    {barcodeModalItem.barcode || String(barcodeModalItem.id || '').slice(0, 8)}
                                 </div>
                                 <div 
                                     className="p-2 bg-white rounded-lg border border-slate-200 shadow-sm flex items-center justify-center my-2 overflow-hidden"
-                                    dangerouslySetInnerHTML={{ __html: generateCode128Svg(barcodeModalItem.barcode || barcodeModalItem.id.slice(0, 8), { height: 46, moduleWidth: 1.6, showText: true, fontSize: 10 }) }}
+                                    dangerouslySetInnerHTML={{ __html: generateCode128Svg(barcodeModalItem.barcode || String(barcodeModalItem.id || '').slice(0, 8), { height: 46, moduleWidth: 1.6, showText: true, fontSize: 10 }) }}
                                 />
                                 <div className="font-bold text-primary-600 dark:text-primary-400 text-sm">
                                     {barcodeModalItem.price} {t('egp')}

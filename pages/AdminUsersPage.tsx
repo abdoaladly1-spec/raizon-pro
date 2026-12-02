@@ -1,11 +1,12 @@
-/* تم تطوير وتحديث صفحة المستخدمين (نظام ProCashier) */
+﻿/* تم تطوير وتحديث صفحة المستخدمين (نظام ProCashier) */
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { 
     Users, User, Shield, Search, Plus, Edit, Trash2, KeyRound, Key, 
     Lock, Check, X, Clock, Activity, AlertTriangle, Eye, EyeOff, 
-    MoreVertical, ChevronDown, CheckCircle2, Building, RefreshCw, XCircle
+    MoreVertical, ChevronDown, CheckCircle2, Building, RefreshCw, XCircle,
+    Award, Sparkles
 } from '../components/Icons';
 import { User as UserType, AuditLog } from '../types';
 import { Card, Button, Input, ModalShell, ConfirmModal } from '../components/ui';
@@ -212,9 +213,14 @@ export const AdminUsers = () => {
         }
     };
 
-    // التصفية والبحث
+    // التحقق من حساب المالك الرئيسي الموحد
+    const isMasterOwner = (u: UserType) => {
+        return (u.username || '').toLowerCase() === 'admin' || (u.role === 'admin' && (u.id === currentUser?.id || u.username === currentUser?.username));
+    };
+
+    // التصفية والبحث مع تثبيت حساب المالك في المقدمة
     const visibleUsers = useMemo(() => {
-        return state.users
+        const list = state.users
             .filter(u => !u.hidden)
             .filter(u => {
                 if (roleFilter === 'all') return true;
@@ -229,7 +235,17 @@ export const AdminUsers = () => {
                     (u.role === 'admin' ? 'مدير' : 'كاشير').includes(q)
                 );
             });
-    }, [state.users, roleFilter, query]);
+
+        return list.sort((a, b) => {
+            const aIsMaster = (a.username || '').toLowerCase() === 'admin' || (a.role === 'admin' && a.id === currentUser?.id);
+            const bIsMaster = (b.username || '').toLowerCase() === 'admin' || (b.role === 'admin' && b.id === currentUser?.id);
+            if (aIsMaster && !bIsMaster) return -1;
+            if (!aIsMaster && bIsMaster) return 1;
+            if (a.role === 'admin' && b.role !== 'admin') return -1;
+            if (a.role !== 'admin' && b.role === 'admin') return 1;
+            return a.name.localeCompare(b.name);
+        });
+    }, [state.users, roleFilter, query, currentUser]);
 
     // الإحصائيات
     const adminCount = state.users.filter(u => u.role === 'admin' && u.active && !u.hidden).length;
@@ -237,12 +253,14 @@ export const AdminUsers = () => {
     const activeCount = state.users.filter(u => u.active && !u.hidden).length;
 
     const canDelete = (u: UserType) => {
+        if (isMasterOwner(u)) return false;
         if (u.id === currentUser?.id || u.username === currentUser?.username) return false;
         if (u.role === 'admin' && u.active && adminCount <= 1) return false;
         return true;
     };
 
     const canDisable = (u: UserType) => {
+        if (isMasterOwner(u)) return false;
         if (u.id === currentUser?.id || u.username === currentUser?.username) return false;
         if (u.role === 'admin' && u.active && adminCount <= 1) return false;
         return true;
@@ -403,7 +421,7 @@ export const AdminUsers = () => {
             mustChangePassword: quickMustChange
         });
 
-        addToast(language === 'ar' ? `تم تغيير كلمة المرور للمستخدم «${passwordModalUser.name}» بنجاح` : 'Password updated successfully', 'success');
+        addToast(language === 'ar' ? `تم تحديث كلمة مرور «${passwordModalUser.name}» وحفظها على كل الأجهزة` : 'Cashier password updated and synced successfully', 'success');
         setPasswordModalUser(null);
         setQuickPassword('');
         setQuickPasswordConfirm('');
@@ -423,43 +441,85 @@ export const AdminUsers = () => {
             {/* بطاقة الإحصائيات ورأس الصفحة */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
-                        <Users size={20} />
+                    <div className="w-10 h-10 rounded-xl bg-yellow-50 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-400 flex items-center justify-center shrink-0">
+                        <Award size={20} />
                     </div>
                     <div>
-                        <span className="text-[11px] text-slate-400 font-medium block">{language === 'ar' ? 'إجمالي المستخدمين' : 'Total Users'}</span>
-                        <span className="text-lg font-black text-slate-900 dark:text-white">{state.users.filter(u => !u.hidden).length}</span>
+                        <span className="text-[11px] text-slate-400 font-medium block">{language === 'ar' ? 'صاحب الصالون' : 'Salon Owner'}</span>
+                        <span className="text-base font-black text-slate-900 dark:text-white flex items-center gap-1">
+                            <span>1</span>
+                            <span className="text-[10px] text-yellow-600 dark:text-yellow-400 font-bold">({language === 'ar' ? 'حساب موحد' : 'Unified'})</span>
+                        </span>
                     </div>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
-                        <Shield size={20} />
-                    </div>
-                    <div>
-                        <span className="text-[11px] text-slate-400 font-medium block">{language === 'ar' ? 'مدراء النظام' : 'Admins'}</span>
-                        <span className="text-lg font-black text-slate-900 dark:text-white">{adminCount}</span>
-                    </div>
-                </div>
-
-                <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
                         <User size={20} />
                     </div>
                     <div>
-                        <span className="text-[11px] text-slate-400 font-medium block">{language === 'ar' ? 'موظفي الكاشير' : 'Cashiers'}</span>
+                        <span className="text-[11px] text-slate-400 font-medium block">{language === 'ar' ? 'كاشير الفروع' : 'Branch Cashiers'}</span>
                         <span className="text-lg font-black text-slate-900 dark:text-white">{cashierCount}</span>
                     </div>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
-                        <CheckCircle2 size={20} />
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0">
+                        <Building size={20} />
                     </div>
                     <div>
-                        <span className="text-[11px] text-slate-400 font-medium block">{language === 'ar' ? 'الحسابات النشطة' : 'Active Accounts'}</span>
-                        <span className="text-lg font-black text-slate-900 dark:text-white">{activeCount}</span>
+                        <span className="text-[11px] text-slate-400 font-medium block">{language === 'ar' ? 'فروع الصالون' : 'Branches'}</span>
+                        <span className="text-lg font-black text-slate-900 dark:text-white">{state.locations.length}</span>
                     </div>
+                </div>
+
+                <div 
+                    onClick={() => { window.location.hash = '#/staff'; }}
+                    className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 shadow-xs flex items-center gap-3 cursor-pointer transition-colors group"
+                    title={language === 'ar' ? 'انقر للانتقال لإدارة طاقم الاستاف والحلاقين' : 'Manage Staff'}
+                >
+                    <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                        <Users size={20} />
+                    </div>
+                    <div className="flex-1">
+                        <span className="text-[11px] text-slate-400 font-medium block">{language === 'ar' ? 'طاقم الاستاف' : 'Staff'}</span>
+                        <div className="flex items-center justify-between">
+                            <span className="text-lg font-black text-slate-900 dark:text-white">{state.staff.length}</span>
+                            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold group-hover:underline">إدارة ←</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* شريط تحكم سريع ومختصر لصاحب الصالون (حساب موحد) */}
+            <div className="px-4 py-2.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shadow-2xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-extrabold text-xs border border-slate-200 dark:border-slate-700 shrink-0">
+                        <Award size={14} className="text-primary-600 dark:text-primary-400" />
+                        <span>{language === 'ar' ? 'حساب صاحب الصالون' : 'Unified Owner'}</span>
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">
+                        {language === 'ar' ? 'تحكم كامل في الموظفين والكاشير وكلمات المرور، وفتح أي فرع من جهاز تاني' : 'Manage staff, cashiers, passwords & branches'}
+                    </span>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onClick={() => { window.location.hash = '#/staff'; }}
+                        className="px-3 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
+                    >
+                        <Users size={13} />
+                        <span>{language === 'ar' ? 'الاستاف والحلاقين' : 'Staff'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => { window.location.hash = '#/locations'; }}
+                        className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-primary-500/40 text-slate-700 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                    >
+                        <Building size={13} />
+                        <span>{language === 'ar' ? 'الفروع' : 'Branches'}</span>
+                    </button>
                 </div>
             </div>
 
@@ -509,12 +569,13 @@ export const AdminUsers = () => {
                                 <th className="py-3 px-4">{language === 'ar' ? 'الفرع المخصص' : 'Assigned Branch'}</th>
                                 <th className="py-3 px-4">{language === 'ar' ? 'آخر ظهور (الدخول للنظام)' : 'Last Seen'}</th>
                                 <th className="py-3 px-4">{language === 'ar' ? 'الحالة' : 'Status'}</th>
-                                <th className="py-3 px-4 text-center w-16">{language === 'ar' ? 'الإجراءات' : 'Actions'}</th>
+                                <th className="py-3 px-4 text-center min-w-[140px]">{language === 'ar' ? 'كلمة المرور والإجراءات' : 'Password & Actions'}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                             {visibleUsers.map(u => {
                                 const isSelf = u.id === currentUser?.id || u.username === currentUser?.username;
+                                const isMaster = isMasterOwner(u);
                                 const lastSeenTs = getLastSeenTimestamp(u);
                                 const lastSeen = formatLastSeen(lastSeenTs);
                                 const branch = state.locations.find(l => String(l.id) === String(u.locationId));
@@ -522,14 +583,18 @@ export const AdminUsers = () => {
                                 return (
                                     <tr 
                                         key={u.id}
-                                        className={`hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors ${!u.active ? 'opacity-65' : ''}`}
+                                        className={`transition-colors hover:bg-slate-50/70 dark:hover:bg-slate-800/40 ${!u.active ? 'opacity-65' : ''}`}
                                     >
                                         {/* الاسم واسم المستخدم */}
                                         <td className="py-3.5 px-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="relative">
-                                                    <div className="w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700">
-                                                        {u.name.slice(0, 2).toUpperCase()}
+                                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs border ${
+                                                        isMaster 
+                                                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' 
+                                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                                                    }`}>
+                                                        {isMaster ? <Award size={16} /> : u.name.slice(0, 2).toUpperCase()}
                                                     </div>
                                                     <span className={`absolute -bottom-0.5 -end-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900 ${
                                                         u.active ? 'bg-emerald-500' : 'bg-rose-500'
@@ -537,33 +602,43 @@ export const AdminUsers = () => {
                                                 </div>
 
                                                 <div>
-                                                    <div className="flex items-center gap-1.5">
+                                                    <div className="flex items-center gap-1.5 flex-wrap">
                                                         <span className="font-extrabold text-slate-900 dark:text-white text-sm">
                                                             {u.name}
                                                         </span>
-                                                        {isSelf && (
+                                                        {isMaster && (
+                                                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 font-bold border border-yellow-500/30">
+                                                                {language === 'ar' ? 'صاحب الصالون' : 'Salon Owner'}
+                                                            </span>
+                                                        )}
+                                                        {isSelf && !isMaster && (
                                                             <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border border-slate-300 dark:border-slate-700">
                                                                 {language === 'ar' ? 'حسابك الحالي' : 'You'}
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <span className="font-mono text-[11px] text-slate-400 block">@{u.username}</span>
+                                                    <span dir="ltr" className="font-mono text-[11px] text-slate-400 inline-block">@{u.username}</span>
                                                 </div>
                                             </div>
                                         </td>
 
                                         {/* الرتبة */}
                                         <td className="py-3.5 px-4">
-                                            {u.role === 'admin' ? (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-[11px] border border-slate-300 dark:border-slate-700">
-                                                    <Shield size={13} className="text-slate-500" />
-                                                    <span>{language === 'ar' ? 'مدير النظام' : 'Administrator'}</span>
+                                            {isMaster ? (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 font-bold text-[11px] border border-yellow-500/30">
+                                                    <Award size={13} className="text-yellow-500" />
+                                                    <span>{language === 'ar' ? 'صاحب الصالون (تحكم كامل)' : 'Master Owner'}</span>
+                                                </span>
+                                            ) : u.role === 'admin' ? (
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 font-bold text-[11px] border border-yellow-500/25">
+                                                    <Shield size={13} className="text-yellow-500" />
+                                                    <span>{language === 'ar' ? 'مدير نظام' : 'Administrator'}</span>
                                                 </span>
                                             ) : (
                                                 <div>
-                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold text-[11px] border border-blue-200 dark:border-blue-800">
-                                                        <User size={13} className="text-blue-500" />
-                                                        <span>{language === 'ar' ? 'كاشير' : 'Cashier'}</span>
+                                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-[11px] border border-slate-200 dark:border-slate-700">
+                                                        <User size={13} className="text-slate-500" />
+                                                        <span>{language === 'ar' ? 'كاشير مبيعات' : 'Cashier'}</span>
                                                     </span>
                                                     <span className="text-[10px] text-slate-500 dark:text-slate-400 font-bold block mt-0.5 font-mono">
                                                         {u.permissions?.length || 0} {language === 'ar' ? 'صلاحيات' : 'perms'}
@@ -574,12 +649,19 @@ export const AdminUsers = () => {
 
                                         {/* الفرع */}
                                         <td className="py-3.5 px-4">
-                                            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
-                                                <Building size={13} className="text-slate-400 shrink-0" />
-                                                <span className="font-medium">
-                                                    {branch?.name || (language === 'ar' ? 'كل الفروع' : 'All Branches')}
-                                                </span>
-                                            </div>
+                                            {isMaster ? (
+                                                <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-bold">
+                                                    <Building size={13} className="text-emerald-500 shrink-0" />
+                                                    <span>{language === 'ar' ? 'كل الفروع والأجهزة' : 'All Branches & Devices'}</span>
+                                                </div>
+                                            ) : (
+                                                <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                                                    <Building size={13} className="text-slate-400 shrink-0" />
+                                                    <span className="font-medium">
+                                                        {branch?.name ? `فرع ${branch.name}` : (language === 'ar' ? 'كل الفروع (غير مقيد)' : 'All Branches')}
+                                                    </span>
+                                                </div>
+                                            )}
                                         </td>
 
                                         {/* آخر ظهور */}
@@ -607,20 +689,54 @@ export const AdminUsers = () => {
                                             )}
                                         </td>
 
-                                        {/* زر القائمة المنسدلة (...) */}
+                                        {/* زر كلمة المرور المباشر + زر القائمة المنسدلة (...) */}
                                         <td className="py-3.5 px-4 text-center">
-                                            <button
-                                                type="button"
-                                                onClick={(e) => handleToggleActionMenu(e, u.id)}
-                                                className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
-                                                    activeActionMenuId === u.id
-                                                        ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white'
-                                                        : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-                                                }`}
-                                                title={language === 'ar' ? 'خيارات المستخدم' : 'Options'}
-                                            >
-                                                <MoreVertical size={16} />
-                                            </button>
+                                            <div className="flex items-center justify-center gap-1.5">
+                                                {!isMaster ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setPasswordModalUser(u);
+                                                            setQuickPassword('');
+                                                            setQuickPasswordConfirm('');
+                                                            setQuickMustChange(false);
+                                                        }}
+                                                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                                                        title={language === 'ar' ? 'تعيين كلمة مرور جديدة لهذا الكاشير فورياً' : 'Set Cashier Password'}
+                                                    >
+                                                        <KeyRound size={13} className="shrink-0" />
+                                                        <span>{language === 'ar' ? 'كلمة المرور' : 'Password'}</span>
+                                                    </button>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setPasswordModalUser(u);
+                                                            setQuickPassword('');
+                                                            setQuickPasswordConfirm('');
+                                                            setQuickMustChange(false);
+                                                        }}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-300 dark:border-slate-700 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                                                        title={language === 'ar' ? 'تغيير كود/كلمة مرور حساب المالك' : 'Change Master Password'}
+                                                    >
+                                                        <KeyRound size={13} className="shrink-0" />
+                                                        <span>{language === 'ar' ? 'كود المالك' : 'Password'}</span>
+                                                    </button>
+                                                )}
+
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => handleToggleActionMenu(e, u.id)}
+                                                    className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+                                                        activeActionMenuId === u.id
+                                                            ? 'bg-slate-200 dark:bg-slate-700 text-slate-900 dark:text-white'
+                                                            : 'text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
+                                                    }`}
+                                                    title={language === 'ar' ? 'خيارات المستخدم' : 'Options'}
+                                                >
+                                                    <MoreVertical size={16} />
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 );
@@ -925,16 +1041,16 @@ export const AdminUsers = () => {
                                             })}
                                             className={`p-3 rounded-xl border text-right transition-all cursor-pointer ${
                                                 form.role === 'admin'
-                                                    ? 'border-amber-600 bg-amber-50/60 dark:bg-amber-950/20 ring-1 ring-amber-500 text-slate-900 dark:text-white'
+                                                    ? 'border-rose-600 bg-rose-50/60 dark:bg-rose-950/20 ring-1 ring-rose-500 text-slate-900 dark:text-white'
                                                     : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:border-slate-300'
                                             }`}
                                         >
                                             <div className="flex items-center justify-between mb-1">
                                                 <span className="font-bold text-xs flex items-center gap-1.5">
-                                                    <Shield size={15} className={form.role === 'admin' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'} />
+                                                    <Shield size={15} className={form.role === 'admin' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400'} />
                                                     <span>{language === 'ar' ? 'مدير نظام (تحكم كامل)' : 'Administrator'}</span>
                                                 </span>
-                                                {form.role === 'admin' && <Check size={14} className="text-amber-600 dark:text-amber-400" />}
+                                                {form.role === 'admin' && <Check size={14} className="text-rose-600 dark:text-rose-400" />}
                                             </div>
                                             <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed font-normal">
                                                 {language === 'ar' ? 'صلاحيات كاملة وغير مقيدة لكافة الأقسام والتقارير المالية وإعدادات النظام' : 'Full unrestricted access to all modules and settings.'}
@@ -1452,24 +1568,52 @@ export const AdminUsers = () => {
             )}
 
             {/* =========================================================================
-                نافذة تعديل كلمة المرور السريعة
+                نافذة تعديل كلمة المرور السريعة للكاشير وصاحب الصالون
             ========================================================================= */}
             {passwordModalUser && (
                 <ModalShell
-                    title={language === 'ar' ? `تعديل كلمة مرور: ${passwordModalUser.name}` : `Change Password: ${passwordModalUser.name}`}
+                    title={!isMasterOwner(passwordModalUser) 
+                        ? (language === 'ar' ? `تعيين كلمة مرور: ${passwordModalUser.name}` : `Set Password: ${passwordModalUser.name}`)
+                        : (language === 'ar' ? `تعديل كلمة مرور حساب المالك: ${passwordModalUser.name}` : `Change Master Password: ${passwordModalUser.name}`)}
                     onClose={() => setPasswordModalUser(null)}
                     maxWidth="max-w-md"
                 >
                     <form onSubmit={handleQuickPasswordSubmit} className="space-y-4 text-right" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300">
-                            <span className="font-bold block mb-0.5">{passwordModalUser.name} (@{passwordModalUser.username})</span>
-                            <span className="text-[11px] opacity-80">{language === 'ar' ? 'قم بتعيين كلمة مرور جديدة ليتمكن هذا المستخدم من الدخول للنظام بها فوراً.' : 'Set a new password for this user.'}</span>
+                        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1">
+                            <div className="flex items-center justify-between">
+                                <span className="font-extrabold text-sm text-slate-900 dark:text-white">
+                                    {passwordModalUser.name}
+                                </span>
+                                <span dir="ltr" className="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-200/70 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold">
+                                    @{passwordModalUser.username}
+                                </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                {language === 'ar' 
+                                    ? 'تقدر تغير كلمة مرور الكاشير مباشرة من هنا من غير ما تحتاج كلمة المرور القديمة، وهتتحفظ تلقائياً في كل الأجهزة.' 
+                                    : 'Set a new password directly without old password. Will sync across all devices.'}
+                            </p>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                {language === 'ar' ? 'كلمة المرور الجديدة *' : 'New Password *'}
-                            </label>
+                            <div className="flex items-center justify-between mb-1">
+                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    {language === 'ar' ? 'كلمة المرور الجديدة *' : 'New Password *'}
+                                </label>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const gen = String(Math.floor(100000 + Math.random() * 900000));
+                                        setQuickPassword(gen);
+                                        setQuickPasswordConfirm(gen);
+                                        setShowQuickPass(true);
+                                    }}
+                                    className="text-[11px] text-primary-600 dark:text-primary-400 hover:underline font-bold cursor-pointer inline-flex items-center gap-1"
+                                >
+                                    <RefreshCw size={11} />
+                                    <span>{language === 'ar' ? 'توليد كود تلقائي' : 'Generate'}</span>
+                                </button>
+                            </div>
                             <div className="relative">
                                 <Input
                                     type={showQuickPass ? 'text' : 'password'}
@@ -1477,6 +1621,7 @@ export const AdminUsers = () => {
                                     onChange={(e: any) => setQuickPassword(e.target.value)}
                                     placeholder="••••••••"
                                     required
+                                    autoFocus
                                 />
                                 <button
                                     type="button"
@@ -1501,18 +1646,20 @@ export const AdminUsers = () => {
                             />
                         </div>
 
-                        <div className="flex items-center gap-2 pt-1">
-                            <input
-                                type="checkbox"
-                                id="force-change-checkbox"
-                                checked={quickMustChange}
-                                onChange={(e) => setQuickMustChange(e.target.checked)}
-                                className="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 cursor-pointer accent-purple-600"
-                            />
-                            <label htmlFor="force-change-checkbox" className="text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
-                                {language === 'ar' ? 'إلزام المستخدم بتغيير كلمة المرور عند أول تسجيل دخول' : 'Require password change on next login'}
-                            </label>
-                        </div>
+                        {passwordModalUser.role === 'cashier' && (
+                            <div className="flex items-center gap-2 pt-1">
+                                <input
+                                    type="checkbox"
+                                    id="force-change-checkbox"
+                                    checked={quickMustChange}
+                                    onChange={(e) => setQuickMustChange(e.target.checked)}
+                                    className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500 cursor-pointer accent-primary-600"
+                                />
+                                <label htmlFor="force-change-checkbox" className="text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
+                                    {language === 'ar' ? 'طلب تغيير كلمة المرور عند أول دخول للكاشير' : 'Require password change on next login'}
+                                </label>
+                            </div>
+                        )}
 
                         <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
                             <Button
@@ -1526,8 +1673,10 @@ export const AdminUsers = () => {
                             <Button
                                 type="submit"
                                 variant="primary"
+                                className="font-bold inline-flex items-center gap-1.5"
                             >
-                                {language === 'ar' ? 'حفظ كلمة المرور' : 'Save Password'}
+                                <Check size={14} />
+                                <span>{language === 'ar' ? 'حفظ وتحديث كلمة المرور' : 'Save Password'}</span>
                             </Button>
                         </div>
                     </form>

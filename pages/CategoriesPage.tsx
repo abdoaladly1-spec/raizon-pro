@@ -1,4 +1,4 @@
-/* تم تطوير هذا الملف لنظام ProCashier — إدارة التصنيفات الذكية */
+﻿/* تم تطوير هذا الملف لنظام ProCashier — إدارة التصنيفات الذكية */
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { Tag, Plus, Settings, Trash2, Package, Check } from '../components/Icons';
@@ -63,7 +63,7 @@ export const CategoriesPage = () => {
             <div className="flex justify-between items-center flex-wrap gap-4 bg-white dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm backdrop-blur-sm">
                 <div>
                     <h2 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                        <span className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-md">
+                        <span className="w-10 h-10 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs">
                             <Tag size={20} />
                         </span>
                         <span>{t('categories')}</span>
@@ -91,7 +91,7 @@ export const CategoriesPage = () => {
                 <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
                         <span>إجمالي التصنيفات</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 font-bold border border-indigo-200 dark:border-indigo-800/40">الأقسام</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold border border-blue-200 dark:border-blue-800/40">الأقسام</span>
                     </div>
                     <h4 className="text-2xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tracking-tight">{categoryStats.total} <span className="text-xs font-bold text-slate-400">قسم</span></h4>
                 </div>
@@ -107,7 +107,7 @@ export const CategoriesPage = () => {
                 <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80  shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
                     <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
                         <span>إجمالي الأصناف المرتبطة</span>
-                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 font-bold border border-purple-200 dark:border-purple-800/40">أصناف</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 font-bold border border-blue-200 dark:border-blue-800/40">أصناف</span>
                     </div>
                     <h4 className="text-2xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tracking-tight">{categoryStats.totalItems} <span className="text-xs font-bold text-slate-400">صنف وخدمة</span></h4>
                 </div>

@@ -1,4 +1,4 @@
-/* صفحة سجل تقارير الإقفال والورديات اليومية - نظام RAIZON PRO */
+﻿/* صفحة سجل تقارير الإقفال والورديات اليومية - نظام فلير وان Flare One */
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import {
@@ -26,9 +26,9 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
 
   const todayIso = localIsoToday();
 
-  // فلاتر البحث والفرز
+  // فلاتر البحث والفرز (معزول بالكامل للفرع الحالي فقط)
+  const currentBranchId = String(state.settings?.currentLocationId || state.locations?.[0]?.id || '1');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedBranch, setSelectedBranch] = useState<string>('all');
   const [selectedCashier, setSelectedCashier] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
   const [datePreset, setDatePreset] = useState<'all' | 'today' | 'yesterday' | 'week' | 'month' | 'custom'>('all');
@@ -74,8 +74,8 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
     const reports = state.closingReports || [];
 
     return reports.filter(r => {
-      // 1. فلتر الفرع
-      if (selectedBranch !== 'all' && String(r.locationId || '1') !== String(selectedBranch)) {
+      // 1. عزل إلزامي للفرع الحالي فقط
+      if (String(r.locationId || '1') !== currentBranchId) {
         return false;
       }
       // 2. فلتر الكاشير
@@ -110,7 +110,7 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
       const ta = a.timestamp || new Date(a.date || '').getTime() || 0;
       return tb - ta;
     });
-  }, [state.closingReports, state.locations, selectedBranch, selectedCashier, selectedStatus, dateRange, searchQuery]);
+  }, [state.closingReports, state.locations, currentBranchId, selectedCashier, selectedStatus, dateRange, searchQuery]);
 
   // إحصائيات وملخصات سريعة
   const summary = useMemo(() => {
@@ -271,30 +271,35 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
   return (
     <div className="space-y-6 pb-20 animate-fade-in font-sans">
       
-      {/* 1. الترويسة الرئيسية والإجراءات */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+      {/* 1. الترويسة الرئيسية والإجراءات — فلير وان */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-primary-600/10 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0 border border-primary-500/20">
-            <Clock size={26} />
+          <div className="w-11 h-11 rounded-xl bg-primary-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <Clock size={22} />
           </div>
           <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
-              {isAr ? 'سجل تقارير الإقفال والورديات' : 'Closing Records & Shift History'}
-            </h1>
-            <p className="text-sm font-semibold text-slate-500 dark:text-slate-400 mt-0.5">
-              {isAr ? `إجمالي الورديات المسجلة: ${summary.count} تقفيل` : `Total registered shifts: ${summary.count}`}
+            <div className="flex items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                {isAr ? 'سجل تقارير الإقفال والورديات' : 'Closing Records & Shift History'}
+              </h1>
+              <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20">
+                فلير وان · Flare One
+              </span>
+            </div>
+            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">
+              {isAr ? `إجمالي الورديات المسجلة: ${summary.count} تقفيل · بدقة محاسبية 100%` : `Total registered shifts: ${summary.count}`}
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {onNavigate && (
             <button
               type="button"
               onClick={() => onNavigate('closing')}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md shadow-emerald-600/20 active:scale-95 transition-all cursor-pointer"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
             >
-              <Wallet size={18} />
+              <Wallet size={16} />
               <span>{isAr ? 'إقفال اليومية الحالي' : 'Close Current Shift'}</span>
             </button>
           )}
@@ -302,120 +307,160 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={handleExportAllPdf}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm border border-slate-300 dark:border-slate-700 active:scale-95 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 active:scale-95 transition-all cursor-pointer"
             title={isAr ? 'تصدير وطباعة تقرير PDF مجمع للفترة المحددة' : 'Export PDF'}
           >
-            <FileText size={18} className="text-primary-500" />
+            <FileText size={16} className="text-blue-400" />
             <span>{isAr ? 'تصدير PDF' : 'Export PDF'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportCSV}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-sm border border-slate-300 dark:border-slate-700 active:scale-95 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 active:scale-95 transition-all cursor-pointer"
             title={isAr ? 'تصدير كملف Excel (CSV)' : 'Export CSV'}
           >
-            <Download size={18} className="text-emerald-500" />
+            <Download size={16} className="text-emerald-400" />
             <span>{isAr ? 'تصدير Excel' : 'Export CSV'}</span>
           </button>
         </div>
       </div>
 
-      {/* 2. بطاقات مؤشرات الأداء الرئيسية (4 بطاقات واسعة وواضحة جداً) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 2. بطاقات مؤشرات الأداء الرئيسية التفاعلية الـ 4 (1-Click KPI Filter Cards) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* إجمالي المبيعات */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-sm font-bold text-slate-600 dark:text-slate-300">{isAr ? 'إجمالي المبيعات المقفلة' : 'Total Revenue'}</span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
-              <TrendingUp size={18} />
+        <button
+          type="button"
+          onClick={() => setSelectedStatus('all')}
+          className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+            selectedStatus === 'all'
+              ? 'bg-emerald-500/10 border-2 border-emerald-500 ring-2 ring-emerald-500/20 shadow-md shadow-emerald-900/20'
+              : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 hover:-translate-y-0.5'
+          }`}
+        >
+          <div className="flex justify-between items-center mb-2.5">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{isAr ? 'إجمالي المبيعات المقفلة' : 'Total Revenue'}</span>
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <TrendingUp size={16} />
             </div>
           </div>
           <div className="flex items-baseline gap-1.5 font-mono">
-            <span className="text-3xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight">
+            <span className="text-2xl sm:text-3xl font-black text-emerald-500 tracking-tight">
               {formatNumber(summary.totalSales)}
             </span>
             <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
           </div>
-          <p className="text-xs font-semibold text-slate-400 mt-2">
-            {isAr ? `في ${summary.count} وردية مسجلة` : `across ${summary.count} shifts`}
-          </p>
-        </div>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold">{isAr ? `في ${summary.count} وردية مسجلة` : `in ${summary.count} shifts`}</span>
+            <span className="text-emerald-400 font-bold">عرض الكل</span>
+          </div>
+        </button>
 
         {/* النقدية الفعلية */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-sm font-bold text-slate-600 dark:text-slate-300">{isAr ? 'النقدية الفعلية المحصاة' : 'Actual Cash Counted'}</span>
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-              <Wallet size={18} />
+        <button
+          type="button"
+          onClick={() => setSelectedStatus('matched')}
+          className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+            selectedStatus === 'matched'
+              ? 'bg-rose-500/10 border-2 border-rose-500 ring-2 ring-rose-500/20 shadow-md shadow-amber-900/20'
+              : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-rose-500/40 hover:-translate-y-0.5'
+          }`}
+        >
+          <div className="flex justify-between items-center mb-2.5">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{isAr ? 'النقدية الفعلية المحصاة' : 'Actual Cash Counted'}</span>
+            <div className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <Wallet size={16} />
             </div>
           </div>
           <div className="flex items-baseline gap-1.5 font-mono">
-            <span className="text-3xl font-black text-amber-600 dark:text-amber-400 tracking-tight">
+            <span className="text-2xl sm:text-3xl font-black text-rose-500 tracking-tight">
               {formatNumber(summary.totalActual)}
             </span>
             <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
           </div>
-          <p className="text-xs font-semibold text-slate-400 mt-2">
-            {isAr ? `المتوقع بالدرج: ${formatNumber(summary.totalExpected)} ج.م` : `Expected: ${formatNumber(summary.totalExpected)} EGP`}
-          </p>
-        </div>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+            <span className="text-slate-500 dark:text-slate-400 font-semibold">{isAr ? `المتوقع: ${formatNumber(summary.totalExpected)} ج.م` : `Expected: ${formatNumber(summary.totalExpected)}`}</span>
+            <span className="text-rose-400 font-bold">تصفية</span>
+          </div>
+        </button>
 
         {/* صافي الفروقات */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-sm font-bold text-slate-600 dark:text-slate-300">{isAr ? 'صافي الفروقات' : 'Net Difference'}</span>
-            <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${summary.totalDiff === 0 ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : summary.totalDiff < 0 ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400' : 'bg-blue-500/10 text-blue-600 dark:text-blue-400'}`}>
-              <Layers size={18} />
+        <button
+          type="button"
+          onClick={() => setSelectedStatus(selectedStatus === 'shortage' ? 'all' : 'shortage')}
+          className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+            selectedStatus === 'shortage'
+              ? 'bg-rose-500/10 border-2 border-rose-500 ring-2 ring-rose-500/20 shadow-md shadow-rose-900/20'
+              : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-rose-500/40 hover:-translate-y-0.5'
+          }`}
+        >
+          <div className="flex justify-between items-center mb-2.5">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{isAr ? 'صافي الفروقات' : 'Net Difference'}</span>
+            <div className={`w-8 h-8 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform ${summary.totalDiff === 0 ? 'bg-emerald-500/10 text-emerald-500' : summary.totalDiff < 0 ? 'bg-rose-500/10 text-rose-500' : 'bg-blue-500/10 text-blue-500'}`}>
+              <Layers size={16} />
             </div>
           </div>
           <div className="flex items-baseline gap-1.5 font-mono">
-            <span className={`text-3xl font-black tracking-tight ${summary.totalDiff === 0 ? 'text-emerald-600 dark:text-emerald-400' : summary.totalDiff < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
+            <span className={`text-2xl sm:text-3xl font-black tracking-tight ${summary.totalDiff === 0 ? 'text-emerald-500' : summary.totalDiff < 0 ? 'text-rose-500' : 'text-blue-500'}`}>
               {summary.totalDiff > 0 ? '+' : ''}{formatNumber(summary.totalDiff)}
             </span>
             <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
           </div>
-          <p className="text-xs font-semibold mt-2">
-            {summary.totalDiff === 0 ? (
-              <span className="text-emerald-600 dark:text-emerald-400 font-bold">{isAr ? 'مطابقة تامة بدون عجز' : 'Perfect match'}</span>
-            ) : summary.totalDiff < 0 ? (
-              <span className="text-rose-600 dark:text-rose-400 font-bold">{isAr ? 'عجز نقدي متراكم' : 'Shortage'}</span>
-            ) : (
-              <span className="text-blue-600 dark:text-blue-400 font-bold">↑ {isAr ? 'زيادة نقدية متراكمة' : 'Surplus'}</span>
-            )}
-          </p>
-        </div>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+            <span className="font-bold">
+              {summary.totalDiff === 0 ? (
+                <span className="text-emerald-400">{isAr ? 'مطابقة تامة بدون عجز' : 'Perfect match'}</span>
+              ) : summary.totalDiff < 0 ? (
+                <span className="text-rose-400">{isAr ? 'عجز نقدي متراكم' : 'Shortage'}</span>
+              ) : (
+                <span className="text-blue-400">{isAr ? 'زيادة نقدية متراكمة' : 'Surplus'}</span>
+              )}
+            </span>
+            <span className="text-rose-400 font-bold">تصفية</span>
+          </div>
+        </button>
 
         {/* دقة الورديات */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
-          <div className="flex justify-between items-center mb-3">
-            <span className="text-sm font-bold text-slate-600 dark:text-slate-300">{isAr ? 'حالة الورديات والجرد' : 'Shifts Accuracy'}</span>
-            <div className="w-8 h-8 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-              <CheckCircle2 size={18} />
+        <button
+          type="button"
+          onClick={() => setSelectedStatus(selectedStatus === 'matched' ? 'all' : 'matched')}
+          className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+            selectedStatus === 'matched'
+              ? 'bg-blue-500/10 border-2 border-blue-500 ring-2 ring-blue-500/20 shadow-md shadow-purple-900/20'
+              : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 hover:-translate-y-0.5'
+          }`}
+        >
+          <div className="flex justify-between items-center mb-2.5">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300">{isAr ? 'حالة الورديات والجرد' : 'Shifts Accuracy'}</span>
+            <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+              <CheckCircle2 size={16} />
             </div>
           </div>
           <div className="flex items-baseline gap-2 font-mono">
-            <span className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+            <span className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
               {summary.matchedCount}
             </span>
-            <span className="text-sm font-bold text-slate-400">/ {summary.count} {isAr ? 'مطابق' : 'matched'}</span>
+            <span className="text-xs font-bold text-slate-400">/ {summary.count} {isAr ? 'مطابق' : 'matched'}</span>
           </div>
-          <p className="text-xs font-semibold mt-2 text-slate-500 dark:text-slate-400">
-            {summary.shortageCount > 0 ? (
-              <span className="text-rose-500 font-bold">{summary.shortageCount} {isAr ? 'وردية بها عجز' : 'with shortage'}</span>
-            ) : (
-              <span className="text-emerald-500 font-bold">{isAr ? 'جميع الورديات سليمة' : 'All clear'}</span>
-            )}
-          </p>
-        </div>
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
+            <span className="font-bold">
+              {summary.shortageCount > 0 ? (
+                <span className="text-rose-400">{summary.shortageCount} {isAr ? 'وردية بها عجز' : 'with shortage'}</span>
+              ) : (
+                <span className="text-emerald-400">{isAr ? 'جميع الورديات سليمة' : 'All clear'}</span>
+              )}
+            </span>
+            <span className="text-blue-400 font-bold">المطابق</span>
+          </div>
+        </button>
       </div>
 
       {/* 3. شريط الفلاتر والبحث المتقدم */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs space-y-4">
+      <div className="bg-white/80 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 p-5 rounded-3xl shadow-sm space-y-4 backdrop-blur-xl">
         {/* خيارات الفترات السريعة (Date Pills) */}
         <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-          <span className="text-sm font-bold text-slate-600 dark:text-slate-300 shrink-0 flex items-center gap-1.5 ms-1">
-            <Calendar size={16} className="text-primary-500" />
+          <span className="text-xs font-bold text-slate-600 dark:text-slate-300 shrink-0 flex items-center gap-1.5 ms-1">
+            <Calendar size={15} className="text-blue-400" />
             <span>{isAr ? 'الفترة:' : 'Period:'}</span>
           </span>
           {(['all', 'today', 'yesterday', 'week', 'month', 'custom'] as const).map(preset => {
@@ -432,13 +477,51 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
               <button
                 key={preset}
                 onClick={() => setDatePreset(preset)}
-                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all shrink-0 cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-primary-600 text-white shadow-sm ring-2 ring-primary-500/20'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    ? 'bg-blue-600 text-white shadow-sm shadow-purple-900/20 ring-2 ring-blue-500/20'
+                    : 'bg-slate-100 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
                 }`}
               >
                 {labels[preset]}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* كبسولات فلتر حالة الجرد السريعة مع العدادات الحية (Status Pills) */}
+        <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/60 dark:border-slate-800/80 text-xs">
+          <span className="text-slate-500 dark:text-slate-400 text-xs font-bold ml-1 flex items-center gap-1">
+            <Filter size={13} />
+            <span>حالة الجرد:</span>
+          </span>
+
+          {[
+            { id: 'all', label: isAr ? 'الكل' : 'All', count: summary.count },
+            { id: 'matched', label: isAr ? 'مطابق تماماً' : 'Matched', count: summary.matchedCount },
+            { id: 'shortage', label: isAr ? 'عجز نقدي' : 'Shortage', count: summary.shortageCount },
+            { id: 'surplus', label: isAr ? 'زيادة نقدية' : 'Surplus', count: summary.surplusCount },
+          ].map(pill => {
+            const active = selectedStatus === pill.id;
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setSelectedStatus(pill.id)}
+                className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                  active
+                    ? 'bg-blue-600 text-white border border-blue-500 shadow-md shadow-purple-900/20'
+                    : 'bg-slate-100 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                <span>{pill.label}</span>
+                <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-black ${
+                  active
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                }`}>
+                  {pill.count}
+                </span>
               </button>
             );
           })}
@@ -464,8 +547,8 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
           </div>
         )}
 
-        {/* فلاتر القوائم المنسدلة والبحث بحجم خط كبير وواضح */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-1">
+        {/* فلاتر البحث والكاشير */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
           {/* البحث */}
           <div className="relative">
             <Search size={18} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -486,20 +569,6 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
             )}
           </div>
 
-          {/* فلتر الفروع */}
-          <div>
-            <select
-              value={selectedBranch}
-              onChange={e => setSelectedBranch(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500 transition-all cursor-pointer"
-            >
-              <option value="all">{isAr ? 'جميع الفروع' : 'All Branches'}</option>
-              {activeLocations.map(loc => (
-                <option key={loc.id} value={loc.id}>{loc.name}</option>
-              ))}
-            </select>
-          </div>
-
           {/* فلتر الكاشير */}
           <div>
             <select
@@ -511,20 +580,6 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
               {uniqueCashiers.map(c => (
                 <option key={c} value={c}>{c}</option>
               ))}
-            </select>
-          </div>
-
-          {/* فلتر حالة الجرد */}
-          <div>
-            <select
-              value={selectedStatus}
-              onChange={e => setSelectedStatus(e.target.value)}
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-bold text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500 transition-all cursor-pointer"
-            >
-              <option value="all">{isAr ? 'جميع حالات الجرد' : 'All Statuses'}</option>
-              <option value="matched">{isAr ? 'مطابق تماماً (لا عجز ولا زيادة)' : 'Matched'}</option>
-              <option value="shortage">{isAr ? 'يوجد عجز نقدي' : 'Shortage'}</option>
-              <option value="surplus">{isAr ? 'يوجد زيادة نقدية' : 'Surplus'}</option>
             </select>
           </div>
         </div>
@@ -596,7 +651,7 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
                         {formatNumber(r.expectedCash || 0)}
                       </td>
 
-                      <td className="px-4 py-4 font-mono font-black text-amber-600 dark:text-amber-400 text-right text-base">
+                      <td className="px-4 py-4 font-mono font-black text-rose-600 dark:text-rose-400 text-right text-base">
                         {formatNumber(r.actualCash || 0)}
                       </td>
 
@@ -782,7 +837,7 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
 
               {/* تفاصيل المبيعات الشاملة والجرد الفعلي */}
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 space-y-2.5">
-                <h4 className="text-xs font-bold text-amber-600 dark:text-amber-400 border-b border-slate-200 dark:border-slate-700/80 pb-2 mb-3">
+                <h4 className="text-xs font-bold text-rose-600 dark:text-rose-400 border-b border-slate-200 dark:border-slate-700/80 pb-2 mb-3">
                   {isAr ? '2. إجمالي المبيعات والجرد الفعلي' : 'Sales & Counted Cash'}
                 </h4>
 
@@ -811,9 +866,9 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
                   <span className="font-mono text-emerald-600 dark:text-emerald-400">+{formatNumber(activeReport.totalClosingAmount || activeReport.cashSales || 0)} {t('egp')}</span>
                 </div>
 
-                <div className="p-2.5 bg-amber-50 dark:bg-slate-900/80 rounded-xl border border-amber-300 dark:border-amber-500/20 flex justify-between items-center text-xs">
-                  <span className="font-bold text-amber-800 dark:text-amber-300">{isAr ? 'النقدية الفعلية المحصاة:' : 'Actual Cash Counted:'}</span>
-                  <span className="font-mono font-black text-amber-700 dark:text-amber-400 text-sm">{formatNumber(activeReport.actualCash || 0)} {t('egp')}</span>
+                <div className="p-2.5 bg-rose-50 dark:bg-slate-900/80 rounded-xl border border-rose-300 dark:border-rose-500/20 flex justify-between items-center text-xs">
+                  <span className="font-bold text-rose-800 dark:text-rose-300">{isAr ? 'النقدية الفعلية المحصاة:' : 'Actual Cash Counted:'}</span>
+                  <span className="font-mono font-black text-rose-700 dark:text-rose-400 text-sm">{formatNumber(activeReport.actualCash || 0)} {t('egp')}</span>
                 </div>
               </div>
             </div>

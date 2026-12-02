@@ -3,9 +3,10 @@
  * كل الصفحات (الداشبورد/الكاشير/التحليلات والتقارير) تستخدم هذه الدوال
  * حتى لا تظهر أرقام مختلفة لنفس المفهوم.
  */
-import { Invoice, ReturnRecord, Expense, StaffPayment, Reservation, Customer, ClosingReport } from '../types';
+import { Invoice, ReturnRecord, Expense, StaffPayment, Reservation, Customer, ClosingReport, CustomerPayment, DrawerMovement, Item } from '../types';
 import { toIsoDate, localIsoToday } from './dates';
-import { round2, paymentOf } from './payments';
+import { round2, paymentOf, isCashExpense } from './payments';
+import { cashReturnsFor } from './returns';
 
 export type PeriodPreset = 'today' | 'yesterday' | 'week' | 'last_week' | 'month' | 'last_month' | 'year' | 'all' | 'custom';
 
@@ -110,11 +111,39 @@ export const sumTax = (invoices: Invoice[]): number =>
 
 /**
  * صافي الربح الموحّد لكل التطبيق:
- * = إجمالي الإيرادات − المرتجعات − المصروفات − أجور/عمولات الموظفين
+ * = إجمالي الإيرادات − المرتجعات − تكلفة البضاعة المباعة (COGS) − المصروفات − أجور/عمولات الموظفين
  * (الخصومات مخصومة أصلاً من الإجماليات فلا تُطرح مرة أخرى)
  */
-export const netProfitOf = (revenue: number, returns: number, expenses: number, staffCosts: number): number =>
-    round2(revenue - returns - expenses - staffCosts);
+export const sumCOGS = (invoices: Invoice[], items: Item[], returns: ReturnRecord[] = []): number => {
+    const itemMap = new Map<string, Item>();
+    (items || []).forEach(it => {
+        if (it?.id) itemMap.set(String(it.id), it);
+    });
+    const soldCost = (invoices || []).reduce((total, inv) => {
+        if (!countableInvoice(inv)) return total;
+        return total + (inv.items || []).reduce((s, ii) => {
+            const cat = itemMap.get(String(ii.itemId));
+            if (cat && cat.type === 'service') return s;
+            const unitCost = Number((ii as any).cost ?? cat?.cost ?? 0);
+            if (!(unitCost > 0)) return s;
+            return s + unitCost * Number(ii.quantity || 0);
+        }, 0);
+    }, 0);
+    const returnedCost = (returns || []).reduce((total, r) => {
+        if (r.status !== 'approved') return total;
+        return total + (r.items || []).reduce((s, ri) => {
+            if (ri.type === 'service') return s;
+            const cat = itemMap.get(String(ri.itemId));
+            const unitCost = Number((ri as any).cost ?? cat?.cost ?? 0);
+            if (!(unitCost > 0)) return s;
+            return s + unitCost * Number(ri.quantity || 0);
+        }, 0);
+    }, 0);
+    return Math.max(0, round2(soldCost - returnedCost));
+};
+
+export const netProfitOf = (revenue: number, returns: number, expenses: number, staffCosts: number, cogs = 0): number =>
+    round2(revenue - returns - cogs - expenses - staffCosts);
 
 /** عدد العملاء المختلفين في الفترة */
 export const distinctCustomers = (invoices: Invoice[]): number => {
@@ -273,15 +302,22 @@ export const revenueGroups = (invoices: Invoice[], groupBy: 'day' | 'week' | 'mo
 
 /** حساب موحّد لبطاقة "صافي الأرباح" في أي صفحة */
 export interface ProfitBreakdown {
-    revenue: number; returns: number; expenses: number; staffCosts: number;
+    revenue: number; returns: number; cogs: number; expenses: number; staffCosts: number;
     discounts: number; netProfit: number;
 }
-export const profitBreakdown = (invoices: Invoice[], returns: ReturnRecord[], expenses: Expense[], staffPayments: StaffPayment[]): ProfitBreakdown => {
+export const profitBreakdown = (
+    invoices: Invoice[],
+    returns: ReturnRecord[],
+    expenses: Expense[],
+    staffPayments: StaffPayment[],
+    items: Item[] = []
+): ProfitBreakdown => {
     const revenue = sumRevenue(invoices);
     const ret = sumReturns(returns);
+    const cogs = items && items.length > 0 ? sumCOGS(invoices, items, returns) : 0;
     const exp = sumExpenses(expenses);
     const costs = sumStaffCosts(staffPayments);
-    return { revenue, returns: ret, expenses: exp, staffCosts: costs, discounts: sumDiscounts(invoices), netProfit: netProfitOf(revenue, ret, exp, costs) };
+    return { revenue, returns: ret, cogs, expenses: exp, staffCosts: costs, discounts: sumDiscounts(invoices), netProfit: netProfitOf(revenue, ret, exp, costs, cogs) };
 };
 
 /* ------------------------- طباعة/تصدير التقارير ------------------------- */
@@ -548,4 +584,224 @@ export const isAfterClosing = (
         return toIsoDate(itemDate) > toIsoDate(lastClosingReport.date);
     }
     return true;
+};
+
+/** عزل السجلات حسب الفرع بدقة مع إسناد السجلات التراثية غير الموسومة للفرع الرئيسي فقط */
+export const belongsToBranch = (
+    rec: { locationId?: string | number | null; branchName?: string | null } | null | undefined,
+    locationId: string,
+    branchName?: string
+): boolean => {
+    if (!rec) return false;
+    const targetId = String(locationId || '1');
+    const rawLoc = rec.locationId !== undefined && rec.locationId !== null ? String(rec.locationId).trim() : '';
+    if (rawLoc !== '') return rawLoc === targetId;
+    if (branchName && rec.branchName && rec.branchName.trim() !== '') {
+        return rec.branchName.trim() === branchName.trim();
+    }
+    return targetId === '1';
+};
+
+export const isOpeningDrawerMovement = (m: Pick<DrawerMovement, 'reason'> | null | undefined): boolean => {
+    const r = String(m?.reason || '').toLowerCase();
+    return r.includes('افتتاحي') || r.includes('opening') || r.includes('بداية') || r.includes('رصيد الدرج');
+};
+
+/** تمييز قيود الإيداع المنشأة تلقائياً عند تحصيل الآجل لمنع الازدواج الحسابي مع سجل CustomerPayment */
+export const isDebtCollectionDrawerMovement = (m: Pick<DrawerMovement, 'type' | 'reason'> | null | undefined): boolean => {
+    if (!m || m.type !== 'deposit') return false;
+    const r = String(m.reason || '').toLowerCase();
+    return (
+        r.includes('سداد آجل') ||
+        r.includes('تحصيل آجل') ||
+        r.includes('سداد مديونية') ||
+        r.includes('debt payment') ||
+        r.includes('credit collection')
+    );
+};
+
+export interface BranchDrawerState {
+    openingInfo: DrawerOpeningInfo;
+    previousClosingReport: ClosingReport | null;
+    shiftInvoices: Invoice[];
+    shiftCustomerPayments: CustomerPayment[];
+    shiftMovements: DrawerMovement[];
+    shiftExpenses: Expense[];
+    shiftReturns: ReturnRecord[];
+    shiftStaffPayments: StaffPayment[];
+    openingBalance: number;
+    cashSales: number;
+    cardSales: number;
+    instapaySales: number;
+    walletSales: number;
+    creditSales: number;
+    customerPaymentsCash: number;
+    customerPaymentsCard: number;
+    customerPaymentsInstapay: number;
+    customerPaymentsWallet: number;
+    manualDeposits: number;
+    withdrawals: number;
+    cashExpenses: number;
+    totalExpenses: number;
+    cashRefunds: number;
+    totalRefunds: number;
+    staffCashPayouts: number;
+    cardTotal: number;
+    instapayTotal: number;
+    walletTotal: number;
+    totalSales: number;
+    totalCashInflows: number;
+    totalCashDeductions: number;
+    expectedCash: number;
+}
+
+/**
+ * المصدر الحسابي الموحّد لحسابات الدرج والوردية المفتوحة للفرع بدقة محاسبية كاملة (صفر ازدواج أو تسرب فروع)
+ */
+export const calcBranchDrawerState = (params: {
+    closingReports?: ClosingReport[];
+    settings?: any;
+    drawerMovements?: DrawerMovement[];
+    invoices?: Invoice[];
+    customerPayments?: CustomerPayment[];
+    expenses?: Expense[];
+    returns?: ReturnRecord[];
+    staffPayments?: StaffPayment[];
+    currentDate: string;
+    locationId: string;
+    branchName?: string;
+}): BranchDrawerState => {
+    const locId = String(params.locationId || '1');
+    const branchName = params.branchName;
+    const openingInfo = getDrawerOpeningBalance(params.closingReports || [], params.settings, params.currentDate, locId);
+    const prev = openingInfo.previousReport || null;
+    const openingBalance = round2(openingInfo.balance || 0);
+
+    const shiftInvoices = (params.invoices || []).filter(
+        inv => countableInvoice(inv) && belongsToBranch(inv, locId, branchName) && isAfterClosing(inv.date, inv.timestamp, prev)
+    );
+    const shiftCustomerPayments = (params.customerPayments || []).filter(
+        cp => belongsToBranch(cp, locId, branchName) && isAfterClosing(cp.date, (cp as any).timestamp, prev)
+    );
+    const shiftMovements = (params.drawerMovements || []).filter(
+        m => belongsToBranch(m, locId, branchName) && isAfterClosing(m.date, m.timestamp, prev)
+    );
+    const shiftExpenses = (params.expenses || []).filter(
+        e => belongsToBranch(e, locId, branchName) && isAfterClosing(e.date, (e as any).timestamp, prev)
+    );
+    const shiftReturns = (params.returns || []).filter(
+        r => r.status === 'approved' && belongsToBranch(r, locId, branchName) && isAfterClosing(r.date, (r as any).timestamp, prev)
+    );
+    const shiftStaffPayments = (params.staffPayments || []).filter(
+        sp => belongsToBranch(sp, locId, branchName) && isAfterClosing(sp.date, (sp as any).timestamp, prev)
+    );
+
+    const shiftPay = byPaymentMethod(shiftInvoices);
+    const cashSales = shiftPay.cash;
+    const cardSales = shiftPay.card;
+    const instapaySales = shiftPay.instapay;
+    const walletSales = shiftPay.wallet;
+    const creditSales = shiftPay.credit;
+    const totalSales = sumRevenue(shiftInvoices);
+
+    let customerPaymentsCash = 0, customerPaymentsCard = 0, customerPaymentsInstapay = 0, customerPaymentsWallet = 0;
+    shiftCustomerPayments.forEach(cp => {
+        const amt = Number(cp.amount || 0);
+        if (!cp.paymentMethod || cp.paymentMethod === 'cash') customerPaymentsCash += amt;
+        else if (cp.paymentMethod === 'card') customerPaymentsCard += amt;
+        else if (cp.paymentMethod === 'instapay') customerPaymentsInstapay += amt;
+        else if (cp.paymentMethod === 'wallet') customerPaymentsWallet += amt;
+    });
+    customerPaymentsCash = round2(customerPaymentsCash);
+    customerPaymentsCard = round2(customerPaymentsCard);
+    customerPaymentsInstapay = round2(customerPaymentsInstapay);
+    customerPaymentsWallet = round2(customerPaymentsWallet);
+
+    const manualDeposits = round2(
+        shiftMovements
+            .filter(m => m.type === 'deposit' && (m.channel || 'drawer') === 'drawer' && !isOpeningDrawerMovement(m) && !isDebtCollectionDrawerMovement(m))
+            .reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const withdrawals = round2(
+        shiftMovements
+            .filter(m => m.type === 'withdrawal' && (m.channel || 'drawer') === 'drawer')
+            .reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const walletDeposits = round2(
+        shiftMovements
+            .filter(m => m.type === 'deposit' && m.channel === 'wallet')
+            .reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const walletWithdrawals = round2(
+        shiftMovements
+            .filter(m => m.type === 'withdrawal' && m.channel === 'wallet')
+            .reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const instapayDeposits = round2(
+        shiftMovements
+            .filter(m => m.type === 'deposit' && m.channel === 'instapay')
+            .reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const instapayWithdrawals = round2(
+        shiftMovements
+            .filter(m => m.type === 'withdrawal' && m.channel === 'instapay')
+            .reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+
+    const cashExpenses = round2(
+        shiftExpenses.filter(e => isCashExpense(e)).reduce((s, e) => s + Number(e.amount || 0), 0)
+    );
+    const totalExpenses = round2(shiftExpenses.reduce((s, e) => s + Number(e.amount || 0), 0));
+
+    const cashRefunds = round2(cashReturnsFor(shiftReturns, () => true));
+    const totalRefunds = round2(sumReturns(shiftReturns));
+
+    const staffCashPayouts = round2(
+        shiftStaffPayments
+            .filter(sp => (sp.method || 'cash') === 'cash' && ['advance', 'salary', 'bonus'].includes(sp.type))
+            .reduce((s, sp) => s + Number(sp.amount || 0), 0)
+    );
+
+    const cardTotal = round2(cardSales + customerPaymentsCard);
+    const instapayTotal = round2(instapaySales + customerPaymentsInstapay + instapayDeposits - instapayWithdrawals);
+    const walletTotal = round2(walletSales + customerPaymentsWallet + walletDeposits - walletWithdrawals);
+
+    const totalCashInflows = round2(openingBalance + cashSales + customerPaymentsCash + manualDeposits);
+    const totalCashDeductions = round2(cashExpenses + withdrawals + cashRefunds + staffCashPayouts);
+    const expectedCash = round2(totalCashInflows - totalCashDeductions);
+
+    return {
+        openingInfo,
+        previousClosingReport: prev,
+        shiftInvoices,
+        shiftCustomerPayments,
+        shiftMovements,
+        shiftExpenses,
+        shiftReturns,
+        shiftStaffPayments,
+        openingBalance,
+        cashSales,
+        cardSales,
+        instapaySales,
+        walletSales,
+        creditSales,
+        customerPaymentsCash,
+        customerPaymentsCard,
+        customerPaymentsInstapay,
+        customerPaymentsWallet,
+        manualDeposits,
+        withdrawals,
+        cashExpenses,
+        totalExpenses,
+        cashRefunds,
+        totalRefunds,
+        staffCashPayouts,
+        cardTotal,
+        instapayTotal,
+        walletTotal,
+        totalSales,
+        totalCashInflows,
+        totalCashDeductions,
+        expectedCash
+    };
 };

@@ -34,9 +34,16 @@ export default defineConfig({
   server: {
     port: 4189,
     host: '0.0.0.0',
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        xfwd: true,
+      },
+    },
     watch: {
       // ملفات يكتبها السيرفر/البناء لا تُسبب إعادة تحميل الصفحة أثناء التطوير
-      ignored: ['**/server/backups/**', '**/server/*.db', '**/release/**', '**/node_modules/**'],
+      ignored: ['**/server/backups/**', '**/server/*.db', '**/release/**', '**/node_modules/**', '**/website/**'],
     },
   },
   preview: {

@@ -1,4 +1,4 @@
-import { PATCHER_ART_DATA_URI, POS_BG_DATA_URI, PATCHER_LOGO_URI } from '../lib/patcherArt';
+﻿import { PATCHER_ART_DATA_URI, POS_BG_DATA_URI, PATCHER_LOGO_URI } from '../lib/patcherArt';
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Shield, 
@@ -472,7 +472,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-3 text-purple-300/60 hover:text-white transition-colors"
+                  className="absolute right-3.5 top-3 text-blue-300/60 hover:text-white transition-colors"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -485,11 +485,10 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                 </div>
               )}
 
-              {/* زر الدخول البنفسجي المتوهج */}
               <button
                 type="submit"
                 disabled={authBusy}
-                className="w-full py-3 bg-gradient-to-r from-[#9b26f2] via-[#8516e0] to-[#6d28d9] hover:from-[#aa36fc] hover:to-[#7c3aed] text-white font-bold rounded-xl shadow-[0_0_25px_rgba(155,38,242,0.65)] transition-all active:scale-[0.98] disabled:opacity-50 text-sm flex items-center justify-center gap-2 cursor-pointer mt-1"
+                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm transition-colors disabled:opacity-50 text-sm flex items-center justify-center gap-2 cursor-pointer mt-1"
               >
                 <span>{authBusy ? 'جاري التحقق...' : 'تسجيل الدخول'}</span>
               </button>
@@ -499,7 +498,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                 <button
                   type="button"
                   onClick={() => setAuthError('كلمة المرور الافتراضية للمطور هي: 22122005Me#')}
-                  className="text-slate-400 hover:text-purple-300 transition-colors cursor-pointer"
+                  className="text-slate-400 hover:text-blue-300 transition-colors cursor-pointer"
                 >
                   نسيت كلمة المرور؟
                 </button>
@@ -528,19 +527,19 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
   return (
     <div className={`fixed inset-0 z-50 flex items-center justify-center ${isPatcherMode ? 'bg-slate-950' : 'bg-black/80 backdrop-blur-md p-3 sm:p-5'}`} dir="rtl">
       
-      <div className={`relative w-full ${isPatcherMode ? 'h-full rounded-none border-none' : isMaximized ? 'max-w-[98vw] h-[95vh] rounded-3xl' : 'max-w-4xl max-h-[92vh] rounded-3xl'} flex flex-col bg-slate-900 border-2 border-purple-500/50 shadow-2xl text-slate-100 overflow-hidden font-sans transition-all duration-300`}>
+      <div className={`relative w-full ${isPatcherMode ? 'h-full rounded-none border-none' : isMaximized ? 'max-w-[98vw] h-[95vh] rounded-2xl' : 'max-w-4xl max-h-[92vh] rounded-2xl'} flex flex-col bg-[#0f1623] border border-slate-800 shadow-2xl text-slate-100 overflow-hidden font-sans transition-all duration-200`}>
         
-        {/* شريط العنوان - ألوان اللوجو (عنبر وبنفسجي) مع زر تكبير/تصغير */}
-        <div className="px-6 py-4 border-b border-slate-800 bg-gradient-to-r from-purple-950 via-slate-900 to-amber-950 flex items-center justify-between shrink-0">
+        {/* شريط العنوان */}
+        <div className="px-6 py-4 border-b border-slate-800 bg-[#0b111c] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <img 
               src={PATCHER_LOGO_URI} 
               alt="Rizon Patcher" 
-              className="w-10 h-10 rounded-full object-cover shadow-lg shadow-purple-500/30 hover:scale-105 transition-transform" 
+              className="w-10 h-10 rounded-xl object-cover border border-slate-700" 
             />
             <div>
               <h2 className="text-base font-black text-white flex items-center gap-2">
-                <span className="text-amber-400">لوحة تحكم</span> <span className="text-purple-400">التراخيص — Rizon Patcher</span>
+                <span className="text-emerald-400">لوحة تحكم</span> <span className="text-slate-200">التراخيص — Flare One</span>
               </h2>
               <p className="text-[11px] text-slate-400">نظام إدارة وتوليد مفاتيح فلير وان (Flare One)</p>
             </div>
@@ -556,7 +555,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                   setGeneratedRecord(null);
                   setFormError('');
                 }}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300 transition-colors flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-rose-300 transition-colors flex items-center gap-1.5"
               >
                 <ArrowRight size={14} /> الرئيسية
               </button>
@@ -606,20 +605,20 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     setFormError('');
                     setCurrentView('new');
                   }}
-                  className="group p-6 rounded-2xl bg-gradient-to-br from-amber-600/20 via-amber-500/10 to-slate-800 border-2 border-amber-500/40 hover:border-amber-400 hover:shadow-xl hover:shadow-amber-500/15 transition-all text-right flex flex-col justify-between h-56 cursor-pointer"
+                  className="group p-6 rounded-2xl bg-gradient-to-br from-rose-600/20 via-rose-500/10 to-slate-800 border-2 border-rose-500/40 hover:border-rose-400 hover:shadow-xl hover:shadow-amber-500/15 transition-all text-right flex flex-col justify-between h-56 cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-500/30 text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div className="w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center group-hover:scale-105 transition-transform">
                       <PlusCircle size={30} />
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300">
                       فوري
                     </span>
                   </div>
                   <div>
-                    <h4 className="text-xl font-black text-white group-hover:text-amber-300 transition-colors flex items-center gap-2">
+                    <h4 className="text-xl font-black text-white group-hover:text-rose-300 transition-colors flex items-center gap-2">
                       <span>تفعيل جديد</span>
-                      <ArrowRight size={18} className="text-amber-400 group-hover:translate-x-[-3px] transition-transform" />
+                      <ArrowRight size={18} className="text-rose-400 group-hover:translate-x-[-3px] transition-transform" />
                     </h4>
                     <p className="text-xs text-slate-400 mt-1">
                       توليد مفتاح ترخيص جديد وربطه بجهاز العميل
@@ -634,20 +633,20 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     loadClients();
                     setCurrentView('clients');
                   }}
-                  className="group p-6 rounded-2xl bg-gradient-to-br from-purple-600/20 via-purple-500/10 to-slate-800 border-2 border-purple-500/40 hover:border-purple-400 hover:shadow-xl hover:shadow-purple-500/15 transition-all text-right flex flex-col justify-between h-56 cursor-pointer"
+                  className="group p-6 rounded-2xl bg-gradient-to-br from-blue-600/20 via-blue-500/10 to-slate-800 border-2 border-blue-500/40 hover:border-blue-400 hover:shadow-xl hover:shadow-purple-500/15 transition-all text-right flex flex-col justify-between h-56 cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="w-14 h-14 rounded-2xl bg-purple-500/20 border border-purple-500/30 text-purple-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div className="w-14 h-14 rounded-2xl bg-blue-500/20 border border-blue-500/30 text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
                       <Users size={30} />
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-purple-500/20 text-purple-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/20 text-blue-300">
                       {clients.length} عميل
                     </span>
                   </div>
                   <div>
-                    <h4 className="text-xl font-black text-white group-hover:text-purple-300 transition-colors flex items-center gap-2">
+                    <h4 className="text-xl font-black text-white group-hover:text-blue-300 transition-colors flex items-center gap-2">
                       <span>قائمة العملاء</span>
-                      <ArrowRight size={18} className="text-purple-400 group-hover:translate-x-[-3px] transition-transform" />
+                      <ArrowRight size={18} className="text-blue-400 group-hover:translate-x-[-3px] transition-transform" />
                     </h4>
                     <p className="text-xs text-slate-400 mt-1">
                       عرض التراخيص وحالتها (ساري أو انتهت المدة)
@@ -661,7 +660,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 border border-slate-700/80 space-y-3 shadow-lg">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <Laptop size={18} className="text-amber-400 shrink-0" />
+                    <Laptop size={18} className="text-rose-400 shrink-0" />
                     <span className="font-bold text-white text-sm">اشتراك وترخيص هذا الجهاز:</span>
                     {currentMachineLicense?.valid ? (
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
@@ -680,7 +679,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                   <button
                     type="button"
                     onClick={handleCopyMid}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs font-semibold self-start sm:self-auto transition-colors flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-semibold self-start sm:self-auto transition-colors flex items-center gap-1"
                   >
                     <Copy size={12} />
                     <span>{copiedMid ? 'تم نسخ المعرف' : 'نسخ المعرف'}</span>
@@ -717,9 +716,9 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                       setFormError('');
                       setCurrentView('new');
                     }}
-                    className="px-4 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 hover:text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 hover:text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer"
                   >
-                    <Key size={15} className="text-amber-400" />
+                    <Key size={15} className="text-rose-400" />
                     <span>توليد وتفعيل اشتراك جديد لهذا الجهاز</span>
                   </button>
                 </div>
@@ -731,7 +730,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               
               <div className="border-b border-slate-800 pb-3">
                 <h3 className="text-lg font-black text-white flex items-center gap-2">
-                  <Key className="text-amber-400" size={20} />
+                  <Key className="text-rose-400" size={20} />
                   <span>توليد مفتاح ترخيص جديد</span>
                 </h3>
               </div>
@@ -739,15 +738,15 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               {/* اسم العميل */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
-                  <User size={15} className="text-purple-400" />
-                  <span>اسم المستخدم / العميل (للتذكر والمراجعة) <span className="text-amber-400">*</span></span>
+                  <User size={15} className="text-blue-400" />
+                  <span>اسم المستخدم / العميل (للتذكر والمراجعة) <span className="text-rose-400">*</span></span>
                 </label>
                 <input
                   type="text"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                   placeholder="مثال: أحمد محمد - فرع المهندسين"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm font-bold focus:border-purple-400 outline-none transition-all placeholder:text-slate-500"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm font-bold focus:border-blue-400 outline-none transition-all placeholder:text-slate-500"
                 />
               </div>
 
@@ -755,15 +754,15 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                    <Laptop size={15} className="text-amber-400" />
-                    <span>معرف الجهاز (Machine ID) <span className="text-amber-400">*</span></span>
+                    <Laptop size={15} className="text-rose-400" />
+                    <span>معرف الجهاز (Machine ID) <span className="text-rose-400">*</span></span>
                   </label>
                   <div className="flex items-center gap-2 text-xs">
                     {currentMachineId && (
                       <button
                         type="button"
                         onClick={() => setMachineId(currentMachineId)}
-                        className="text-amber-400 hover:text-amber-300 font-bold underline"
+                        className="text-rose-400 hover:text-rose-300 font-bold underline"
                       >
                         معرف هذا الجهاز
                       </button>
@@ -790,14 +789,14 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                   onChange={(e) => setMachineId(e.target.value)}
                   placeholder="ألصق معرف جهاز العميل هنا"
                   dir="ltr"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-amber-300 font-mono text-xs font-bold focus:border-amber-400 outline-none transition-all placeholder:text-slate-500"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-rose-300 font-mono text-xs font-bold focus:border-rose-400 outline-none transition-all placeholder:text-slate-500"
                 />
               </div>
 
               {/* اختيار المدة */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-2 flex items-center gap-1.5">
-                  <Clock size={15} className="text-purple-400" />
+                  <Clock size={15} className="text-blue-400" />
                   <span>مدة الترخيص (من 30 دقيقة حتى طوال الحياة):</span>
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -806,9 +805,9 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                       key={dur.value}
                       type="button"
                       onClick={() => setSelectedDuration(dur.value)}
-                      className={`p-2.5 rounded-xl border text-center transition-all text-xs font-bold ${
+                      className={`p-2.5 rounded-xl border text-center transition-colors text-xs font-bold ${
                         selectedDuration === dur.value
-                          ? 'bg-gradient-to-r from-amber-500 to-purple-600 text-white border-transparent shadow-lg shadow-purple-600/20'
+                          ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
                           : 'bg-slate-800/90 border-slate-700 text-slate-300 hover:border-slate-600'
                       }`}
                     >
@@ -829,15 +828,15 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <button
                 type="button"
                 onClick={handleOpenPreview}
-                className="w-full py-3.5 bg-gradient-to-r from-amber-500 to-purple-600 hover:from-amber-400 hover:to-purple-500 text-white font-black rounded-xl shadow-lg shadow-purple-600/20 transition-all active:scale-95 text-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Sparkles size={18} />
+                <Key size={18} />
                 <span>معاينة وتوليد مفتاح الترخيص</span>
               </button>
 
               {/* المفتاح المتولد */}
               {generatedKey && (
-                <div className="p-5 rounded-2xl bg-slate-800/90 border-2 border-amber-500/50 shadow-xl space-y-3.5 animate-scale-in">
+                <div className="p-5 rounded-2xl bg-slate-800/90 border-2 border-rose-500/50 shadow-xl space-y-3.5 animate-scale-in">
                   <div className="flex items-center justify-between text-xs font-bold text-emerald-400">
                     <span className="flex items-center gap-1.5">
                       <CheckCircle2 size={16} /> تم التوليد بنجاح وحفظه في قائمة العملاء
@@ -845,7 +844,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     <span className="text-slate-300">المدة: {generatedRecord?.durationLabel}</span>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs text-amber-300 break-all select-all leading-relaxed" dir="ltr">
+                  <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs text-rose-300 break-all select-all leading-relaxed" dir="ltr">
                     {generatedKey}
                   </div>
 
@@ -853,7 +852,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     <button
                       type="button"
                       onClick={() => handleCopyKey(generatedKey)}
-                      className="flex-1 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
+                      className="flex-1 py-3 bg-rose-500 hover:bg-rose-400 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
                     >
                       {copiedKey ? <Check size={16} /> : <Copy size={16} />}
                       <span>{copiedKey ? 'تم النسخ!' : 'نسخ المفتاح'}</span>
@@ -864,9 +863,9 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                         type="button"
                         onClick={() => handleActivateCurrentPc(generatedKey)}
                         disabled={activatingCurrent}
-                        className="flex-1 py-3 bg-purple-600 hover:bg-purple-500 text-white font-black rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 disabled:opacity-50 cursor-pointer"
+                        className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
                       >
-                        <Sparkles size={16} />
+                        <CheckCircle2 size={16} />
                         <span>{activatingCurrent ? 'جاري التفعيل...' : 'تفعيل هذا الجهاز فوراً'}</span>
                       </button>
                     )}
@@ -889,7 +888,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
                 <div>
                   <h3 className="text-lg font-black text-white flex items-center gap-2">
-                    <Users className="text-purple-400" size={20} />
+                    <Users className="text-blue-400" size={20} />
                     <span>قائمة العملاء والتراخيص ({clients.length})</span>
                   </h3>
                   <p className="text-xs text-slate-400 mt-0.5">عرض حالة كل ترخيص مع إمكانية النسخ والحذف</p>
@@ -901,7 +900,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="بحث باسم العميل أو المعرف..."
-                    className="w-full px-3.5 py-2 ps-8 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-bold focus:border-purple-400 outline-none"
+                    className="w-full px-3.5 py-2 ps-8 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-bold focus:border-blue-400 outline-none"
                   />
                   <Search size={14} className="absolute start-2.5 top-2.5 text-slate-400" />
                 </div>
@@ -909,7 +908,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
 
               {filteredClients.length === 0 ? (
                 <div className="py-16 text-center text-slate-500 space-y-2">
-                  <Users size={44} className="mx-auto opacity-30 text-purple-400" />
+                  <Users size={44} className="mx-auto opacity-30 text-blue-400" />
                   <p className="text-sm font-bold">لا يوجد عملاء مسجلين حالياً</p>
                 </div>
               ) : (
@@ -924,7 +923,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                         key={client.id}
                         className={`p-3.5 rounded-2xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                           isValid
-                            ? 'bg-slate-800/80 border-slate-700/80 hover:border-purple-500/50'
+                            ? 'bg-slate-800/80 border-slate-700/80 hover:border-blue-500/50'
                             : 'bg-red-950/20 border-red-900/40 hover:border-red-600/50'
                         }`}
                       >
@@ -933,7 +932,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                             <span className="font-black text-white text-sm truncate">{client.clientName}</span>
 
                             {client.machineId === currentMachineId && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/30 text-purple-300 border border-purple-500/40">
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/30 text-blue-300 border border-blue-500/40">
                                 هذا الجهاز
                               </span>
                             )}
@@ -963,7 +962,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                           <div className="flex items-center gap-3 text-xs text-slate-400 font-mono">
                             <span className="truncate" dir="ltr">{client.machineId.substring(0, 24)}...</span>
                             {client.expiresAt && (
-                              <span className="font-sans text-[11px] text-amber-300/90">
+                              <span className="font-sans text-[11px] text-rose-300/90">
                                 الانتهاء: {new Date(client.expiresAt).toLocaleDateString('ar-EG')}
                               </span>
                             )}
@@ -975,7 +974,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                           <button
                             type="button"
                             onClick={() => handleCopyKey(client.licenseKey)}
-                            className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                            className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
                             title="نسخ مفتاح الترخيص"
                           >
                             <Copy size={14} /> نسخ المفتاح
@@ -1028,7 +1027,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
       {/* نافذة التأكيد والمعاينة */}
       {showPreviewModal && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-scale-in" dir="rtl">
-          <div className="bg-slate-900 border-2 border-amber-500/50 rounded-2xl p-5 max-w-xs w-full shadow-2xl text-slate-100 space-y-4">
+          <div className="bg-slate-900 border-2 border-rose-500/50 rounded-2xl p-5 max-w-xs w-full shadow-2xl text-slate-100 space-y-4">
             <div className="text-center">
               <h3 className="text-base font-black text-white">تأكيد توليد المفتاح</h3>
               <p className="text-xs text-slate-400 mt-0.5">يرجى مراجعة البيانات قبل الإصدار</p>
@@ -1041,7 +1040,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               </div>
               <div className="flex justify-between py-0.5">
                 <span className="text-slate-400">المدة:</span>
-                <span className="font-bold text-amber-400">
+                <span className="font-bold text-rose-400">
                   {DURATIONS.find(d => d.value === selectedDuration)?.label}
                 </span>
               </div>
@@ -1058,7 +1057,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <button
                 type="button"
                 onClick={handleConfirmGenerate}
-                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-purple-600 hover:from-amber-400 hover:to-purple-500 text-white font-black text-xs transition-all shadow-md active:scale-95"
+                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-blue-600 hover:from-rose-400 hover:to-blue-500 text-white font-black text-xs transition-all shadow-md active:scale-95"
               >
                 تأكيد التوليد
               </button>

@@ -1,4 +1,4 @@
-/* واجهة تسجيل الدخول وإنشاء الحساب السحابي الموحد (Cloud Auth & Multi-Branch Setup) */
+﻿/* واجهة تسجيل الدخول وإنشاء الحساب السحابي الموحد (Cloud Auth & Multi-Branch Setup) */
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { 
@@ -552,7 +552,7 @@ export const SupabaseOnboardingModal: React.FC<Props> = ({ isOpen, onClose, onSu
 
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500' : isConnected === false ? 'bg-rose-500' : 'bg-amber-400 animate-pulse'}`} />
+                <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-emerald-500' : isConnected === false ? 'bg-rose-500' : 'bg-rose-400 animate-pulse'}`} />
                 <span className={isConnected ? 'text-emerald-500 dark:text-emerald-400' : 'text-slate-400'}>
                   {isConnected ? 'السحابة متصلة' : isConnected === false ? 'غير متصل' : 'جاري الفحص...'}
                 </span>

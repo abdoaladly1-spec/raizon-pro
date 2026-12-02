@@ -83,7 +83,22 @@ export const updateCloudBranch = (branchId: string, branchName: string) => {
 };
 
 let supabaseInstance: SupabaseClient | null = null;
-let lastConfig = { url: '', key: '' };
+let lastConfig = { url: '', key: '', accUser: '', branchId: '', userRole: '' };
+
+let isolationContext = {
+  branchId: '',
+  userRole: 'cashier',
+};
+
+/** تحديث سياق العزل الأمني لـ RLS (الفرع النشط + دور المستخدم) */
+export const setSupabaseIsolationContext = (branchId: string, userRole: string) => {
+  const nextBranch = String(branchId || '').trim();
+  const nextRole = String(userRole || 'cashier').trim().toLowerCase();
+  if (isolationContext.branchId !== nextBranch || isolationContext.userRole !== nextRole) {
+    isolationContext = { branchId: nextBranch, userRole: nextRole };
+    supabaseInstance = null;
+  }
+};
 
 let activeRealtimeChannel: RealtimeChannel | null = null;
 let activePresenceChannel: RealtimeChannel | null = null;
@@ -95,21 +110,38 @@ let lastSyncTimestamp = Date.now();
 const devicesListeners = new Set<(count: number, devices: any[]) => void>();
 const syncListeners = new Set<(ts: number) => void>();
 
-/** الحصول على كائن عميل Supabase مفرد ومضبوط */
+/** الحصول على كائن عميل Supabase مفرد ومضبوط مع هيدرز عزل الفروع (RLS) */
 export const getSupabaseClient = (url?: string, key?: string): SupabaseClient => {
   const targetUrl = (url || DEFAULT_SUPABASE_URL).trim();
   const targetKey = (key || DEFAULT_SUPABASE_ANON_KEY).trim();
+  const accUser = getActiveAccountUser();
+  const branchId = isolationContext.branchId || String(getCloudAccount()?.branchId || '1');
+  const userRole = isolationContext.userRole || 'cashier';
 
-  if (!supabaseInstance || lastConfig.url !== targetUrl || lastConfig.key !== targetKey) {
+  if (
+    !supabaseInstance ||
+    lastConfig.url !== targetUrl ||
+    lastConfig.key !== targetKey ||
+    lastConfig.accUser !== accUser ||
+    lastConfig.branchId !== branchId ||
+    lastConfig.userRole !== userRole
+  ) {
     supabaseInstance = createClient(targetUrl, targetKey, {
       auth: { persistSession: false },
+      global: {
+        headers: {
+          'x-account-user': accUser,
+          'x-branch-id': branchId,
+          'x-user-role': userRole,
+        },
+      },
       realtime: {
         params: {
           eventsPerSecond: 10,
         },
       },
     });
-    lastConfig = { url: targetUrl, key: targetKey };
+    lastConfig = { url: targetUrl, key: targetKey, accUser, branchId, userRole };
   }
   return supabaseInstance;
 };
@@ -164,7 +196,7 @@ export const testSupabaseConnection = async (url?: string, key?: string): Promis
 /** رفع فاتورة جديدة إلى سحابة Supabase فور حفظها */
 export const pushInvoiceToSupabase = async (invoice: any, url?: string, key?: string) => {
   try {
-    const client = getSupabaseClient(url, key);
+    const client = getSupabaseClient(url || DEFAULT_SUPABASE_URL, key || DEFAULT_SUPABASE_ANON_KEY);
     const clientKey = invoice.client_key || invoice.uid || `inv_${invoice.id}_${invoice.timestamp || Date.now()}`;
     const accUser = getActiveAccountUser();
     const payload: any = {
@@ -185,14 +217,25 @@ export const pushInvoiceToSupabase = async (invoice: any, url?: string, key?: st
       notes: invoice.notes || null,
       staff_name: invoice.staffName || null,
       items: invoice.items || [],
-      created_at: invoice.date ? new Date(invoice.date).toISOString() : new Date().toISOString(),
+      created_at: (() => {
+        if (typeof invoice.timestamp === 'number' && Number.isFinite(invoice.timestamp) && invoice.timestamp > 0) {
+          return new Date(invoice.timestamp).toISOString();
+        }
+        const raw = String(invoice.date || '').trim();
+        const dmy = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (dmy) {
+          const parsed = new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]), 12, 0, 0);
+          if (!Number.isNaN(parsed.getTime())) return parsed.toISOString();
+        }
+        const parsed = raw ? new Date(raw) : new Date();
+        return !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : new Date().toISOString();
+      })(),
     };
     let { error } = await client.from('invoices').upsert(payload, { onConflict: 'client_key' });
     if (error && error.code === '42703') {
-      // عمود account_user غير موجود بعد في الجدول القديم
       delete payload.account_user;
-      const res = await client.from('invoices').upsert(payload, { onConflict: 'client_key' });
-      error = res.error;
+      const retryRes = await client.from('invoices').upsert(payload, { onConflict: 'client_key' });
+      error = retryRes.error;
     }
     touchLastSync();
     if (error) {
@@ -525,14 +568,16 @@ export const pullStaffFromSupabase = async (url?: string, key?: string): Promise
       if (staffData && staffData.length > 0) {
         for (const s of staffData) {
           const parsed = s.notes ? JSON.parse(s.notes) : s;
+          const cleanName = (s.name || parsed.name || '').replace(/^(?:الكابتن|كابتن)\s+/u, 'حلاق ').replace(/كابتن/gu, 'حلاق');
+          const cleanRole = (s.role || parsed.role || 'حلاق').replace(/^(?:الكابتن|كابتن)\s+/u, 'حلاق ').replace(/كابتن/gu, 'حلاق');
           staffMap.set(String(s.id), {
             id: String(s.id),
-            name: s.name,
             phone: s.phone || '',
-            role: s.role || 'حلاق',
             active: s.active !== false,
             locationIds: s.location_ids || s.locationIds || ['1'],
-            ...parsed
+            ...parsed,
+            name: cleanName,
+            role: cleanRole
           });
         }
       }
@@ -547,6 +592,8 @@ export const pullStaffFromSupabase = async (url?: string, key?: string): Promise
             try {
               const s = JSON.parse(row.notes);
               if (s && s.id && !staffMap.has(String(s.id))) {
+                s.name = (s.name || row.name || '').replace(/^(?:الكابتن|كابتن)\s+/u, 'حلاق ').replace(/كابتن/gu, 'حلاق');
+                s.role = (s.role || 'حلاق').replace(/^(?:الكابتن|كابتن)\s+/u, 'حلاق ').replace(/كابتن/gu, 'حلاق');
                 staffMap.set(String(s.id), s);
               }
             } catch (e) {}
@@ -567,42 +614,76 @@ export const pushReservationToSupabase = async (res: any, url?: string, key?: st
     const client = getSupabaseClient(url, key);
     touchLastSync();
 
+    const cleanCustomerName = String(res.customerName || res.customer_name || 'عميل').trim();
+    const cleanPhone = String(res.phone || '').trim();
+    const cleanStaffName = String(res.staffName || res.staff_name || '').trim();
+    const cleanStaffId = res.staffId || res.staff_id || null;
+    const cleanBranchName = String(res.branchName || res.branch_name || 'الفرع الرئيسي').trim();
+    const cleanLocationId = String(res.locationId || res.branch_id || '1');
+    const cleanStatus = res.status || 'pending';
+    const cleanNotes = res.notes || '';
+
+    const payloadToStore = {
+      ...res,
+      id: String(res.id),
+      customerName: cleanCustomerName,
+      customer_name: cleanCustomerName,
+      phone: cleanPhone,
+      date: res.date,
+      time: res.time,
+      serviceName: res.serviceName || res.service_name || 'حجز معاد في الصالون',
+      service_name: res.serviceName || res.service_name || 'حجز معاد في الصالون',
+      status: cleanStatus,
+      notes: cleanNotes,
+      staffId: cleanStaffId,
+      staff_id: cleanStaffId,
+      staffName: cleanStaffName,
+      staff_name: cleanStaffName,
+      branchName: cleanBranchName,
+      branch_name: cleanBranchName,
+      locationId: cleanLocationId,
+      branch_id: cleanLocationId,
+      updated_at: new Date().toISOString()
+    };
+
     // 1. Broadcast فوري لتطبيق الكاشير
     if (activeRealtimeChannel) {
       activeRealtimeChannel.send({
         type: 'broadcast',
         event: 'reservation_new',
-        payload: res
+        payload: payloadToStore
       }).catch(() => {});
     }
 
-    // 2. محاولة الحفظ في جدول reservations
+    // 2. محاولة الحفظ في جدول reservations (إن وجد)
     try {
       await client.from('reservations').upsert({
         id: String(res.id),
-        customer_name: res.customerName,
-        phone: res.phone || '',
+        customer_name: cleanCustomerName,
+        phone: cleanPhone,
         date: res.date,
         time: res.time,
-        service_name: res.serviceName || '',
-        status: res.status || 'pending',
-        notes: res.notes || '',
-        staff_id: res.staffId || null,
-        location_id: res.locationId || '1',
-        payload: JSON.stringify(res),
+        service_name: payloadToStore.serviceName,
+        status: cleanStatus,
+        notes: cleanNotes,
+        staff_id: cleanStaffId,
+        staff_name: cleanStaffName,
+        branch_name: cleanBranchName,
+        location_id: cleanLocationId,
+        payload: JSON.stringify(payloadToStore),
         updated_at: new Date().toISOString()
       }, { onConflict: 'id' });
     } catch (e) {}
 
-    // 3. الحفظ المضمون في جدول customers مع بادئة __sys_res_
+    // 3. الحفظ المضمون والأساسي في جدول customers مع بادئة __sys_res_
     const fallbackId = `__sys_res_${res.id}`;
     const { error } = await client.from('customers').upsert({
       id: fallbackId,
-      name: res.customerName,
-      phone: res.phone || '0000',
+      name: cleanCustomerName,
+      phone: cleanPhone || '0000',
       balance: 0,
       credit_limit: 0,
-      notes: JSON.stringify(res),
+      notes: JSON.stringify(payloadToStore),
       updated_at: new Date().toISOString()
     }, { onConflict: 'id' });
 
@@ -623,18 +704,29 @@ export const pullReservationsFromSupabase = async (url?: string, key?: string): 
       const { data } = await client.from('reservations').select('*');
       if (data && data.length > 0) {
         for (const r of data) {
-          const parsed = r.payload ? JSON.parse(r.payload) : {
+          const rawStaffName = r.staff_name || r.staffName || (r.payload && typeof r.payload === 'object' ? (r.payload.staff_name || r.payload.staffName) : '') || '';
+          const rawStaffId = r.staff_id || r.staffId || (r.payload && typeof r.payload === 'object' ? (r.payload.staff_id || r.payload.staffId) : '') || '';
+          const parsed = r.payload ? (typeof r.payload === 'string' ? JSON.parse(r.payload) : r.payload) : {
             id: String(r.id),
             customerName: r.customer_name,
+            customer_name: r.customer_name,
             phone: r.phone,
             date: r.date,
             time: r.time,
             serviceName: r.service_name,
             status: r.status,
             notes: r.notes,
-            staffId: r.staff_id,
-            locationId: r.location_id
+            staffId: rawStaffId,
+            staffName: rawStaffName,
+            branchName: r.branch_name || '',
+            locationId: r.location_id || r.branch_id || '1'
           };
+          if (!parsed.staffName && rawStaffName) parsed.staffName = rawStaffName;
+          if (!parsed.staffId && rawStaffId) parsed.staffId = rawStaffId;
+          if (!parsed.staff_name && rawStaffName) parsed.staff_name = rawStaffName;
+          if (!parsed.staff_id && rawStaffId) parsed.staff_id = rawStaffId;
+          // حالة العمود المحدث بالداتا بيز تطغى دوماً على النسخة المحفوظة بالسترينج القديم
+          if (r.status) parsed.status = r.status;
           resMap.set(String(r.id), parsed);
         }
       }
@@ -647,8 +739,49 @@ export const pullReservationsFromSupabase = async (url?: string, key?: string): 
           if (row.notes) {
             try {
               const r = JSON.parse(row.notes);
-              if (r && r.id && !resMap.has(String(r.id))) {
-                resMap.set(String(r.id), r);
+              if (r && r.id) {
+                const rawStaffName = r.staffName || r.staff_name || (r.payload?.staff_name || r.payload?.staffName) || '';
+                const rawStaffId = r.staffId || r.staff_id || (r.payload?.staff_id || r.payload?.staffId) || '';
+                const clean = {
+                  id: String(r.id),
+                  customerName: r.customerName || r.customer_name || row.name || 'عميل',
+                  customer_name: r.customerName || r.customer_name || row.name || 'عميل',
+                  phone: r.phone || row.phone || '',
+                  date: r.date,
+                  time: r.time,
+                  serviceName: r.serviceName || r.service_name || '',
+                  status: r.status || 'pending',
+                  notes: r.notes || '',
+                  staffId: rawStaffId,
+                  staff_id: rawStaffId,
+                  staffName: rawStaffName,
+                  staff_name: rawStaffName,
+                  branchName: r.branchName || r.branch_name || '',
+                  locationId: r.locationId || r.branch_id || '1',
+                  updated_at: r.updated_at || row.updated_at,
+                  payload: r
+                };
+                const existing = resMap.get(String(r.id));
+                if (!existing) {
+                  resMap.set(String(r.id), clean);
+                } else {
+                  const merged = { ...existing, ...clean };
+                  // احتفظ باسم ومعرف الحلاق المخصص دائماً
+                  merged.staffName = clean.staffName || existing.staffName || clean.staff_name || existing.staff_name || '';
+                  merged.staffId = clean.staffId || existing.staffId || clean.staff_id || existing.staff_id || '';
+                  merged.staff_name = merged.staffName;
+                  merged.staff_id = merged.staffId;
+
+                  // إعطاء أولوية للحالة المؤكدة/الملغية على الحالة المعلقة (قيد الانتظار)
+                  if (clean.status !== 'pending' && existing.status === 'pending') {
+                    resMap.set(String(r.id), merged);
+                  } else if (existing.status !== 'pending' && clean.status === 'pending') {
+                    // الاحتفاظ بالحالة المقررة المؤكدة
+                    resMap.set(String(r.id), { ...merged, status: existing.status });
+                  } else {
+                    resMap.set(String(r.id), merged);
+                  }
+                }
               }
             } catch (e) {}
           }
@@ -765,21 +898,122 @@ export const pullBookingSettingsFromSupabase = async (url?: string, key?: string
   }
 };
 
-/** سحب كافة البيانات الحديثة من السحابة (فواتير، عملاء، فروع) */
-export const pullFromSupabase = async (url?: string, key?: string) => {
+/** حفظ ومزامنة إعدادات الفرع المستقلة إلى Supabase */
+export const pushBranchSettingsToSupabase = async (
+  branchId: string,
+  settingsObj: Record<string, any>,
+  url?: string,
+  key?: string
+) => {
   try {
     const client = getSupabaseClient(url, key);
     const accUser = getActiveAccountUser();
+    const cleanBranch = String(branchId || '1').trim();
+    const rowId = `${accUser}__branch_${cleanBranch}`;
+
+    const { error } = await client.from('branch_settings').upsert(
+      {
+        id: rowId,
+        account_user: accUser,
+        branch_id: cleanBranch,
+        settings_json: settingsObj,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+
+    touchLastSync();
+    if (error && error.code !== 'PGRST205') {
+      console.warn('[Supabase Branch Settings Sync Error]', error.message);
+    }
+    return { ok: !error };
+  } catch (e: any) {
+    return { ok: false, error: e.message };
+  }
+};
+
+/** سحب إعدادات الفرع المستقلة من Supabase */
+export const pullBranchSettingsFromSupabase = async (
+  branchId?: string,
+  url?: string,
+  key?: string
+): Promise<{ ok: boolean; settingsMap: Record<string, Record<string, any>> }> => {
+  try {
+    const client = getSupabaseClient(url, key);
+    const accUser = getActiveAccountUser();
+    let q = client.from('branch_settings').select('*').eq('account_user', accUser);
+    if (branchId) {
+      q = q.eq('branch_id', String(branchId));
+    }
+    const { data, error } = await q;
+    if (error || !Array.isArray(data)) {
+      return { ok: false, settingsMap: {} };
+    }
+    const settingsMap: Record<string, Record<string, any>> = {};
+    for (const row of data) {
+      if (row.branch_id && row.settings_json && typeof row.settings_json === 'object') {
+        settingsMap[String(row.branch_id)] = row.settings_json;
+      }
+    }
+    return { ok: true, settingsMap };
+  } catch {
+    return { ok: false, settingsMap: {} };
+  }
+};
+
+/** مزامنة مصروف فرع محدد سحابياً */
+export const pushExpenseToSupabase = async (expense: any, url?: string, key?: string) => {
+  try {
+    const client = getSupabaseClient(url, key);
+    const accUser = getActiveAccountUser();
+    const branchId = String(expense.locationId || expense.branch_id || getCloudAccount()?.branchId || '1');
+    const payload = {
+      id: String(expense.id),
+      account_user: accUser,
+      branch_id: branchId,
+      title: expense.description || expense.title || 'مصروف',
+      amount: Number(expense.amount || 0),
+      category: expense.category || 'عام',
+      date: expense.date || new Date().toISOString().slice(0, 10),
+      method: expense.paymentMethod || 'cash',
+      recorded_by: expense.createdBy || null,
+    };
+    const { error } = await client.from('expenses').upsert(payload, { onConflict: 'id' });
+    touchLastSync();
+    return { ok: !error };
+  } catch {
+    return { ok: false };
+  }
+};
+
+/** سحب كافة البيانات الحديثة من السحابة مع عزل الفروع لغير المدير */
+export const pullFromSupabase = async (
+  url?: string,
+  key?: string,
+  branchId?: string,
+  isAdmin: boolean = true
+) => {
+  try {
+    const client = getSupabaseClient(url, key);
+    const accUser = getActiveAccountUser();
+    const activeBranch = String(branchId || getCloudAccount()?.branchId || '1');
+
+    let invQuery = client.from('invoices').select('*').eq('account_user', accUser);
+    if (!isAdmin && activeBranch) {
+      invQuery = invQuery.eq('branch_id', activeBranch);
+    }
 
     let [invoicesRes, customersRes, branchesRes] = await Promise.all([
-      client.from('invoices').select('*').eq('account_user', accUser).order('created_at', { ascending: false }).limit(200),
+      invQuery.order('created_at', { ascending: false }).limit(200),
       client.from('customers').select('*').eq('account_user', accUser).limit(500),
       client.from('branches').select('*').eq('account_user', accUser).limit(50),
     ]);
 
     // Fallback للجداول التي لم تطبق عمود account_user بعد أو لم تجد سجلات مطابقة
     if (invoicesRes.error && invoicesRes.error.code === '42703') {
-      invoicesRes = await client.from('invoices').select('*').order('created_at', { ascending: false }).limit(200);
+      let fbInv = client.from('invoices').select('*');
+      if (!isAdmin && activeBranch) fbInv = fbInv.eq('branch_id', activeBranch);
+      invoicesRes = await fbInv.order('created_at', { ascending: false }).limit(200);
     }
     if (customersRes.error && customersRes.error.code === '42703') {
       customersRes = await client.from('customers').select('*').limit(500);
@@ -928,8 +1162,12 @@ export const subscribeSupabaseRealtime = (
           status: r.status,
           notes: r.notes,
           staffId: r.staff_id,
-          locationId: r.location_id
+          staffName: r.staff_name || '',
+          branchName: r.branch_name || '',
+          locationId: r.location_id || r.branch_id || '1'
         };
+        if (!parsed.staffName && r.staff_name) parsed.staffName = r.staff_name;
+        if (!parsed.branchName && r.branch_name) parsed.branchName = r.branch_name;
         callbacks.onNewReservation?.(parsed);
       }
     })
