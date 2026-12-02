@@ -991,38 +991,45 @@ ipcMain.handle('updater:check', async (event, opts = {}) => {
     // عند وجود أكثر من تحديث (تحديثين أو أكثر)، يقوم النظام بترك وتخطي التحديثات الوسيطة والانتقال مباشرة للتحديث الأحدث
     // لمنع استنزاف باقة الإنترنت وتجنب التنزيلات المتكررة وضمان عمل النظام بأقصى درجات الأمان والسلامة
     let releasesList = [];
+    const noCacheHeaders = { ...headers, 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' };
     try {
       const listUrl = 'https://api.github.com/repos/' + owner + '/' + repo + '/releases?per_page=20';
-      const listRes = await fetch(listUrl, { headers });
+      const listRes = await fetch(listUrl, { headers: noCacheHeaders });
       if (listRes.ok) {
-        releasesList = await listRes.json();
+        const parsed = await listRes.json();
+        if (Array.isArray(parsed)) releasesList = parsed;
       }
     } catch (e) {
-      console.warn('[Updater] Releases list fetch error, fallback to latest:', e?.message);
+      console.warn('[Updater] Releases list fetch error:', e?.message);
     }
 
-    // احتياطي: إذا تعذر جلب القائمة الكاملة، نطلب /releases/latest مباشرة
-    if (!Array.isArray(releasesList) || releasesList.length === 0) {
+    // نجلب /releases/latest دائماً وندمجه في القائمة لأن GitHub قد يخزن قائمة /releases مؤقتاً في الـ CDN
+    try {
       const apiUrl = 'https://api.github.com/repos/' + owner + '/' + repo + '/releases/latest';
-      const res = await fetch(apiUrl, { headers });
-      if (res.status === 404) {
-        return { 
-          ok: false, 
-          currentVersion,
-          error: 'لم يتم العثور على مستودع أو إصدارات منشورة على GitHub (' + owner + '/' + repo + ').'
-        };
-      }
-      if (res.status === 401 || res.status === 403) {
-        return { 
-          ok: false, 
-          currentVersion,
-          error: 'تم تجاوز حد طلبات GitHub أو انتهت الصلاحية. يرجى المحاولة لاحقاً.' 
-        };
-      }
+      const res = await fetch(apiUrl, { headers: noCacheHeaders });
       if (res.ok) {
         const single = await res.json();
-        releasesList = [single];
+        if (single && single.tag_name && !releasesList.some(r => r.id === single.id || r.tag_name === single.tag_name)) {
+          releasesList.unshift(single);
+        }
+      } else if (releasesList.length === 0) {
+        if (res.status === 404) {
+          return {
+            ok: false,
+            currentVersion,
+            error: 'لم يتم العثور على مستودع أو إصدارات منشورة على GitHub (' + owner + '/' + repo + ').'
+          };
+        }
+        if (res.status === 401 || res.status === 403) {
+          return {
+            ok: false,
+            currentVersion,
+            error: 'تم تجاوز حد طلبات GitHub أو انتهت الصلاحية. يرجى المحاولة لاحقاً.'
+          };
+        }
       }
+    } catch (e) {
+      console.warn('[Updater] Latest release fetch error:', e?.message);
     }
 
     if (!Array.isArray(releasesList) || releasesList.length === 0) {
