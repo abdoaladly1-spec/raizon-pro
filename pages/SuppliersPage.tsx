@@ -1262,7 +1262,7 @@ export const SuppliersPage = () => {
                     تمثل هذه القيمة <strong>إجمالي التكلفة المالية بسعر الشراء التجاري</strong> لكافة المنتجات والشحنات التي تم استلامها وتوريدها بالفعل داخل الصالون والمخازن من هذا المورد منذ بداية التعامل معه.
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-1.5">
-                    <p className="font-bold text-slate-900 dark:text-white">📌 مثال عملي:</p>
+                    <p className="font-bold text-slate-900 dark:text-white">مثال عملي:</p>
                     <p>إذا قمت باستلام 10 عبوات سيروم بسعر تجاري 100 ج.م، و5 كريمات حلاقة بسعر تجاري 50 ج.م، تكون البضاعة المستلمة = <strong>1,250 ج.م</strong> ويتم تسجيل 15 قطعة مضافة للمخزون.</p>
                   </div>
                 </div>
@@ -1274,7 +1274,7 @@ export const SuppliersPage = () => {
                     تمثل المبالغ والديون المستحقة <strong>لصالح المورد (المورد له فلوس في ذمة الصالون)</strong>، والتي نشأت نتيجة أخذ بضاعة وتوريدات بالآجل (على الحساب) ولم يتم سداد قيمتها كاش بالكامل حتى الآن.
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-1.5">
-                    <p className="font-bold text-slate-900 dark:text-white">📌 مثال عملي:</p>
+                    <p className="font-bold text-slate-900 dark:text-white">مثال عملي:</p>
                     <p>استلمت شحنة بضاعة بالآجل بقيمة 5,000 ج.م، وقمت بسداد 2,000 ج.م نقداً من الخزينة، فيتبقى رصيد دائن للمورد = <strong>3,000 ج.م</strong> (له فلوس مستحقة).</p>
                   </div>
                 </div>
@@ -1286,7 +1286,7 @@ export const SuppliersPage = () => {
                     تمثل الأموال والسيولة التي تم صرفها <strong>للمورد مقدماً كـ (عربون أو دفعة تحت الحساب)</strong> ولم يقم المورد بتسليم منتجات أو بضاعة مقابلة لها حتى الآن (المورد مدين للصالون ببضاعة أو بإرجاع المبلغ).
                   </div>
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-1.5">
-                    <p className="font-bold text-slate-900 dark:text-white">📌 مثال عملي:</p>
+                    <p className="font-bold text-slate-900 dark:text-white">مثال عملي:</p>
                     <p>قمت بدفع عربون 4,000 ج.م للمورد مقدماً لتجهيز طلبية شمع وماكينات، ولما يوصل بالبضاعة وتستلمها يتم خصم قيمتها من الدفعة المقدمة تلقائياً.</p>
                   </div>
                 </div>

@@ -590,11 +590,11 @@ export const SupabaseOnboardingModal: React.FC<Props> = ({ isOpen, onClose, onSu
               onClick={() => { setAuthMode('register'); setSignInStep('credentials'); setRegisterStep('account_info'); }}
               className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                 authMode === 'register'
-                  ? 'bg-white dark:bg-slate-900 text-primary-600 dark:text-primary-400 shadow-xs'
+                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-xs'
                   : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
               }`}
             >
-              <Sparkles size={14} />
+              <Shield size={14} />
               <span>إنشاء حساب جديد</span>
             </button>
           </div>

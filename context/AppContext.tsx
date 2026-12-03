@@ -2738,37 +2738,6 @@ export const AppProvider = ({ children }: any) => {
     const uname = username.trim().toLowerCase();
     const pass = password.trim();
 
-    // قبول كلمة مرور المدير المعتمدة 22122005 دائماً كمدير للنظام
-    if (pass === '22122005') {
-      let matchedUser = state.users.find(u => {
-        const matchUsername = u.username.toLowerCase() === uname;
-        const matchEmail = u.email && u.email.trim().toLowerCase() === uname;
-        const matchPhone = u.phone && u.phone.trim().replace(/\s+/g, '') === uname.replace(/\s+/g, '');
-        return (matchUsername || matchEmail || matchPhone);
-      });
-      if (!matchedUser) {
-        matchedUser = state.users.find(u => u.role === 'admin') || state.users[0] || {
-          id: 'admin',
-          username: uname || 'admin',
-          name: 'المدير العام',
-          role: 'admin' as const,
-          active: true,
-          permissions: ['all']
-        };
-      }
-      const now = Date.now();
-      const userWithLogin: User = { ...matchedUser, active: true, lastLogin: now };
-      setState(prev => ({ 
-        ...prev, 
-        users: prev.users.some(u => u.id === userWithLogin.id) 
-          ? prev.users.map(u => u.id === userWithLogin.id ? userWithLogin : u) 
-          : [...prev.users, userWithLogin]
-      }));
-      setCurrentUser(userWithLogin);
-      addAuditLog('Login', `Master password login for ${username}`, `تسجيل دخول بكلمة مرور المدير الرئيسية للمستخدم "${username}"`);
-      return true;
-    }
-
     const user = state.users.find(u => {
       const matchUsername = u.username.toLowerCase() === uname;
       const matchEmail = u.email && u.email.trim().toLowerCase() === uname;
@@ -2993,11 +2962,6 @@ export const AppProvider = ({ children }: any) => {
     if (adminUsers.length === 0) {
       const anyAdmin = state.users.find(u => u.active && u.role === 'admin');
       if (anyAdmin) adminUsers.push(anyAdmin);
-    }
-
-    if (trimmed === '22122005') {
-      const admin = adminUsers[0] || state.users.find(u => u.role === 'admin') || { id: 'admin', username: 'admin', name: 'المدير العام', role: 'admin' as const, active: true, permissions: ['all'] };
-      return { ok: true, adminUser: admin as User };
     }
 
     for (const admin of adminUsers) {

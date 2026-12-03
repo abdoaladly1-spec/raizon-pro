@@ -802,7 +802,7 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
 
             {filteredPromotions.length === 0 ? (
               <div className="py-14 text-center space-y-2 border border-dashed border-zinc-200 dark:border-white/[0.08] rounded-2xl">
-                <Sparkles className="w-7 h-7 text-zinc-400 mx-auto" />
+                <CalendarClock className="w-7 h-7 text-zinc-400 mx-auto" />
                 <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
                   {promoTabFilter === 'active'
                     ? 'لا توجد عروض نشطة حالياً'
@@ -859,7 +859,7 @@ export const SystemManagementView: React.FC<SystemManagementViewProps> = ({
                           {/* Classification Badge */}
                           {item.isActiveAndValid ? (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                               <span>نشط وساري</span>
                             </span>
                           ) : item.isExpired ? (

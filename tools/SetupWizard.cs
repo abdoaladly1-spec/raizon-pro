@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 using System.Diagnostics;
 
@@ -368,7 +368,7 @@ namespace RaiZonInstaller
 
             }
 
-            Title = "فلير وان سيتاب";
+            Title = "Flare One Setup";
 
             Width = 800;
 
@@ -600,7 +600,7 @@ namespace RaiZonInstaller
 
             {
 
-                Text = "فلير وان سيتاب",
+                Text = "Flare One Setup",
 
                 Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ded7f7")),
 

@@ -38,7 +38,7 @@ from pathlib import Path
 from fastapi import BackgroundTasks, Body, Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 import config
 import database
@@ -117,10 +117,13 @@ GENERAL_LIMITER = SlidingWindowLimiter(limit=300, window_seconds=60)
 def client_ip(request: Optional[Request]) -> str:
     if request is None:
         return "unknown"
-    forwarded = request.headers.get("x-forwarded-for", "")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
+    direct_host = (request.client.host if request.client else "").strip() or "unknown"
+    # لا نثق بهيدر X-Forwarded-For إلا إذا جاء الطلب من بروكسي محلي موثوق لمنع تزوير الـ IP وتجاوز Rate Limit
+    if direct_host in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+        forwarded = request.headers.get("x-forwarded-for", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return direct_host
 
 
 @app.middleware("http")
@@ -136,11 +139,15 @@ def require_api_key(
     request: Request,
     x_api_key: Optional[str] = Header(default=None),
 ) -> None:
+    client_host = (request.client.host if request.client else "").strip()
+    if client_host in ("127.0.0.1", "::1", "localhost", "testclient", "::ffff:127.0.0.1"):
+        return
+    # Fail-closed: عدم السماح بأي وصول خارجي إذا لم يُضبط API_KEY
     if not API_KEY:
-        return
-    client_host = request.client.host if request.client else ""
-    if client_host in ("127.0.0.1", "::1", "localhost", "testclient") or client_host.endswith("127.0.0.1"):
-        return
+        raise HTTPException(
+            status_code=503,
+            detail="Remote API access is disabled until API_KEY is configured",
+        )
     provided = (x_api_key or "").strip()
     # مقارنة ثابتة الزمن لمنع استنتاج المفتاح من فروق التوقيت
     if not provided or not hmac.compare_digest(provided, API_KEY):
@@ -151,6 +158,9 @@ def require_api_key(
 
 
 # ------------------------------------------------------------------ Models
+ALLOWED_INVOICE_STATUSES = {"paid", "pending", "debt", "partial", "voided", "refunded"}
+
+
 class InvoiceIn(BaseModel):
     id: Optional[Any] = None
     uid: Optional[str] = None
@@ -159,17 +169,17 @@ class InvoiceIn(BaseModel):
     customer_id: Optional[int] = None
     customer_name: Optional[str] = None
     phone: Optional[str] = None
-    items: List[Dict[str, Any]] = Field(default_factory=list)
-    subtotal: float = 0
-    discount: float = 0
-    tax: float = 0
-    total: float = 0
+    items: List[Dict[str, Any]] = Field(default_factory=list, max_length=200)
+    subtotal: float = Field(default=0, ge=0, le=10_000_000)
+    discount: float = Field(default=0, ge=0, le=10_000_000)
+    tax: float = Field(default=0, ge=0, le=10_000_000)
+    total: float = Field(default=0, ge=0, le=10_000_000)
     payment_method: str = "cash"
     # تفاصيل الدفع المختلط (اختيارية — الفواتير القديمة ترسلها null)
     payment_parts: Optional[List[Dict[str, Any]]] = None
-    cash_paid: Optional[float] = None
-    received: Optional[float] = None
-    change: Optional[float] = None
+    cash_paid: Optional[float] = Field(default=None, ge=0, le=10_000_000)
+    received: Optional[float] = Field(default=None, ge=0, le=10_000_000)
+    change: Optional[float] = Field(default=None, ge=0, le=10_000_000)
     status: str = "paid"
     staff_name: Optional[str] = None
     created_by: Optional[str] = None
@@ -179,6 +189,45 @@ class InvoiceIn(BaseModel):
     date: Optional[str] = None
     timestamp: Optional[int] = None
     time: Optional[str] = None
+
+    @field_validator("status")
+    @classmethod
+    def validate_status(cls, v: str) -> str:
+        clean = str(v or "paid").strip().lower()
+        if clean not in ALLOWED_INVOICE_STATUSES:
+            raise ValueError(f"Unsupported invoice status: {clean}")
+        return clean
+
+    @field_validator("items")
+    @classmethod
+    def validate_items(cls, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        for idx, item in enumerate(items):
+            if not isinstance(item, dict):
+                raise ValueError(f"Item #{idx} must be an object")
+            raw_qty = item.get("quantity", item.get("qty", 1))
+            if isinstance(raw_qty, bool) or not isinstance(raw_qty, (int, float)) or raw_qty != int(raw_qty):
+                raise ValueError(f"Item #{idx} quantity must be an integer")
+            qty = int(raw_qty)
+            if qty < 1 or qty > 500:
+                raise ValueError(f"Item #{idx} quantity out of range (1..500)")
+            raw_price = item.get("price", 0)
+            if isinstance(raw_price, bool) or not isinstance(raw_price, (int, float)) or raw_price < 0 or raw_price > 1_000_000:
+                raise ValueError(f"Item #{idx} price out of range (0..1,000,000)")
+        return items
+
+    @model_validator(mode="after")
+    def verify_totals_integrity(self) -> "InvoiceIn":
+        if self.items:
+            computed_sub = round(
+                sum(float(i.get("price", 0)) * int(i.get("quantity", i.get("qty", 1))) for i in self.items),
+                2,
+            )
+            if self.discount > computed_sub + 0.01:
+                raise ValueError("Discount cannot exceed items subtotal")
+            expected_total = max(0.0, round(computed_sub - self.discount + self.tax, 2))
+            if abs(self.total - expected_total) > 1.0 and self.total < expected_total:
+                raise ValueError(f"Invoice total tampering detected (got {self.total}, expected {expected_total})")
+        return self
 
 
 class BatchIn(BaseModel):

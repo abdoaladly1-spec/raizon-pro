@@ -288,12 +288,12 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-zinc-200/80 dark:border-white/[0.07] pb-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/[0.12] px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+            <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-white/[0.06] px-2.5 py-0.5 rounded-lg border border-zinc-200/80 dark:border-white/[0.08]">
               مركز التنبيهات
             </span>
             {totalUnreadCount > 0 && (
-              <span className="flex items-center gap-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full">
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              <span className="flex items-center gap-1.5 text-xs font-bold text-[#EA4E15] dark:text-[#FF5A1F] bg-[#FF5A1F]/10 px-2.5 py-0.5 rounded-lg">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#FF5A1F]" />
                 <span>{totalUnreadCount} غير مقروء</span>
               </span>
             )}
@@ -326,11 +326,11 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
 
       {/* Push Notification Banner */}
       {pushPermission === 'default' && (
-        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/25 bg-gradient-to-l from-emerald-500/[0.04] via-zinc-900/40 to-emerald-500/[0.08] dark:from-[#0E151F] dark:to-[#0B131D] p-4 sm:p-5 shadow-sm">
+        <div className="relative overflow-hidden rounded-2xl border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0D1017] p-4 sm:p-5 shadow-xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-500 shrink-0 mt-0.5">
-                <BellRing className="w-5 h-5 animate-bounce" />
+              <div className="w-10 h-10 rounded-xl bg-[#FF5A1F]/10 border border-[#FF5A1F]/25 flex items-center justify-center text-[#FF5A1F] shrink-0 mt-0.5">
+                <BellRing className="w-5 h-5" />
               </div>
               <div className="space-y-1">
                 <h2 className="text-sm sm:text-base font-bold text-zinc-950 dark:text-white">
@@ -447,7 +447,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('booking')}
-              className="mt-5 px-5 py-2.5 rounded-xl bg-gradient-to-tr from-emerald-600 to-emerald-500 text-white text-xs font-bold transition-all shadow-md hover:brightness-110 cursor-pointer inline-flex items-center gap-2"
+              className="mt-5 px-5 py-2.5 rounded-xl bg-[#FF5A1F] hover:bg-[#EA4E15] text-white text-xs font-bold transition-colors shadow-xs cursor-pointer inline-flex items-center gap-2"
             >
               <span>حجز موعد جديد</span>
               <ChevronLeft className="w-4 h-4" />
@@ -549,7 +549,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                       {!n.read && (
                         <div
                           aria-hidden="true"
-                          className="absolute top-0 right-0 bottom-0 w-1 bg-gradient-to-b from-emerald-500 via-teal-400 to-emerald-600"
+                          className="absolute top-0 right-0 bottom-0 w-1 bg-[#FF5A1F]"
                         />
                       )}
 

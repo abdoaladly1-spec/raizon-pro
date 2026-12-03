@@ -207,13 +207,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
           setAuthError(res.error || 'اسم المستخدم أو كلمة المرور غير صحيحة');
         }
       } else {
-        if (authUsername === 'admin' && (authPassword === '22122005Me#' || authPassword === '2212205Me#')) {
-          setIsAuthenticated(true);
-          await loadClients();
-          setCurrentView('home');
-        } else {
-          setAuthError('كلمة المرور غير صحيحة');
-        }
+        setAuthError('يتطلب فتح الباتشر تشغيل تطبيق سطح المكتب (Electron) للتحقق الآمن عبر الخادم');
       }
     } catch (err: any) {
       setAuthError(err?.message || 'خطأ أثناء تسجيل الدخول');
@@ -497,7 +491,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <div className="flex items-center justify-between text-xs text-slate-300 pt-1">
                 <button
                   type="button"
-                  onClick={() => setAuthError('كلمة المرور الافتراضية للمطور هي: 22122005Me#')}
+                  onClick={() => setAuthError('لإعادة تعيين كلمة مرور المطور يرجى التواصل مع مدير النظام أو ضبط DEVELOPER_PASSCODE')}
                   className="text-slate-400 hover:text-blue-300 transition-colors cursor-pointer"
                 >
                   نسيت كلمة المرور؟

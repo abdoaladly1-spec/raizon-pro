@@ -239,8 +239,8 @@ export const MobileNavTabs: React.FC<MobileNavTabsProps> = ({
                     title={item.label}
                     className={`relative w-13 h-13 sm:w-14 sm:h-14 rounded-full flex items-center justify-center cursor-pointer select-none transition-all duration-300 ring-4 ring-white dark:ring-[#0C0F15] shadow-[0_10px_25px_-3px_rgba(16,185,129,0.65),0_4px_10px_rgba(0,0,0,0.3)] ${
                       active
-                        ? 'bg-gradient-to-tr from-emerald-600 via-emerald-500 to-teal-400 text-white scale-105'
-                        : 'bg-gradient-to-tr from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white hover:brightness-110'
+                        ? 'bg-[#FF5A1F] text-white scale-105'
+                        : 'bg-[#FF5A1F] hover:bg-[#EA4E15] text-white'
                     }`}
                   >
                     <Icon className="w-7 h-7 text-white stroke-[2.8] transition-transform duration-200" />

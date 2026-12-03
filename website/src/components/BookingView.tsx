@@ -1364,7 +1364,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                             type="button"
                             onClick={() => {
                               if (isDayFinished) {
-                                onNotify('انتهت حجوزات النهار لهذا اليوم، تم الانتقال تلقائياً إلى المواعيد الليلية 🌙', 'info');
+                                onNotify('انتهت حجوزات النهار لهذا اليوم، تم الانتقال تلقائياً إلى المواعيد الليلية', 'info');
                                 setTimePeriod('night');
                                 return;
                               }
@@ -1405,7 +1405,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                           <>
                             {((timePeriod === 'day' ? afternoonSlots : eveningSlots).length === 0) ? (
                               <div className="py-8 text-center text-xs text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-white/[0.02] rounded-2xl border border-dashed border-zinc-200 dark:border-white/[0.08]">
-                                لا توجد مواعيد متاحة في هذه الفترة، جرب تبديل الفترة ({timePeriod === 'day' ? 'ليلاً 🌙' : 'نهاراً ☀️'})
+                                لا توجد مواعيد متاحة في هذه الفترة، جرب تبديل الفترة ({timePeriod === 'day' ? 'المسائية' : 'النهارية'})
                               </div>
                             ) : (
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
@@ -1454,7 +1454,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                                           </span>
                                         ) : isBooked ? (
                                           <span className="inline-flex items-center gap-1.5 text-xs font-bold font-sans px-2.5 py-0.5 rounded-full bg-rose-500/15 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/30">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0 animate-pulse" />
+                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
                                             <span>محجوز</span>
                                           </span>
                                         ) : isPast ? (
@@ -1893,7 +1893,7 @@ export const BookingView: React.FC<BookingViewProps> = ({
                 {/* Live Realtime Cloud & POS Sync Status */}
                 {isPending && (
                   <div className="flex items-center justify-center gap-2 p-3.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-semibold">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                     <span>تم ربط طلب الحجز لحظياً مع قاعدة البيانات وسيستم الكاشير والفرع — يتم فحص الرد وتحديث الشاشة تلقائياً.</span>
                   </div>
                 )}

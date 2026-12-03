@@ -2193,9 +2193,27 @@ async function startServer(): Promise<void> {
   });
 
   // Direct real-time cashier reservation synchronization (Cashier POS -> Website Engine)
-  app.post('/api/public/reservations/cashier-sync', async (req, res) => {
+  // Secured: requires either authenticated staff session, matching X-Sync-Secret (CASHIER_SYNC_SECRET), or local loopback in dev
+  app.post('/api/public/reservations/cashier-sync', optionalAuthenticatedUser, async (req: AuthedRequest, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
+      const isStaff = Boolean(req.authUser && isAuthorizedRole(req.authUser.role));
+      const syncSecret = (process.env.CASHIER_SYNC_SECRET || '').trim();
+      const providedSecret = String(req.header('x-sync-secret') || '').trim();
+      const hasValidSecret =
+        Boolean(syncSecret && providedSecret) &&
+        providedSecret.length === syncSecret.length &&
+        crypto.timingSafeEqual(Buffer.from(providedSecret), Buffer.from(syncSecret));
+      const remoteAddr = String(req.socket?.remoteAddress || '');
+      const isLoopback =
+        !IS_PROD &&
+        (remoteAddr === '127.0.0.1' || remoteAddr === '::1' || remoteAddr === '::ffff:127.0.0.1');
+
+      if (!isStaff && !hasValidSecret && !isLoopback) {
+        res.status(401).json({ ok: false, error: 'Unauthorized cashier sync request' });
+        return;
+      }
+
       const raw = (req.body?.reservation || req.body) as Record<string, unknown>;
       const clean = sanitizeStoredReservation(raw);
       if (clean) {
@@ -2204,7 +2222,7 @@ async function startServer(): Promise<void> {
       }
       res.json({ ok: true, synced: Boolean(clean) });
     } catch {
-      res.json({ ok: false });
+      res.status(500).json({ ok: false });
     }
   });
 
@@ -2404,18 +2422,15 @@ async function startServer(): Promise<void> {
           return false;
         });
       } else {
+        // IDOR protection: unauthenticated lookup requires BOTH a valid reservation id/code AND the matching phone number
         const phoneCheck = rawPhone ? validateEgyptPhoneServer(rawPhone) : { valid: false, clean: '' };
-        if (!validId && !phoneCheck.valid) {
-          res.status(400).json({ error: 'اكتب رقم حجز صحيح أو رقم موبايل صالح للمتابعة' });
+        if (!validId || !phoneCheck.valid) {
+          res.status(400).json({ error: 'للاستعلام بدون تسجيل دخول، يرجى إدخال رقم الحجز ورقم الموبايل المسجل به معاً' });
           return;
         }
         matches = all.filter((item) => {
-          if (validId && item.id === validId) {
-            if (phoneCheck.valid && item.phone !== phoneCheck.clean) return false;
-            return true;
-          }
-          if (phoneCheck.valid && item.phone === phoneCheck.clean) return true;
-          return false;
+          const idMatches = item.id === validId || item.booking_code === validId;
+          return idMatches && item.phone === phoneCheck.clean;
         });
       }
 
@@ -2429,6 +2444,7 @@ async function startServer(): Promise<void> {
   app.post(
     '/api/customer/reservations/:id/cancel',
     optionalAuthenticatedUser,
+    authRateLimit,
     async (req: AuthedRequest, res) => {
       res.setHeader('Cache-Control', 'no-store');
       try {
@@ -2456,8 +2472,10 @@ async function startServer(): Promise<void> {
         } else {
           const rawPhone = String(req.query.phone || req.body?.phone || '').trim();
           const cleanPhone = normalizeArabicDigitsServer(rawPhone).replace(/[^0-9]/g, '');
-          if (!cleanPhone || target.phone !== cleanPhone) {
-            res.status(403).json({ error: 'غير مصرح لك بإلغاء هذا الحجز بدون رقم الموبايل المسجل به' });
+          const rawCode = String(req.query.booking_code || req.body?.booking_code || '').trim();
+          const codeMatches = !target.booking_code || rawCode === target.booking_code;
+          if (!cleanPhone || target.phone !== cleanPhone || !codeMatches) {
+            res.status(403).json({ error: 'غير مصرح لك بإلغاء هذا الحجز بدون تسجيل الدخول أو إدخال رقم الموبايل وكود الحجز الصحيحين' });
             return;
           }
         }
@@ -2515,6 +2533,10 @@ async function startServer(): Promise<void> {
 
   app.post('/api/auth/setup', authRateLimit, async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
+    if (IS_PROD && process.env.ALLOW_WEB_ADMIN_SETUP !== 'true') {
+      res.status(403).json({ error: 'إعداد حساب المدير عبر الويب معطّل في بيئة الإنتاج. استخدم متغيرات البيئة.' });
+      return;
+    }
     const envConfigured = Boolean(
       (process.env.ADMIN_PASSCODE || '').trim() ||
         (process.env.DEVELOPER_PASSCODE || '').trim(),

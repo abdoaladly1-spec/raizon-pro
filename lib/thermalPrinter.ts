@@ -2,6 +2,8 @@
 // تقارير الإقفال، مسير الرواتب والمستحقات، كشوف حساب العملاء، أوامر الشراء، والديون
 // تصميم مطابق للفاتورة الحرارية الأساسية: خط Tahoma، تظليل رمادي خفيف، حدود واضحة وأبيض وأسود
 
+import { escapeHtml } from './escapeHtml';
+
 export interface ThermalShopInfo {
   shopName?: string;
   phone?: string;
@@ -51,15 +53,16 @@ export const openThermalPrintWindow = (title: string, htmlContent: string) => {
 
 /** غلاف صفحة HTML للطباعة الحرارية 80mm */
 export const wrapThermalHtml = (title: string, bodyContent: string, shop?: ThermalShopInfo): string => {
-  const shopName = (shop?.shopName || 'فلير وان | Flare One').trim();
-  const phone = (shop?.phone || '').trim();
-  const address = (shop?.address || '').trim();
+  const safeTitle = escapeHtml(title);
+  const shopName = escapeHtml((shop?.shopName || 'فلير وان | Flare One').trim());
+  const phone = escapeHtml((shop?.phone || '').trim());
+  const address = escapeHtml((shop?.address || '').trim());
 
   return `<!DOCTYPE html>
 <html dir="rtl" lang="ar">
 <head>
   <meta charset="utf-8">
-  <title>${title}</title>
+  <title>${safeTitle}</title>
   <style>
     @media print {
       @page {
@@ -1117,17 +1120,17 @@ export const printStaffStatementThermal = (
       </tr>
       <tr>
         <th style="background: #c4c8d0; border-color: #000; text-align: center;">الموظف</th>
-        <td style="font-weight: 800; text-align: center; border-color: #000;">${staff.name}</td>
+        <td style="font-weight: 800; text-align: center; border-color: #000;">${escapeHtml(staff.name)}</td>
       </tr>
       ${staff.role ? `
       <tr>
         <th style="background: #c4c8d0; border-color: #000; text-align: center;">الوظيفة</th>
-        <td style="text-align: center; border-color: #000;">${staff.role}</td>
+        <td style="text-align: center; border-color: #000;">${escapeHtml(staff.role)}</td>
       </tr>` : ''}
       ${staff.phone ? `
       <tr>
         <th style="background: #c4c8d0; border-color: #000; text-align: center;">الهاتف</th>
-        <td dir="ltr" style="font-family: monospace; text-align: center; border-color: #000;">${staff.phone}</td>
+        <td dir="ltr" style="font-family: monospace; text-align: center; border-color: #000;">${escapeHtml(staff.phone)}</td>
       </tr>` : ''}
     </table>
 
@@ -1192,8 +1195,8 @@ export const printCustomerStatementThermal = (
 
   const tableRows = rows.map(r => `
     <tr>
-      <td style="font-size: 8.5px; padding: 2px;">${r.date}</td>
-      <td style="text-align: right; font-size: 9px; padding: 2px 3px;">${r.desc}</td>
+      <td style="font-size: 8.5px; padding: 2px;">${escapeHtml(r.date)}</td>
+      <td style="text-align: right; font-size: 9px; padding: 2px 3px;">${escapeHtml(r.desc)}</td>
       <td style="font-family: monospace; font-size: 9px;">${r.debit > 0 ? r.debit.toLocaleString('en-US') : '-'}</td>
       <td style="font-family: monospace; font-size: 9px;">${r.credit > 0 ? r.credit.toLocaleString('en-US') : '-'}</td>
       <td style="font-family: monospace; font-weight: bold; font-size: 9px;">${r.balance.toLocaleString('en-US')}</td>
@@ -1208,12 +1211,12 @@ export const printCustomerStatementThermal = (
       </tr>
       <tr>
         <th>اسم العميل</th>
-        <td style="font-weight: 800;">${customer.name}</td>
+        <td style="font-weight: 800;">${escapeHtml(customer.name)}</td>
       </tr>
       ${customer.phone ? `
       <tr>
         <th>رقم الهاتف</th>
-        <td dir="ltr" style="font-family: monospace;">${customer.phone}</td>
+        <td dir="ltr" style="font-family: monospace;">${escapeHtml(customer.phone)}</td>
       </tr>` : ''}
     </table>
 
@@ -1263,8 +1266,8 @@ export const printDebtsListThermal = (
     <tr>
       <td style="width: 10%;">${i + 1}</td>
       <td style="text-align: right; padding: 2px 4px;">
-        <div style="font-weight: bold;">${c.name}</div>
-        ${c.phone ? `<div style="font-size: 8px; color: #555;" dir="ltr">${c.phone}</div>` : ''}
+        <div style="font-weight: bold;">${escapeHtml(c.name)}</div>
+        ${c.phone ? `<div style="font-size: 8px; color: #555;" dir="ltr">${escapeHtml(c.phone)}</div>` : ''}
       </td>
       <td style="font-family: monospace; font-weight: bold; width: 30%;">${Number(c.totalDebt).toLocaleString('en-US')} ج.م</td>
     </tr>
@@ -1327,7 +1330,7 @@ export const printPurchaseOrderThermal = (
 ) => {
   const itemsHtml = items.map(i => `
     <tr>
-      <td style="text-align: right; padding: 2px 3px;">${i.name}</td>
+      <td style="text-align: right; padding: 2px 3px;">${escapeHtml(i.name)}</td>
       <td style="font-family: monospace;">${i.quantity}</td>
       <td style="font-family: monospace;">${i.cost.toLocaleString('en-US')}</td>
       <td style="font-family: monospace; font-weight: bold;">${i.total.toLocaleString('en-US')}</td>
@@ -1338,16 +1341,16 @@ export const printPurchaseOrderThermal = (
     <table class="thermal-table">
       <tr>
         <th style="width: 30%;">رقم الطلب</th>
-        <td dir="ltr" style="font-family: monospace; font-weight: bold;">#${order.id}</td>
+        <td dir="ltr" style="font-family: monospace; font-weight: bold;">#${escapeHtml(order.id)}</td>
       </tr>
       <tr>
         <th>التاريخ</th>
-        <td dir="ltr" style="font-family: monospace;">${order.date}</td>
+        <td dir="ltr" style="font-family: monospace;">${escapeHtml(order.date)}</td>
       </tr>
       ${order.supplierName ? `
       <tr>
         <th>المورّد</th>
-        <td style="font-weight: 800;">${order.supplierName}</td>
+        <td style="font-weight: 800;">${escapeHtml(order.supplierName)}</td>
       </tr>` : ''}
     </table>
 
@@ -1372,7 +1375,7 @@ export const printPurchaseOrderThermal = (
 
     ${order.notes ? `
     <div class="thermal-box" style="font-size: 9.5px;">
-      <b>ملاحظات:</b> ${order.notes}
+      <b>ملاحظات:</b> ${escapeHtml(order.notes)}
     </div>` : ''}
 
     <div class="thermal-signatures">

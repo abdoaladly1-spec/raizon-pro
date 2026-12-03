@@ -230,11 +230,10 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
             {/* الشعار الفني للمثبت */}
             <div className="hidden md:flex md:col-span-4 flex-col items-center justify-center relative">
               <div className="relative w-36 h-36 flex items-center justify-center">
-                <div className="absolute inset-0 bg-blue-900/20 rounded-full blur-2xl"></div>
                 <img 
                   src={RAIZON_LOGO_URI} 
                   alt="Flare One" 
-                  className="relative z-10 w-32 h-32 object-contain rounded-2xl drop-shadow-[0_0_20px_rgba(147,51,244,0.6)]"
+                  className="relative z-10 w-32 h-32 object-contain rounded-2xl"
                 />
               </div>
               <div className="mt-3 text-center">
@@ -248,8 +247,8 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
             <div className="md:col-span-8 text-right flex flex-col justify-center space-y-4">
               
               <div>
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#8b5cf6]/20 text-[#d8b4fe] border border-[#8b5cf6]/40 mb-2">
-                  <Sparkles size={13} className="text-rose-400" />
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30 mb-2">
+                  <RefreshCw size={13} className="text-blue-400" />
                   <span>{releaseTitle}</span>
                 </div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-wide">

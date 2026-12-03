@@ -401,16 +401,14 @@ export const NotificationsPage = ({
 
     return (
         <div className="space-y-6 animate-fade-in pb-20">
-            {/* Header & Controls — Glassmorphic Design */}
-            <div className="relative overflow-hidden rounded-3xl p-6 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 shadow-2xl shadow-black/5 dark:shadow-black/30">
-                <div className="absolute top-0 end-0 w-96 h-96 bg-gradient-to-br from-primary-500/10 via-rose-500/5 to-transparent rounded-full blur-3xl pointer-events-none" />
-
+            {/* Header & Controls */}
+            <div className="relative overflow-hidden rounded-2xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
                 <div className="relative flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                     <div className="flex items-center gap-3.5">
-                        <div className="relative w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 via-rose-500 to-primary-500 text-white flex items-center justify-center shadow-lg shadow-rose-500/20 shrink-0">
-                            <Bell size={24} />
+                        <div className="relative w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                            <Bell size={22} />
                             {unreadCount > 0 && (
-                                <span className="absolute -top-1 -end-1 w-3.5 h-3.5 rounded-full bg-rose-500 border-2 border-white dark:border-slate-900 animate-ping" />
+                                <span className="absolute -top-1 -end-1 w-3 h-3 rounded-full bg-rose-500 border-2 border-white dark:border-slate-900" />
                             )}
                         </div>
 

@@ -1,9 +1,9 @@
-﻿$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+$csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $wpfLib = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\WPF"
 $frameworkLib = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319"
 
 $source = Join-Path $PSScriptRoot "..\tools\SetupWizard.cs"
-$outExe = Join-Path $PSScriptRoot "..\release\فلير وان سيتاب.exe"
+$outExe = Join-Path $PSScriptRoot "..\release\Flare One Setup.exe"
 $icon = Join-Path $PSScriptRoot "..\public\installer.ico"
 $art = Join-Path $PSScriptRoot "..\tools\left_art.png"
 $appIconPng = Join-Path $PSScriptRoot "..\public\logo.png"
@@ -41,7 +41,6 @@ $args = @(
 if ($LASTEXITCODE -eq 0) {
     $size = (Get-Item $outExe).Length / 1MB
     Write-Host ("Setup Wizard compiled successfully: {0:N1} MB" -f $size) -ForegroundColor Green
-    Copy-Item $outExe (Join-Path $PSScriptRoot "..\release\Flare One Setup.exe") -Force
 } else {
     Write-Host "Compilation failed with exit code $LASTEXITCODE" -ForegroundColor Red
 }

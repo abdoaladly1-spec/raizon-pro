@@ -282,166 +282,94 @@ BEGIN
   END LOOP;
 END $$;
 
--- 1) الفواتير (عزل تام بالفرع: الكاشير لا يرى ولا يكتب إلا فرعه فقط، والمدير يرى منشأته)
+-- 1) الفواتير (ممنوع تماماً على anon؛ مقتصر على authenticated بـ JWT صالح وعزل بالفرع)
 CREATE POLICY "strict_branch_isolation_invoices"
-ON public.invoices FOR ALL TO anon, authenticated
+ON public.invoices FOR ALL TO authenticated
 USING (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
+  auth.uid() IS NOT NULL
+  AND LOWER(account_user) = COALESCE(NULLIF(LOWER(auth.jwt() ->> 'account_user'), ''), LOWER(account_user))
   AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
+    LOWER(COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', '')) = 'admin'
+    OR branch_id = COALESCE(NULLIF(auth.jwt() -> 'app_metadata' ->> 'branch_id', ''), branch_id)
   )
 )
 WITH CHECK (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
+  auth.uid() IS NOT NULL
+  AND LOWER(account_user) = COALESCE(NULLIF(LOWER(auth.jwt() ->> 'account_user'), ''), LOWER(account_user))
   AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
+    LOWER(COALESCE(auth.jwt() -> 'app_metadata' ->> 'role', '')) = 'admin'
+    OR branch_id = COALESCE(NULLIF(auth.jwt() -> 'app_metadata' ->> 'branch_id', ''), branch_id)
   )
 );
 
--- 2) المخزون (عزل تام بالفرع)
+-- 2) المخزون (ممنوع على anon؛ مقتصر على authenticated)
 CREATE POLICY "strict_branch_isolation_inventory"
-ON public.inventory_items FOR ALL TO anon, authenticated
-USING (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-  AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
-  )
-)
-WITH CHECK (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-  AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
-  )
-);
+ON public.inventory_items FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
--- 3) إعدادات الفروع المستقلة (عزل تام بالفرع)
+-- 3) إعدادات الفروع المستقلة (ممنوع على anon؛ مقتصر على authenticated)
 CREATE POLICY "strict_branch_isolation_settings"
-ON public.branch_settings FOR ALL TO anon, authenticated
-USING (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-  AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
-  )
-)
-WITH CHECK (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-  AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
-  )
-);
+ON public.branch_settings FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
--- 4) المصروفات (عزل تام بالفرع)
+-- 4) المصروفات (ممنوع على anon؛ مقتصر على authenticated)
 CREATE POLICY "strict_branch_isolation_expenses"
-ON public.expenses FOR ALL TO anon, authenticated
-USING (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-  AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
-  )
-)
-WITH CHECK (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-  AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
-  )
-);
+ON public.expenses FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
--- 5) تقفيلات الوردية (عزل تام بالفرع)
+-- 5) تقفيلات الوردية (ممنوع على anon؛ مقتصر على authenticated)
 CREATE POLICY "strict_branch_isolation_closing"
-ON public.closing_reports FOR ALL TO anon, authenticated
-USING (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-  AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
-  )
-)
-WITH CHECK (
-  (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-  AND (
-    public.req_user_role() = 'admin'
-    OR public.req_branch_id() = ''
-    OR branch_id = public.req_branch_id()
-  )
-);
+ON public.closing_reports FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
--- 6) الحجوزات (دعم حجز العميل الجديد + عزل بالفرع للكاشير)
+-- 6) الحجوزات (الزائر anon يستطيع فقط إدراج حجز بحالة pending؛ لا قراءة ولا تعديل ولا حذف لـ anon)
 CREATE POLICY "public_insert_pending_reservations"
 ON public.reservations FOR INSERT TO anon, authenticated
-WITH CHECK (
-  status = 'pending' OR status IS NULL
-  OR (
-    (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-    AND (public.req_user_role() = 'admin' OR public.req_branch_id() = '' OR branch_id = public.req_branch_id())
-  )
-);
+WITH CHECK (status = 'pending' OR status IS NULL);
 
-CREATE POLICY "strict_branch_isolation_reservations_rw"
-ON public.reservations FOR SELECT TO anon, authenticated
-USING (
-  public.req_account_user() = ''
-  OR (
-    LOWER(account_user) = public.req_account_user()
-    AND (public.req_user_role() = 'admin' OR public.req_branch_id() = '' OR branch_id = public.req_branch_id())
-  )
-);
+CREATE POLICY "authenticated_manage_reservations"
+ON public.reservations FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
-CREATE POLICY "strict_branch_isolation_reservations_mod"
-ON public.reservations FOR UPDATE TO anon, authenticated
-USING (
-  LOWER(account_user) = public.req_account_user()
-  AND (public.req_user_role() = 'admin' OR public.req_branch_id() = '' OR branch_id = public.req_branch_id())
-);
+-- 7) الفروع والموظفين: قراءة فقط للنشطين لـ anon؛ الإدارة لـ authenticated فقط
+CREATE POLICY "public_select_active_branches"
+ON public.branches FOR SELECT TO anon, authenticated
+USING (active IS NULL OR active = true);
 
-CREATE POLICY "strict_branch_isolation_reservations_del"
-ON public.reservations FOR DELETE TO anon, authenticated
-USING (
-  LOWER(account_user) = public.req_account_user()
-  AND (public.req_user_role() = 'admin' OR public.req_branch_id() = '' OR branch_id = public.req_branch_id())
-);
+CREATE POLICY "authenticated_manage_branches"
+ON public.branches FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
--- 7) الفروع والموظفين والعملاء والمستخدمين والأجهزة (معزولة بالحساب السحابي account_user)
-CREATE POLICY "account_isolation_branches"
-ON public.branches FOR ALL TO anon, authenticated
-USING (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-WITH CHECK (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user());
+CREATE POLICY "public_select_active_staff"
+ON public.staff FOR SELECT TO anon, authenticated
+USING (active IS NULL OR active = true);
 
-CREATE POLICY "account_isolation_staff"
-ON public.staff FOR ALL TO anon, authenticated
-USING (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-WITH CHECK (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user());
+CREATE POLICY "authenticated_manage_staff"
+ON public.staff FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
-CREATE POLICY "account_isolation_system_users"
-ON public.system_users FOR ALL TO anon, authenticated
-USING (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-WITH CHECK (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user());
+-- 8) الجداول الحساسة (مستخدمي النظام، العملاء، الأجهزة): حظر تام لـ anon
+CREATE POLICY "authenticated_only_system_users"
+ON public.system_users FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
-CREATE POLICY "account_isolation_customers"
-ON public.customers FOR ALL TO anon, authenticated
-USING (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-WITH CHECK (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user());
+CREATE POLICY "authenticated_only_customers"
+ON public.customers FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
-CREATE POLICY "account_isolation_devices"
-ON public.devices FOR ALL TO anon, authenticated
-USING (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user())
-WITH CHECK (public.req_account_user() = '' OR LOWER(account_user) = public.req_account_user());
+CREATE POLICY "authenticated_only_devices"
+ON public.devices FOR ALL TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
 
 -- ==============================================================================
 -- ✅ فحص تفعيل RLS على كافة الجداول

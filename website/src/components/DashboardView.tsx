@@ -517,19 +517,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
     return (
       <div className="space-y-6">
-        {/* Refined Top Welcome Banner (Slightly Larger on PC) */}
-        <div className="relative overflow-hidden rounded-2xl lg:rounded-3xl border border-zinc-200/90 dark:border-white/[0.08] bg-gradient-to-l from-white via-white to-emerald-500/[0.06] dark:from-[#0C0F16] dark:via-[#0B0D12] dark:to-emerald-500/[0.08] p-5 sm:p-6 lg:px-8 lg:py-8">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-20 -left-20 w-64 h-64 rounded-full bg-emerald-500/[0.07] dark:bg-emerald-500/[0.1] blur-3xl"
-          />
+        {/* Clean Editorial Top Welcome Banner */}
+        <div className="relative overflow-hidden rounded-2xl lg:rounded-3xl border border-zinc-200/90 dark:border-white/[0.08] bg-white dark:bg-[#0D1017] p-5 sm:p-6 lg:px-8 lg:py-7 shadow-xs">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div className="space-y-1.5">
               <p className="text-xs lg:text-sm font-medium text-zinc-500 dark:text-zinc-400">
                 حسابك الشخصي على منصة Flare One
               </p>
               <h1 className="font-display text-2xl sm:text-3xl lg:text-[2rem] font-extrabold tracking-tight text-zinc-950 dark:text-white leading-tight">
-                أهلاً بيك يا {firstName}
+                أهلاً بك، {firstName}
               </h1>
             </div>
 
@@ -537,20 +533,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('booking', 'new')}
-                className="min-h-[44px] lg:min-h-[48px] px-5 lg:px-6 rounded-xl bg-gradient-to-tr from-emerald-600 via-emerald-500 to-teal-400 hover:from-emerald-500 hover:to-teal-300 text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-all shadow-[0_8px_20px_-6px_rgba(16,185,129,0.55)] cursor-pointer whitespace-nowrap shrink-0 hover:scale-[1.02] active:scale-[0.98]"
+                className="min-h-[44px] lg:min-h-[46px] px-5 lg:px-6 rounded-xl bg-[#FF5A1F] hover:bg-[#EA4E15] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 active:scale-[0.98]"
               >
-                <CalendarPlus className="w-4 h-4 stroke-[2.3]" />
-                <span>صفحة الحجز</span>
+                <CalendarPlus className="w-4 h-4 stroke-[2.2]" />
+                <span>حجز موعد جديد</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => onNavigate('invoices')}
-                className="min-h-[44px] lg:min-h-[48px] px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white/90 dark:bg-[#10131B]/90 hover:border-emerald-500/50 text-zinc-900 dark:text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="min-h-[44px] lg:min-h-[46px] px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-zinc-50/80 dark:bg-[#141822] hover:border-zinc-300 dark:hover:border-white/20 text-zinc-900 dark:text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Receipt className="w-4 h-4 text-emerald-500" />
+                <Receipt className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
                 <span>فواتيري</span>
-                <span className="px-1.5 py-0.5 rounded-md bg-zinc-100 dark:bg-white/[0.08] text-xs font-numeric">
+                <span className="px-1.5 py-0.5 rounded-md bg-zinc-200/80 dark:bg-white/[0.08] text-xs font-numeric">
                   {invoices.length}
                 </span>
               </button>
@@ -558,9 +554,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('notifications')}
-                className="min-h-[44px] lg:min-h-[48px] px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-white/90 dark:bg-[#10131B]/90 hover:border-emerald-500/50 text-zinc-900 dark:text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                className="min-h-[44px] lg:min-h-[46px] px-4 rounded-xl border border-zinc-200 dark:border-white/[0.1] bg-zinc-50/80 dark:bg-[#141822] hover:border-zinc-300 dark:hover:border-white/20 text-zinc-900 dark:text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Bell className="w-4 h-4 text-emerald-500" />
+                <Bell className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
                 <span>الإشعارات</span>
                 {unreadNotifCount > 0 && (
                   <span className="px-1.5 py-0.5 rounded-md bg-rose-500 text-white text-xs font-numeric">
@@ -572,28 +568,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </div>
         </div>
 
-        {/* Active Offers Auto-sliding Carousel (Directly below welcome card) */}
+        {/* Active Offers Carousel */}
         {resolvedPromotions.length > 0 && (
           <section className="space-y-3">
             <div className="flex items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-500">
-                  <Sparkles className="w-4 h-4" />
-                </div>
+              <div className="flex items-center gap-2.5">
+                <span className="w-1 h-5 rounded-full bg-[#FF5A1F] shrink-0" aria-hidden="true" />
                 <h2 className="text-base font-bold text-zinc-950 dark:text-white">
-                  العروض والباقات الحصرية
+                  العروض والباقات الحالية
                 </h2>
               </div>
               {resolvedPromotions.length > 1 && (
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-emerald-500 hidden sm:flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>تبديل تلقائي كل 2ث</span>
-                  </span>
-                  <span dir="ltr" className="text-xs font-numeric font-bold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300">
-                    {safePromoIndex + 1} / {resolvedPromotions.length}
-                  </span>
-                </div>
+                <span dir="ltr" className="text-xs font-numeric font-bold px-2.5 py-0.5 rounded-lg bg-zinc-100 dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-300">
+                  {safePromoIndex + 1} / {resolvedPromotions.length}
+                </span>
               )}
             </div>
 
@@ -643,7 +631,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                       aria-label={`الانتقال للعرض ${idx + 1}`}
                       className={`transition-all duration-300 rounded-full cursor-pointer ${
                         isActive
-                          ? 'w-7 h-2.5 bg-gradient-to-l from-emerald-500 to-teal-400 shadow-[0_0_12px_rgba(16,185,129,0.55)]'
+                          ? 'w-7 h-2 bg-[#FF5A1F]'
                           : 'w-2.5 h-2.5 bg-zinc-300 dark:bg-zinc-700 hover:bg-zinc-400 dark:hover:bg-zinc-600'
                       }`}
                     />
@@ -831,7 +819,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigate('booking', 'new')}
-                  className="min-h-[40px] px-4 rounded-xl bg-gradient-to-tr from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-400 text-white text-xs font-semibold cursor-pointer shadow-sm transition-all"
+                  className="min-h-[40px] px-4 rounded-xl bg-[#FF5A1F] hover:bg-[#EA4E15] text-white text-xs font-semibold cursor-pointer shadow-xs transition-colors"
                 >
                   احجز أول معاد
                 </button>
@@ -933,7 +921,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onChange={setDashMode}
             options={[
               { key: 'analytics', label: 'الرسوم والإحصائيات' },
-              { key: 'overview', label: '📑 ملخص اليوم والدرج' },
+              { key: 'overview', label: 'ملخص اليوم والدرج' },
             ]}
           />
 

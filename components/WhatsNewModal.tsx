@@ -27,17 +27,14 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-[11000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in font-sans select-none" dir="rtl">
+    <div className="fixed inset-0 z-[11000] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in font-sans select-none" dir="rtl">
       <div 
-        className="relative w-full max-w-md rounded-2xl border border-blue-500/30 shadow-[0_0_50px_rgba(168,85,247,0.35)] overflow-hidden text-slate-100 animate-scale-in"
-        style={{
-          background: 'linear-gradient(180deg, #161026 0%, #0d0917 100%)'
-        }}
+        className="relative w-full max-w-md rounded-2xl border border-slate-700/80 bg-[#0f1420] shadow-2xl overflow-hidden text-slate-100 animate-scale-in"
       >
-        {/* Header decoration */}
+        {/* Header */}
         <div className="p-6 pb-4 text-center relative">
-          <div className="w-14 h-14 rounded-2xl bg-blue-500/20 border border-blue-400/30 text-blue-300 mx-auto flex items-center justify-center text-2xl shadow-lg shadow-purple-500/20 mb-3">
-            <Sparkles size={28} className="text-rose-400 animate-pulse" />
+          <div className="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-400 mx-auto flex items-center justify-center mb-3">
+            <Shield size={24} className="text-blue-400" />
           </div>
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold mb-2">
@@ -81,7 +78,7 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-500 hover:to-blue-500 text-white font-black text-sm shadow-lg shadow-purple-900/40 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
+            className="w-full py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm shadow-xs flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer"
           >
             <span>رائع! بدء الاستخدام</span>
             <ArrowRight size={16} />

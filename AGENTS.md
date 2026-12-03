@@ -16,17 +16,17 @@
 
 ## 🔑 2. مفاتيح الأمان وبيانات الاعتماد (Security & Credentials)
 
-| البيان | القيمة المعتمدة | الاستخدام |
+> **تنبيه أمني:** لا تُكتب أي كلمات مرور أو مفاتيح سرية أو Tokens حقيقية داخل هذا الملف أو داخل Git. تُضبط كافة القيم الحساسة عبر متغيرات البيئة (`.env` / `server/.env` / `website/.env` المستبعدة عبر `.gitignore`).
+
+| المتغير البيئي | المصدر | الاستخدام |
 | :--- | :--- | :--- |
-| **DEVELOPER_PASSCODE** | `22122005Me#` | كود المطور الأساسي لفتح الباتشر وتوليد التراخيص |
-| **DEVELOPER_PASSCODE_BACKUP** | `2212205Me#` | كود المطور الاحتياطي (Fallback) في Electron والباتشر |
-| **ADMIN_PASSCODE (Master)** | `22122005` | كود الماستر للمدير لتسجيل الدخول الفوري وتخطي الصلاحيات |
-| **Default Admin Login** | اسم المستخدم: `admin`<br>كلمة المرور: `admin` | الحساب الافتراضي عند أول تشغيل |
-| **SUPABASE_URL** | `https://cifijxcmmnosocnfizra.supabase.co` | رابط قاعدة البيانات السحابية |
-| **SUPABASE_KEY** | `sb_publishable__oo-1NLPKUNyzQvv9-w2DQ_HeHWnqRl` | مفتاح سوبابيز العام (Anon Key) |
-| **SESSION_SECRET** | `rz_cloud_pos_session_hmac_key_9875_#v2` | مفتاح توقيع وحماية الجلسات HMAC |
-| **SYSTEM_SALT** | `rz_cloud_pos_secure_2026_@#salT!` | الملح الأمني لتشفير جلسات الويب |
-| **GitHub Token & Repo** | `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`<br>`abdoaladly1-spec/raizon-pro` | التحديثات التلقائية ومستودع الكود |
+| **DEVELOPER_PASSCODE** | `process.env.DEVELOPER_PASSCODE` | كود المطور لفتح الباتشر وتوليد التراخيص (لا يُحفظ في الواجهة الأمامية) |
+| **ADMIN_PASSCODE** | `process.env.ADMIN_PASSCODE` | كود المدير السحابي للتحقق على الخادم فقط |
+| **SUPABASE_URL** | `process.env.SUPABASE_URL` | رابط قاعدة البيانات السحابية |
+| **SUPABASE_KEY** | `process.env.SUPABASE_KEY` (Anon) / `SUPABASE_SERVICE_ROLE_KEY` (Server only) | مفتاح سوبابيز (مفتاح الخدمة للخادم فقط) |
+| **SESSION_SECRET** | `process.env.SESSION_SECRET` | مفتاح توقيع وحماية الجلسات HMAC (256-bit عشوائي) |
+| **SYSTEM_SALT** | `process.env.SYSTEM_SALT` | الملح الأمني لتشفير الجلسات |
+| **GITHUB_TOKEN & Repo** | `process.env.GITHUB_TOKEN`<br>`abdoaladly1-spec/raizon-pro` | التحديثات السحابية ومستودع الكود (يُحفظ في Git Credential Manager / البيئة فقط) |
 
 ---
 
