@@ -8,6 +8,7 @@ import React, { useState, useRef, useMemo, useEffect, lazy, Suspense } from 'rea
 import { AppProvider, useApp } from './context/AppContext';
 import { Intro } from './components/Intro';
 import { AnimatedBackground } from './components/AnimatedBackground';
+import { LoginMotionShowcase } from './components/LoginMotionShowcase';
 import { LayoutDashboard, FileText, Users, Calendar, Package, Settings, LogOut, Plus, Trash2, Printer, Globe, DollarSign, TrendingUp, AlertCircle, Clock, Sun, Moon, Flask, Sparkles, Search, HelpCircle, Keyboard, Award, PauseCircle, X, CreditCard, Scissors, Eye, EyeOff, Keypad, Key, User, Lock, ArrowLeft, ChevronRight, ChevronDown, Wallet, Banknote, PieChart, Activity, Fingerprint, WifiOff, Wifi, Check, Info, ArrowUp, ArrowDown, Filter, Tag, MapPin, BarChart2, RefreshCw, Truck, Bell, AlertTriangle, Shield, Phone, Copy, Building, History, Layers, Smartphone, Laptop, CheckCircle2, Cloud } from './components/Icons';
 import { Invoice, Item, Reservation, Expense, Note, User as UserType, ClosingReport, Category, Location, Supplier } from './types';
 import { testConnection, onSyncStatus, flushQueue, getSyncStatus, getQueue, pushBackup, fetchBackup, clearSyncError, resetSyncStatus, type SyncStatus } from './lib/serverSync';
@@ -107,7 +108,6 @@ const StaffPage = lazyWithRetry(() => import('./pages/StaffPage').then(m => ({ d
 const ClosingPage = lazyWithRetry(() => import('./pages/ClosingPage').then(m => ({ default: m.ClosingPage })));
 const NotesPage = lazyWithRetry(() => import('./pages/NotesPage').then(m => ({ default: m.NotesPage })));
 const LocationsPage = lazyWithRetry(() => import('./pages/LocationsPage').then(m => ({ default: m.LocationsPage })));
-const CategoriesPage = lazyWithRetry(() => import('./pages/CategoriesPage').then(m => ({ default: m.CategoriesPage })));
 const SettingsPage = lazyWithRetry(() => import('./pages/SettingsPage').then(m => ({ default: m.SettingsPage })));
 const ExpensesPage = lazyWithRetry(() => import('./pages/ExpensesPage').then(m => ({ default: m.ExpensesPage })));
 const ReturnsPage = lazyWithRetry(() => import('./pages/ReturnsPage').then(m => ({ default: m.ReturnsPage })));
@@ -192,7 +192,7 @@ const getUserAvatarStyle = (user?: { role?: string; username?: string; name?: st
       shadow: 'transparent',
     },
     {
-      tailwind: 'bg-blue-600 text-white',
+      tailwind: 'bg-primary-600 text-white',
       css: '#2563eb',
       ring: '#2563eb',
       shadow: 'transparent',
@@ -332,7 +332,7 @@ const MainContent = () => {
     setPendingNavigation(null);
     if (next) setActiveTab(next as any);
   };
-  const [activeTab, setActiveTab] = useState('dashboard' as 'dashboard' | 'create_invoice' | 'invoices' | 'returns' | 'inventory' | 'categories' | 'locations' | 'suppliers' | 'purchase_orders' | 'inventory_history' | 'clients' | 'debts' | 'reservations' | 'stats' | 'settings' | 'expenses' | 'drawer_movements' | 'notifications' | 'staff' | 'closing' | 'closing_history' | 'notes' | 'users' | 'audit_logs' | '404' | '403');
+  const [activeTab, setActiveTab] = useState('dashboard' as 'dashboard' | 'create_invoice' | 'invoices' | 'returns' | 'inventory' | 'locations' | 'suppliers' | 'purchase_orders' | 'inventory_history' | 'clients' | 'debts' | 'reservations' | 'stats' | 'settings' | 'expenses' | 'drawer_movements' | 'notifications' | 'staff' | 'closing' | 'closing_history' | 'notes' | 'users' | 'audit_logs' | '404' | '403');
   const [showStats, setShowStats] = useState(true);
   const [showSearch, setShowSearch] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -371,7 +371,7 @@ const MainContent = () => {
       } else {
         const validTabs = [
           'dashboard', 'create_invoice', 'invoices', 'returns', 'inventory',
-          'categories', 'locations', 'suppliers', 'purchase_orders', 'inventory_history',
+          'locations', 'suppliers', 'purchase_orders', 'inventory_history',
           'clients', 'debts', 'reservations', 'stats', 'settings', 'expenses', 'drawer_movements',
           'notifications', 'staff', 'closing', 'closing_history', 'notes', 'users', 'audit_logs'
         ];
@@ -592,7 +592,7 @@ const MainContent = () => {
       if (currentUser?.role !== 'admin' && currentUser?.permissions) {
           const isAllowed = 
               activeTab === 'closing_history' || activeTab === 'drawer_movements' ? (currentUser.permissions.includes('closing') || currentUser.permissions.includes(activeTab)) :
-              activeTab === 'categories' || activeTab === 'inventory_history' ? currentUser.permissions.includes('inventory') :
+              activeTab === 'inventory_history' ? currentUser.permissions.includes('inventory') :
               activeTab === 'suppliers' || activeTab === 'purchase_orders' ? currentUser.permissions.includes('suppliers') :
               currentUser.permissions.includes(activeTab);
 
@@ -616,7 +616,6 @@ const MainContent = () => {
           case 'invoices': return <InvoicesList />;
           case 'returns': return <ReturnsPage />;
           case 'inventory': return <Inventory />;
-          case 'categories': return <CategoriesPage />;
           case 'locations': {
               if (currentUser?.role !== 'admin') {
                   return <Dashboard onNavigate={setActiveTab} showStats={showStats} />;
@@ -655,17 +654,17 @@ const MainContent = () => {
   };
 
   return (
-    <div className={`flex h-screen bg-slate-100/90 dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300 relative ${language === 'ar' ? 'font-cairo' : ''}`} dir={language === 'ar' ? 'rtl' : 'ltr'}>
+    <div className={`flex h-screen bg-[#f4f6f9] dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300 relative ${language === 'ar' ? 'font-cairo' : ''}`} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         <AnimatedBackground isDark={theme === 'dark'} />
         <ToastContainer />
         {/* Sidebar */}
         <aside className={`${sidebarCollapsed ? "w-16" : "w-60"} theme-chrome-sidebar border-e flex flex-col transition-[width] duration-200 z-20 flex-shrink-0 select-none`}>
             {/* Sidebar Top Header */}
-            <div className={`h-[72px] flex items-center ${sidebarCollapsed ? 'justify-center px-1.5' : 'justify-between px-3.5'} gap-2 border-b theme-chrome-divider shrink-0`}>
+            <div className={`min-h-[64px] py-2 flex items-center ${sidebarCollapsed ? 'justify-center px-1.5' : 'justify-between px-3.5'} gap-2 border-b theme-chrome-divider shrink-0`}>
                 {sidebarCollapsed ? (
                     <button
                         onClick={() => setSidebarCollapsed(false)}
-                        className="w-10 h-10 rounded-xl flex items-center justify-center text-primary-600 dark:text-primary-400 hover:bg-primary-500/10 dark:hover:bg-primary-950/50 transition-all cursor-pointer relative group"
+                        className="w-10 h-10 rounded-xl flex items-center justify-center text-primary-600 dark:text-primary-400 hover:bg-primary-500/10 transition-colors cursor-pointer relative group"
                         title="توسيع الشريط الجانبي"
                         aria-label="توسيع الشريط الجانبي"
                     >
@@ -678,14 +677,18 @@ const MainContent = () => {
                     <>
                         <div className="flex items-center gap-2.5 min-w-0">
                             <img src={RAIZON_LOGO_URI} alt="فلير وان - Flare One" className="w-8 h-8 object-contain shrink-0" />
-                            <span className="font-extrabold text-base font-cairo truncate tracking-tight flex items-center gap-1">
-                                <span className="text-slate-900 dark:text-white">فلير</span> <span className="text-emerald-500 dark:text-emerald-400">وان</span>
-                                <span className="text-[11px] text-slate-400 dark:text-slate-500 font-normal ms-1">Flare One</span>
-                            </span>
+                            <div className="flex flex-col leading-tight min-w-0">
+                                <span className="font-extrabold text-sm font-cairo truncate tracking-tight text-slate-900 dark:text-white">
+                                    فلير وان
+                                </span>
+                                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold tracking-wide">
+                                    Flare One
+                                </span>
+                            </div>
                         </div>
                         <button
                             onClick={() => setSidebarCollapsed(true)}
-                            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-primary-400 hover:bg-primary-500/10 dark:hover:bg-primary-950/50 border border-transparent hover:border-primary-500/20 transition-all shrink-0 cursor-pointer"
+                            className="w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-colors shrink-0 cursor-pointer"
                             title="طي الشريط الجانبي"
                             aria-label="طي الشريط الجانبي"
                         >
@@ -694,9 +697,9 @@ const MainContent = () => {
                     </>
                 )}
             </div>
-            
+
             {/* Navigation Items */}
-            <nav className="flex-1 overflow-y-auto py-3 space-y-1 px-2 custom-scrollbar">
+            <nav className="flex-1 overflow-y-auto py-2.5 space-y-0.5 px-2 custom-scrollbar">
                 {navItems.map((item, idx) => {
                     const isActive = activeTab === item.id;
                     const showGroup = idx === 0 || navItems[idx - 1].group !== item.group;
@@ -706,7 +709,7 @@ const MainContent = () => {
                                 sidebarCollapsed ? (
                                     <div className="my-2 border-t theme-chrome-divider mx-1.5" />
                                 ) : (
-                                    <div className="px-3.5 pt-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-primary-300/60 truncate">
+                                    <div className={`px-3 ${idx === 0 ? 'pt-1' : 'pt-3'} pb-1 text-[10px] font-bold tracking-wide text-slate-400 dark:text-slate-500 truncate`}>
                                         {item.group}
                                     </div>
                                 )
@@ -714,39 +717,37 @@ const MainContent = () => {
                             <button
                                 onClick={() => { handleNavigate(item.id as any); playBeep(); }}
                                 title={sidebarCollapsed ? item.label : undefined}
-                                className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0 h-10 w-10 mx-auto rounded-xl' : 'gap-3 px-3.5 py-2.5 rounded-xl'} transition-colors duration-150 group relative cursor-pointer
-                                    ${isActive 
-                                        ? 'bg-primary-500/12 dark:bg-primary-500/18 text-primary-700 dark:text-primary-300 font-bold border border-primary-500/25' 
-                                        : 'text-slate-600 dark:text-slate-300 font-semibold border border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-800/60 hover:text-slate-950 dark:hover:text-white'
+                                className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-0 h-9 w-9 mx-auto rounded-xl' : 'gap-2.5 px-3 py-2 rounded-xl'} transition-colors duration-150 group relative cursor-pointer
+                                    ${isActive
+                                        ? 'bg-primary-600/10 dark:bg-primary-500/15 text-primary-700 dark:text-primary-400 font-bold border border-primary-500/20'
+                                        : 'text-slate-600 dark:text-slate-300 font-semibold border border-transparent hover:bg-slate-200/60 dark:hover:bg-slate-800/70 hover:text-slate-950 dark:hover:text-white'
                                     }`}
                             >
-                                <item.icon size={21} className={`transition-transform duration-200 group-hover:scale-110 shrink-0 ${isActive ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400 group-hover:text-primary-600 dark:group-hover:text-primary-300'}`} />
-                                {!sidebarCollapsed && <span className="text-sm truncate leading-none">{item.label}</span>}
+                                <item.icon size={18} className={`transition-colors shrink-0 ${isActive ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200'}`} />
+                                {!sidebarCollapsed && <span className="text-[13px] truncate leading-snug">{item.label}</span>}
                                 {Boolean((item as any).badge) && !sidebarCollapsed && (
-                                    <span className="ms-auto flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-mono font-black shadow-xs">
+                                    <span className="ms-auto flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-primary-600 text-white text-[10px] font-mono font-bold">
                                         {(item as any).badge > 99 ? '99+' : (item as any).badge}
                                     </span>
                                 )}
                                 {Boolean((item as any).badge) && sidebarCollapsed && (
-                                    <span className="absolute top-1.5 end-1.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
+                                    <span className="absolute top-1 end-1 w-2 h-2 rounded-full bg-primary-500 ring-2 ring-white dark:ring-slate-900"></span>
                                 )}
                                 {isActive && (
-                                    <div className="absolute start-0 top-1/2 -translate-y-1/2 w-1.5 h-6 bg-primary-600 dark:bg-primary-400 rounded-e-full shadow-sm"></div>
+                                    <div className="absolute start-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-primary-600 dark:bg-primary-400 rounded-e-full"></div>
                                 )}
                             </button>
                         </div>
                     );
                 })}
-
             </nav>
 
-            {/* Sidebar Bottom Controls — شريط أدوات هادئ ومختصر */}
-            <div className={`p-2.5 ${sidebarCollapsed ? 'px-1.5' : 'px-3 py-3'} border-t theme-chrome-divider shrink-0`}>
-
+            {/* Sidebar Bottom Controls */}
+            <div className={`p-2 ${sidebarCollapsed ? 'px-1.5' : 'px-2.5 py-2.5'} border-t theme-chrome-divider shrink-0`}>
                  {sidebarCollapsed ? (
                     <div className="flex flex-col items-center gap-1">
                         <button onClick={toggleTheme} title={theme === 'dark' ? t('light_mode') : t('dark_mode')} className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800/60 cursor-pointer">
-                            {theme === 'dark' ? <Sun size={17} className="text-rose-400" /> : <Moon size={17} className="text-primary-600" />}
+                            {theme === 'dark' ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} className="text-primary-600" />}
                         </button>
                         <button onClick={toggleLanguage} title={language === 'ar' ? 'English' : 'العربية'} className="w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/50 dark:hover:bg-slate-800/60 cursor-pointer">
                             <Globe size={17} />
@@ -756,30 +757,30 @@ const MainContent = () => {
                         </button>
                     </div>
                  ) : (
-                    <div className="grid grid-cols-4 gap-1 pt-0.5">
-                        <button 
-                            onClick={toggleTheme} 
+                    <div className="grid grid-cols-4 gap-1">
+                        <button
+                            onClick={toggleTheme}
                             title={theme === 'dark' ? t('light_mode') : t('dark_mode')}
                             className="h-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
                         >
-                            {theme === 'dark' ? <Sun size={17} className="text-rose-400" /> : <Moon size={17} className="text-primary-600" />}
+                            {theme === 'dark' ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} className="text-primary-600" />}
                         </button>
-                        <button 
-                            onClick={toggleLanguage} 
+                        <button
+                            onClick={toggleLanguage}
                             title={language === 'ar' ? 'تغيير اللغة (English)' : 'Switch Language (العربية)'}
                             className="h-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-colors cursor-pointer text-[11px] font-bold"
                         >
                             {language === 'ar' ? 'EN' : 'AR'}
                         </button>
-                        <button 
-                            onClick={() => { setShowShortcuts(true); playBeep(); }} 
+                        <button
+                            onClick={() => { setShowShortcuts(true); playBeep(); }}
                             title={language === 'ar' ? 'دليل اختصارات الكاشير (?)' : 'Keyboard Shortcuts (?)'}
                             className="h-9 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-400 hover:bg-slate-200/60 dark:hover:bg-slate-800/80 transition-colors cursor-pointer"
                         >
                             <Keyboard size={17} />
                         </button>
-                        <button 
-                            onClick={logout} 
+                        <button
+                            onClick={logout}
                             title={t('logout')}
                             className="h-9 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
                         >
@@ -799,62 +800,61 @@ const MainContent = () => {
                     notifications: { label: language === 'ar' ? 'الإشعارات' : 'Notifications', group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin', icon: Bell },
                     users: { label: language === 'ar' ? 'المستخدمين والصلاحيات' : 'Users & Permissions', group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin', icon: User },
                     audit_logs: { label: language === 'ar' ? 'سجل العمليات والأمان' : 'Audit Logs', group: language === 'ar' ? 'النظام والإدارة' : 'System & Admin', icon: Shield },
-                    categories: { label: language === 'ar' ? 'التصنيفات' : 'Categories', group: language === 'ar' ? 'المخزن' : 'Inventory', icon: Package },
                     inventory_history: { label: language === 'ar' ? 'سجل الحركات' : 'Stock History', group: language === 'ar' ? 'المخزن' : 'Inventory', icon: Package },
                     suppliers: { label: language === 'ar' ? 'الموردين' : 'Suppliers', group: language === 'ar' ? 'المخزن' : 'Inventory', icon: Package },
                 };
                 const resolvedMeta = currentNavItem || fallbackMeta[activeTab];
                 const ActiveTabIcon = resolvedMeta?.icon;
                 return (
-                    <header className="h-[72px] theme-chrome-header border-b flex items-center justify-between px-2 sm:px-3 md:px-6 gap-2 z-20 sticky top-0 shadow-xs">
+                    <header className="min-h-[64px] py-2 theme-chrome-header border-b flex items-center justify-between px-3 md:px-6 gap-3 z-20 sticky top-0">
                         {/* Right: Active Page Breadcrumb & Title */}
-                        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary-500/12 border border-primary-500/25 flex items-center justify-center text-primary-600 dark:text-primary-400 shrink-0">
+                        <div className="flex items-center gap-3 min-w-0 shrink-0">
+                            <div className="w-9 h-9 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 flex items-center justify-center text-primary-600 dark:text-primary-400 shrink-0">
                                 {ActiveTabIcon ? <ActiveTabIcon size={18} /> : <FileText size={18} />}
                             </div>
-                            <div className="flex flex-col text-right min-w-0">
-                                <h2 className="text-sm md:text-base font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 leading-tight truncate">
-                                    <span className="truncate">{resolvedMeta?.label || t('dashboard')}</span>
+                            <div className="flex flex-col justify-center text-right min-w-0">
+                                <h2 className="text-sm md:text-base font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug truncate">
+                                    {resolvedMeta?.label || t('dashboard')}
                                 </h2>
-                                <span className="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-none mt-1 truncate">
-                                    {resolvedMeta?.group || 'فلير وان | Flare One'}
+                                <span className="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-tight truncate">
+                                    {resolvedMeta?.group || 'فلير وان · Flare One'}
                                 </span>
                             </div>
                         </div>
 
                         {/* Center: Search & Navigation Palette */}
-                        <div className="flex-1 max-w-md mx-3 lg:mx-6 hidden md:flex items-center justify-center gap-2">
+                        <div className="flex-1 max-w-md mx-2 lg:mx-4 hidden md:flex items-center justify-center">
                             <button
                                 type="button"
                                 onClick={() => setShowSearch(true)}
-                                className="w-full flex items-center justify-between gap-2.5 px-3.5 h-10 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-white/80 hover:bg-white dark:bg-slate-800/80 dark:hover:bg-slate-800 text-slate-700 hover:text-slate-950 dark:text-slate-300 dark:hover:text-slate-100 text-xs font-semibold transition-all cursor-pointer shadow-xs group"
+                                className="w-full flex items-center justify-between gap-2.5 px-3.5 h-10 rounded-xl border border-slate-200 dark:border-slate-700/70 bg-slate-50/90 hover:bg-white dark:bg-slate-800/70 dark:hover:bg-slate-800 text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white text-xs font-medium transition-colors cursor-pointer group"
                                 title={language === 'ar' ? 'بحث فوري في كل الصفحات والفواتير والعملاء (Ctrl + K)' : 'Quick Search (Ctrl + K)'}
                             >
                                 <div className="flex items-center gap-2 truncate">
-                                    <Search size={14} className="text-slate-400 group-hover:text-primary-500 dark:group-hover:text-primary-400 group-hover:scale-110 transition-transform shrink-0" />
-                                    <span className="truncate hidden xl:inline text-slate-600 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white">{language === 'ar' ? 'بحث سريع وتنقل بين الصفحات...' : 'Quick search...'}</span>
-                                    <span className="truncate xl:hidden text-slate-600 dark:text-slate-300">{language === 'ar' ? 'بحث سريع...' : 'Search...'}</span>
+                                    <Search size={15} className="text-slate-400 group-hover:text-primary-500 transition-colors shrink-0" />
+                                    <span className="truncate hidden xl:inline">{language === 'ar' ? 'بحث سريع وتنقل بين الصفحات...' : 'Quick search...'}</span>
+                                    <span className="truncate xl:hidden">{language === 'ar' ? 'بحث سريع...' : 'Search...'}</span>
                                 </div>
-                                <kbd className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/60 text-[10px] font-mono text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600 shadow-2xs font-extrabold shrink-0">Ctrl K</kbd>
+                                <kbd className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900/70 text-[10px] font-mono text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 font-bold shrink-0">Ctrl K</kbd>
                             </button>
                         </div>
-                        
+
                         {/* Left: Quick Actions & Status Controls */}
-                        <div className="flex items-center gap-1.5 sm:gap-2 md:gap-3 shrink-0">
-                             {/* زر الإشعارات: أيقونة جرس هادئة مع عداد مدمج */}
+                        <div className="flex items-center gap-2 shrink-0">
+                             {/* زر الإشعارات */}
                              <button
                                  type="button"
                                  onClick={() => { setActiveTab('notifications'); playBeep(); }}
                                  title={language === 'ar' ? `مركز الإشعارات (${unreadAdminNotificationsCount} غير مقروء)` : `Notifications (${unreadAdminNotificationsCount} unread)`}
-                                 className={`relative flex items-center justify-center w-9 h-9 rounded-xl border transition-all cursor-pointer ${
+                                 className={`relative flex items-center justify-center w-10 h-10 rounded-xl border transition-colors cursor-pointer ${
                                      activeTab === 'notifications'
-                                         ? 'bg-slate-200 dark:bg-slate-700/90 text-slate-900 dark:text-white border-slate-300 dark:border-slate-600'
-                                         : 'bg-slate-100/80 dark:bg-slate-800/70 border-slate-200/80 dark:border-slate-700/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700/80'
+                                         ? 'bg-primary-600/10 dark:bg-primary-500/15 text-primary-600 dark:text-primary-400 border-primary-500/30'
+                                         : 'bg-white dark:bg-slate-800/70 border-slate-200 dark:border-slate-700/70 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                                  }`}
                              >
-                                 <Bell size={16} />
+                                 <Bell size={17} />
                                  {unreadAdminNotificationsCount > 0 && (
-                                     <span className="absolute -top-1 -end-1 flex items-center justify-center min-w-[17px] h-[17px] px-1 rounded-full bg-emerald-500 text-slate-950 text-[9px] font-mono font-black ring-2 ring-white dark:ring-slate-900">
+                                     <span className="absolute -top-1 -end-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-primary-600 text-white text-[9px] font-mono font-bold ring-2 ring-white dark:ring-slate-900">
                                          {unreadAdminNotificationsCount > 99 ? '99+' : unreadAdminNotificationsCount}
                                      </span>
                                  )}
@@ -864,58 +864,56 @@ const MainContent = () => {
                                 <button
                                     onClick={() => flushQueue({ url: state.settings.serverUrl || '', apiKey: state.settings.serverApiKey || '' })}
                                     title={t('pending_sync')}
-                                    className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/30 hover:bg-rose-500/25 transition-all cursor-pointer"
+                                    className="flex items-center gap-1.5 h-10 px-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/25 hover:bg-rose-500/20 transition-colors cursor-pointer"
                                 >
                                     <ArrowUp size={13} className={syncStatus.syncing ? 'animate-pulse' : ''} /> {syncStatus.pending}
                                 </button>
                              )}
-                             {/* زر تنبيه مزامنة السيرفر (يظهر فقط إذا كان هناك سيرفر محدد وفواتير بانتظار الإرسال وحدث خطأ) */}
                              {Boolean(state.settings?.serverUrl && syncStatus.pending > 0 && syncStatus.lastError) && (
                                  <button
                                      onClick={() => setShowSyncInfoModal(true)}
                                      title={language === 'ar' ? `خطأ مزامنة السيرفر (${syncStatus.lastError}) - انقر للتفاصيل أو مسح التنبيه` : `${syncStatus.lastError} - Click for details`}
-                                     className="flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/30 hover:bg-rose-500/25 transition-all cursor-pointer animate-fade-in whitespace-nowrap"
+                                     className="flex items-center gap-1.5 h-10 px-2.5 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 text-xs font-bold border border-rose-500/25 hover:bg-rose-500/20 transition-colors cursor-pointer whitespace-nowrap"
                                  >
                                      <RefreshCw size={13} className={syncStatus.syncing ? 'animate-spin' : ''} />
                                      <span>{t('sync_retry')}</span>
                                  </button>
                              )}
                              {!isOnline && (
-                                 <div className="bg-rose-500/90 text-white text-xs px-2.5 h-9 rounded-xl flex items-center gap-1.5 font-bold shadow-xs whitespace-nowrap">
+                                 <div className="bg-rose-600 text-white text-xs px-2.5 h-10 rounded-xl flex items-center gap-1.5 font-bold whitespace-nowrap">
                                      <WifiOff size={13} /> {t('offline_status')}
                                  </div>
                              )}
-                             
-                             {/* زر وملف الحساب السحابي الموحد مع تبديل الفروع (Unified Cloud Account & Branch Selector) */}
-                             <SupabaseAccountMenu 
-                               onOpenOnboarding={() => setShowOnboardingModal(true)} 
+
+                             {/* زر وملف الحساب السحابي الموحد مع تبديل الفروع */}
+                             <SupabaseAccountMenu
+                               onOpenOnboarding={() => setShowOnboardingModal(true)}
                                onNavigateLocations={() => handleNavigate('locations')}
                              />
 
-                             {/* User Profile Pill & Divider (المدير ذهبي والموظفون بألوان حيوية) */}
+                             {/* بطاقة المستخدم الحالية بتصميم هادئ ومتجانس */}
                              {(() => {
-                                 const avatarStyle = getUserAvatarStyle(currentUser);
                                  const trimmedName = currentUser?.name?.trim();
                                  const isGenericAdmin = !trimmedName || trimmedName.toLowerCase() === 'admin';
-                                 const effectiveUserName = !isGenericAdmin 
-                                     ? trimmedName 
+                                 const effectiveUserName = !isGenericAdmin
+                                     ? trimmedName
                                      : (currentUser?.username || (language === 'ar' ? 'المستخدم' : 'User'));
                                  return (
-                                     <div className="flex items-center gap-2.5 ps-3 md:ps-3.5 border-s theme-chrome-divider">
+                                     <div className="flex items-center gap-2.5 ps-2.5 border-s theme-chrome-divider">
                                          <div className="text-right hidden sm:block leading-tight">
                                              <div className="flex items-center justify-end gap-1.5">
-                                                 <p className="text-xs md:text-sm font-extrabold text-slate-900 dark:text-white tracking-tight">{effectiveUserName}</p>
-                                                 <span className="w-2 h-2 bg-emerald-400 rounded-full shadow-[0_0_8px_rgba(52,211,153,0.8)] animate-pulse shrink-0" title={t('online')}></span>
+                                                 <p className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">{effectiveUserName}</p>
+                                                 <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full shrink-0" title={t('online')}></span>
                                              </div>
-                                             <p className={`text-[11px] font-bold capitalize leading-none mt-0.5 ${avatarStyle.isAdmin ? 'text-yellow-600 dark:text-yellow-400' : 'text-blue-600 dark:text-blue-300'}`}>
+                                             <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
                                                  {t(currentUser?.role || '')}
                                              </p>
                                          </div>
-                                         <div 
-                                             className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shadow-md relative overflow-hidden transition-transform hover:scale-105 shrink-0 ${avatarStyle.className}`}
+                                         <div
+                                             className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0"
                                              title={`${effectiveUserName} (${t(currentUser?.role || '')})`}
                                          >
-                                             <User size={18} className="drop-shadow-xs" />
+                                             <User size={17} />
                                          </div>
                                      </div>
                                  );
@@ -1025,11 +1023,11 @@ const MainContent = () => {
                         </div>
 
                         <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-xs">
-                          <span className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-2">
+                          <span className="font-bold text-primary-600 dark:text-primary-400 flex items-center gap-2">
                             <Tag size={15} />
                             <span>{language === 'ar' ? 'التركيز على حقل الخصم السريع' : 'Quick Discount'}</span>
                           </span>
-                          <kbd className="px-2 py-0.5 rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30 font-mono text-xs font-black shadow-2xs">F9</kbd>
+                          <kbd className="px-2 py-0.5 rounded-lg bg-primary-500/15 text-primary-600 dark:text-primary-400 border border-primary-500/30 font-mono text-xs font-black shadow-2xs">F9</kbd>
                         </div>
 
                         <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-xs">
@@ -1105,11 +1103,11 @@ const MainContent = () => {
                     maxWidth="max-w-md"
                 >
                     <div className="space-y-4 text-right" dir={language === 'ar' ? 'rtl' : 'ltr'}>
-                        <div className="p-3.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800/60">
-                            <span className="text-xs font-bold text-blue-900 dark:text-blue-200 block mb-1">
+                        <div className="p-3.5 rounded-xl bg-primary-50 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800/60">
+                            <span className="text-xs font-bold text-primary-900 dark:text-primary-200 block mb-1">
                                 {language === 'ar' ? 'حفظ البيانات محلياً:' : 'Local Storage Safety:'}
                             </span>
-                            <p className="text-xs text-blue-700 dark:text-blue-300">
+                            <p className="text-xs text-primary-700 dark:text-primary-300">
                                 {language === 'ar' 
                                     ? 'جميع الفواتير والمبيعات مسجلة ومحفوظة بنجاح 100% داخل هذا الجهاز ولن تُفقد أبداً.' 
                                     : 'All data is safely stored locally on this machine.'}
@@ -1340,7 +1338,7 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
                 <button
                     type="button"
                     onClick={() => setShowContactDev(true)}
-                    className="w-full py-2.5 rounded-xl border border-blue-500/40 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 dark:text-blue-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+                    className="w-full py-2.5 rounded-xl border border-primary-500/40 bg-primary-500/10 hover:bg-primary-500/20 text-primary-400 dark:text-primary-300 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                 >
                     <Phone size={15} />
                     <span>تواصل مع المطور</span>
@@ -1451,7 +1449,7 @@ const AdminBranchSwitcherModal = ({
             <div className="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 font-sans">
                 <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2.5">
-                        <span className="p-2 rounded-xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400">
+                        <span className="p-2 rounded-xl bg-primary-100 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400">
                             <Building size={20} />
                         </span>
                         <div>
@@ -1477,13 +1475,13 @@ const AdminBranchSwitcherModal = ({
                                 }}
                                 className={`p-3.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
                                     isSelected
-                                        ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 shadow-xs ring-1 ring-blue-500/30'
+                                        ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40 shadow-xs ring-1 ring-primary-500/30'
                                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
                                 }`}
                             >
                                 <div className="flex items-center gap-3">
                                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold ${
-                                        isSelected ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                        isSelected ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
                                     }`}>
                                         <Building size={18} />
                                     </div>
@@ -1493,12 +1491,12 @@ const AdminBranchSwitcherModal = ({
                                     </div>
                                 </div>
                                 {isSelected ? (
-                                    <span className="flex items-center gap-1 text-xs font-extrabold text-blue-600 dark:text-blue-400 bg-blue-100 dark:bg-blue-950/60 px-2.5 py-1 rounded-lg">
+                                    <span className="flex items-center gap-1 text-xs font-extrabold text-primary-600 dark:text-primary-400 bg-primary-100 dark:bg-primary-950/60 px-2.5 py-1 rounded-lg">
                                         <Check size={14} />
                                         <span>الفرع النشط حالياً</span>
                                     </span>
                                 ) : (
-                                    <span className="text-xs text-slate-400 font-bold hover:text-blue-600">اختيار الفرع ←</span>
+                                    <span className="text-xs text-slate-400 font-bold hover:text-primary-600">اختيار الفرع ←</span>
                                 )}
                             </div>
                         );
@@ -2936,19 +2934,50 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
           }
           .rz-input:disabled { opacity:.5 !important; cursor:not-allowed !important; }
           .rz-btn {
-            width:100%; height:48px; border-radius:12px;
+            width:100%; height:46px; border-radius:13px;
             cursor:pointer; color:#ffffff;
-            font:700 15px "Cairo",sans-serif;
-            background:#059669;
-            box-shadow:0 2px 6px rgba(5,150,105,0.25);
-            transition:background .2s, transform .1s;
+            font:800 14.5px "Cairo",sans-serif;
+            background:linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow:0 8px 20px -6px rgba(16,185,129,0.45);
+            transition:all .2s ease;
             position:relative; overflow:hidden;
             border:none;
           }
-          .rz-btn:hover { background:#047857; }
+          .rz-btn:hover { background:linear-gradient(135deg, #34d399 0%, #059669 100%); transform:translateY(-1px); box-shadow:0 10px 24px -6px rgba(16,185,129,0.55); }
           .rz-btn:active { transform:scale(.985); }
           .rz-btn:disabled { opacity:.6; cursor:not-allowed; transform:none; }
           .rz-card-shake { animation:rz-shake .5s ease !important; }
+          @keyframes rz-float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+          }
+          @keyframes rz-card-float {
+            0%, 100% { transform: translateY(0px) rotate(-3deg); }
+            50% { transform: translateY(-6px) rotate(-1.5deg); }
+          }
+          @keyframes rz-shimmer {
+            0% { transform: translateX(-140%) skewX(-22deg); }
+            100% { transform: translateX(240%) skewX(-22deg); }
+          }
+          @keyframes rz-wave {
+            0% { transform: scale(0.85); opacity: 0.85; }
+            100% { transform: scale(1.65); opacity: 0; }
+          }
+          @keyframes rz-line-draw {
+            0% { stroke-dashoffset: 260; }
+            50% { stroke-dashoffset: 0; }
+            100% { stroke-dashoffset: 0; }
+          }
+          @keyframes rz-dot-pulse {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.4); opacity: 0.4; }
+          }
+          .rz-anim-float { animation: rz-float 6s ease-in-out infinite; }
+          .rz-anim-card { animation: rz-card-float 5.2s ease-in-out infinite; }
+          .rz-anim-shimmer { animation: rz-shimmer 3.8s ease-in-out infinite; }
+          .rz-anim-wave { animation: rz-wave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+          .rz-anim-line { stroke-dasharray: 260; animation: rz-line-draw 4.5s ease-in-out infinite; }
+          .rz-anim-dot { animation: rz-dot-pulse 2.2s ease-in-out infinite; }
         `}</style>
 
         {/* Theme toggle */}
@@ -2958,15 +2987,15 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
           style={{
             padding: 9,
             borderRadius: 12,
-            background: isDark ? '#1e293b' : '#ffffff',
-            border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+            background: isDark ? 'rgba(30,41,59,0.85)' : '#ffffff',
+            border: isDark ? '1px solid rgba(148,163,184,0.18)' : '1px solid #e2e8f0',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
             transition: 'all .2s ease',
             color: isDark ? '#f8fafc' : '#0f172a'
           }}
           aria-label="تبديل المظهر"
         >
-          {isDark ? <Sun size={17} className="text-rose-400" /> : <Moon size={17} className="text-slate-600" />}
+          {isDark ? <Sun size={17} className="text-amber-400" /> : <Moon size={17} className="text-slate-600" />}
         </button>
 
         {/* ═══ CLOUD PROFILE BUTTON (أعلى اليمين) ═══ */}
@@ -3081,54 +3110,176 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
           </div>
         )}
 
-        {/* ═══ MAIN CARD ═══ */}
-        <div style={{ width:'min(100%, 420px)', position:'relative', zIndex:1 }}>
+        {/* ═══ MAIN SPLIT-STAGE EXECUTIVE CARD ═══ */}
+        <div className="w-full max-w-[960px] relative z-10 my-auto pt-12 sm:pt-8 pb-4">
           <div
-            className={isShaking ? 'rz-card-shake' : ''}
-            style={{
-              position:'relative',
-              padding:'28px 28px 22px',
-              borderRadius:20,
-              background: isDark ? '#1e293b' : '#ffffff',
-              border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
-              boxShadow: isDark
-                ? '0 20px 45px -10px rgba(0,0,0,0.65)'
-                : '0 20px 45px -10px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.04)',
-              overflow:'hidden',
-            }}
+            className={`grid grid-cols-1 lg:grid-cols-12 rounded-[28px] overflow-hidden border transition-all ${
+              isShaking ? 'rz-card-shake' : ''
+            } ${
+              isDark
+                ? 'border-slate-700/60 bg-slate-900/90 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.85)]'
+                : 'border-slate-200/90 bg-white shadow-[0_25px_70px_-20px_rgba(15,23,42,0.16)]'
+            }`}
+            style={{ backdropFilter: 'blur(24px)' }}
           >
-            {/* Top accent line */}
-            <div style={{
-              position:'absolute',
-              top:0,
-              left:0,
-              right:0,
-              height:3,
-              background: '#10b981',
-              zIndex:2
-            }} />
+            {/* ── RIGHT PANEL: EXECUTIVE BRAND SHOWCASE (Adapts to Light & Dark Mode) ── */}
+            <div className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between p-9 overflow-hidden border-l transition-colors duration-300 ${
+              isDark
+                ? 'bg-gradient-to-br from-[#090E1A] via-[#0F172A] to-[#06201B] text-white border-slate-800/80'
+                : 'bg-gradient-to-br from-slate-50 via-white to-emerald-50/80 text-slate-900 border-slate-200/80'
+            }`}>
+              {/* Subtle ambient glows inside showcase */}
+              <div className={`pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full blur-3xl ${isDark ? 'bg-purple-600/20' : 'bg-purple-500/12'}`} />
+              <div className={`pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full blur-3xl ${isDark ? 'bg-emerald-500/20' : 'bg-emerald-500/15'}`} />
 
-            {/* ── BRAND / LOGO ── */}
-            <div className="rz-login-brand rz-no-override" style={{ textAlign:'center', marginBottom:18, background:'transparent', border:'none', boxShadow:'none' }}>
-              <img
-                src={RAIZON_LOGO_URI}
-                alt="فلير وان - Flare One"
+              {/* Top status pill (no private business data exposed) */}
+              <div className="relative z-10 flex items-center justify-between gap-2">
+                <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[11px] font-bold ${
+                  isDark
+                    ? 'bg-white/[0.05] border-white/10 text-slate-200'
+                    : 'bg-white/90 border-slate-200 text-slate-700 shadow-2xs'
+                }`}>
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>نظام نقاط بيع سحابي ذكي</span>
+                </div>
+                <span className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-full border ${
+                  isDark
+                    ? 'text-slate-400 bg-white/[0.04] border-white/10'
+                    : 'text-slate-500 bg-white/90 border-slate-200'
+                }`} dir="ltr">
+                  v{appVersion.replace(/^v/i, '')}
+                </span>
+              </div>
+
+              {/* Center Brand + Animated Advanced POS Visual */}
+              <div className="relative z-10 my-5 flex flex-col items-center">
+                {/* Compact Brand Header */}
+                <div className="flex items-center gap-3.5 mb-4 self-start">
+                  <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center p-2 shadow-sm shrink-0 ${
+                    isDark ? 'bg-white/[0.06] border-white/15' : 'bg-white border-slate-200'
+                  }`}>
+                    <img
+                      src={RAIZON_LOGO_URI}
+                      alt="فلير وان - Flare One"
+                      className="w-full h-full object-contain"
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-baseline gap-2">
+                      <h1 className={`text-2xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>فلير وان</h1>
+                      <span className={`text-sm font-extrabold tracking-wide ${isDark ? 'text-emerald-400' : 'text-emerald-600'}`}>Flare One</span>
+                    </div>
+                    <p className={`text-[11.5px] font-medium mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                      الجيل الجديد لأنظمة الكاشير والإدارة الذكية
+                    </p>
+                  </div>
+                </div>
+
+                {/* 60fps 3-Act Motion Graphics Video Story: Dot Burst -> Builder Pyramid -> Rising Dashboard */}
+                <div className="w-full">
+                  <LoginMotionShowcase isDark={isDark} />
+                </div>
+              </div>
+
+              {/* Bottom Developer Signature */}
+              <div className={`relative z-10 pt-4 border-t flex items-center justify-between text-[11px] ${
+                isDark ? 'border-white/10 text-slate-400' : 'border-slate-200/80 text-slate-500'
+              }`}>
+                <span className="font-semibold">برمجة وتصميم: م / عبد الرحمن فتحي العادلي</span>
+                <a href="tel:01026695879" dir="ltr" className={`font-mono font-bold transition-colors ${
+                  isDark ? 'text-slate-300 hover:text-emerald-400' : 'text-slate-700 hover:text-emerald-600'
+                }`}>
+                  01026695879
+                </a>
+              </div>
+            </div>
+
+            {/* ── LEFT PANEL: AUTHENTICATION FORM ── */}
+            <div className="lg:col-span-6 relative p-7 sm:p-9 lg:p-10 flex flex-col justify-center">
+              {/* Top subtle gradient accent line */}
+              <div
+                className="lg:hidden"
                 style={{
-                  width:'min(100%,130px)',
-                  height:68,
-                  objectFit:'contain',
-                  display:'block',
-                  margin:'0 auto',
+                  position:'absolute',
+                  top:0,
+                  left:0,
+                  right:0,
+                  height:3,
+                  background: 'linear-gradient(90deg, transparent 5%, #10b981 35%, #14b8a6 65%, transparent 95%)',
+                  zIndex:2
                 }}
               />
-              <h1 style={{ fontSize:22, fontWeight:800, margin:'8px 0 3px', textAlign:'center', display:'flex', alignItems:'center', justifyContent:'center', gap:7 }}>
-                <span style={{ color: isDark ? '#f8fafc' : '#0f172a' }}>فلير وان</span>
-                <span style={{ color: '#10b981', fontSize: 16 }}>Flare One</span>
-              </h1>
-              <p style={{ color: isDark ? '#94a3b8' : '#64748b', textAlign:'center', fontSize:13, fontWeight:500, margin:'2px 0 0' }}>
-                نظام إدارة نقاط البيع والمخزون والمبيعات
-              </p>
-            </div>
+
+              {/* Mobile-only Brand Header */}
+              <div className="lg:hidden text-center mb-5">
+                <div className={`inline-flex items-center justify-center p-2.5 rounded-2xl mb-2.5 border ${
+                  isDark ? 'bg-slate-800/70 border-slate-700/70' : 'bg-slate-50 border-slate-200'
+                }`}>
+                  <img
+                    src={RAIZON_LOGO_URI}
+                    alt="فلير وان - Flare One"
+                    className="w-24 h-12 object-contain"
+                  />
+                </div>
+                <h1 className="text-xl font-black flex items-center justify-center gap-2">
+                  <span className={isDark ? 'text-white' : 'text-slate-900'}>فلير وان</span>
+                  <span className="text-sm font-extrabold text-emerald-500">Flare One</span>
+                </h1>
+              </div>
+
+              {/* Desktop / Form Greeting */}
+              <div className="mb-6 text-right">
+                <h2 className={`text-xl sm:text-2xl font-black tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
+                  مرحباً بعودتك
+                </h2>
+                <p className={`text-xs sm:text-sm mt-1 font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                  سجّل الدخول بحسابك للمتابعة إلى لوحة الكاشير والإدارة
+                </p>
+              </div>
+
+              {/* Quick 1-Click Account Chips */}
+              {(() => {
+                const quickAccounts: RememberedUser[] = [...rememberedUsers];
+                (state.users || []).forEach(u => {
+                  if (!quickAccounts.some(item => item.username.toLowerCase() === u.username.toLowerCase())) {
+                    quickAccounts.push({ username: u.username, name: u.name, role: u.role });
+                  }
+                });
+                if (quickAccounts.length === 0) return null;
+                return (
+                  <div className="mb-5">
+                    <div className={`text-[11px] font-bold mb-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                      اختيار سريع للحساب
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {quickAccounts.slice(0, 3).map(u => {
+                        const isSelected = username.trim().toLowerCase() === u.username.toLowerCase();
+                        return (
+                          <button
+                            key={u.username}
+                            type="button"
+                            onClick={() => handleSelectRememberedUser(u)}
+                            className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                              isSelected
+                                ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-400 shadow-xs'
+                                : isDark
+                                ? 'bg-slate-800/70 border-slate-700/70 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
+                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/40'
+                            }`}
+                          >
+                            <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black ${
+                              isSelected ? 'bg-emerald-500 text-white' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-700'
+                            }`}>
+                              {(u.name || u.username).charAt(0).toUpperCase()}
+                            </span>
+                            <span className="truncate max-w-[110px]">{u.name || u.username}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
 
             {/* License badge */}
             {liveRemainingText && (
@@ -3162,11 +3313,11 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                 {/* Username */}
                 <div style={{ marginBottom:12 }} ref={userDropdownRef}>
                   <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', margin:'0 3px 8px' }}>
-                    <label style={{ color: isDark ? '#f3e8ff' : '#1e1035', fontSize:13, fontWeight:700 }}>
+                    <label style={{ color: isDark ? '#e2e8f0' : '#0f172a', fontSize:12.5, fontWeight:700 }}>
                       اسم المستخدم أو البريد / الهاتف
                     </label>
                     {rememberedUsers.length > 0 && (
-                      <button type="button" onClick={() => setShowUserDropdown(!showUserDropdown)} style={{ fontSize:11.5, color: isDark ? '#38bdf8' : '#0284c7', background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', fontWeight:800, padding:0 }}>
+                      <button type="button" onClick={() => setShowUserDropdown(!showUserDropdown)} style={{ fontSize:11.5, color: isDark ? '#34d399' : '#059669', background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', fontWeight:800, padding:0 }}>
                         حسابات محفوظة ({rememberedUsers.length})
                       </button>
                     )}
@@ -3350,7 +3501,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                     <input type="checkbox" checked={rememberMe} onChange={e => setRememberMe(e.target.checked)} style={{ width:16, height:16, padding:0, accentColor: '#059669' }} />
                     <span>تذكرني</span>
                   </label>
-                  <button type="button" onClick={() => alert(t('contact_admin_reset_pwd'))} style={{ color: '#0284c7', background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', fontSize:12.5, fontWeight:800, padding:0, transition:'color .15s' }}
+                  <button type="button" onClick={() => alert(t('contact_admin_reset_pwd'))} style={{ color: isDark ? '#34d399' : '#059669', background:'none', border:'none', cursor:'pointer', fontFamily:'inherit', fontSize:12.5, fontWeight:800, padding:0, transition:'color .15s' }}
                     onMouseEnter={e => { (e.currentTarget as HTMLElement).style.textDecoration = 'underline'; }}
                     onMouseLeave={e => { (e.currentTarget as HTMLElement).style.textDecoration = 'none'; }}
                   >
@@ -3370,18 +3521,21 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                   )}
                 </button>
 
-                {/* بيانات المطور أسفل زر تسجيل الدخول مباشرة */}
-                <div style={{ textAlign:'center', marginTop:14 }}>
-                  <p style={{ fontSize:12, color: isDark ? '#94a3b8' : '#64748b', margin:0, fontWeight:600, lineHeight:1.7 }}>
+                {/* بيانات المطور (تظهر على الشاشات الصغيرة فقط لأنها موجودة باللوحة التعريفية على الكمبيوتر) */}
+                <div className="lg:hidden text-center mt-5 pt-3.5 border-t border-slate-200/70 dark:border-slate-800">
+                  <p style={{ fontSize:11.5, color: isDark ? '#94a3b8' : '#64748b', margin:0, fontWeight:600, lineHeight:1.7 }}>
                     <span>برمجة وتصميم: م / عبد الرحمن فتحي العادلي</span>
-                    <span style={{ margin:'0 6px', color: '#94a3b8' }}>•</span>
-                    <a href="tel:01026695879" dir="ltr" style={{ color: isDark ? '#f59e0b' : '#b45309', textDecoration:'none', fontWeight:800, display:'inline-block' }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.textDecoration = 'underline'; }}
-                      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.textDecoration = 'none'; }}
-                    >
+                    <span style={{ margin:'0 6px', opacity:0.5 }}>•</span>
+                    <a href="tel:01026695879" dir="ltr" style={{ color: isDark ? '#cbd5e1' : '#334155', textDecoration:'none', fontWeight:800, fontFamily:'monospace', display:'inline-block' }}>
                       01026695879
                     </a>
                   </p>
+                </div>
+
+                {/* Security badge footer */}
+                <div className="hidden lg:flex items-center justify-center gap-2 mt-6 pt-4 border-t border-slate-200/70 dark:border-slate-800 text-[11px] font-semibold text-slate-400">
+                  <Lock size={12} className="text-emerald-500" />
+                  <span>جلسة محمية ومشفرة بالكامل • Flare One POS</span>
                 </div>
               </form>
 
@@ -3398,18 +3552,16 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
               </div>
             )}
 
+            </div>
           </div>
 
-          {/* رقم الإصدار بالمنتصف في الربع الأخير أسفل البطاقة */}
-          <div style={{ textAlign:'center', marginTop:16, display:'flex', alignItems:'center', justifyContent:'center' }}>
-            <div style={{
-              display:'inline-flex', alignItems:'center', gap:7, padding:'5px 16px', borderRadius:99,
-              background: isDark ? '#1e293b' : '#ffffff',
-              border: isDark ? '1px solid #334155' : '1px solid #e2e8f0',
-              boxShadow: '0 2px 6px rgba(0,0,0,0.04)'
-            }}>
-              <span style={{ width:7, height:7, borderRadius:'50%', background:'#10b981' }} />
-              <span style={{ color: isDark ? '#94a3b8' : '#475569', fontSize:11.5, letterSpacing:'0.5px', fontWeight:700, fontFamily:'monospace' }} dir="ltr">
+          {/* رقم الإصدار للشاشات الصغيرة فقط */}
+          <div className="lg:hidden text-center mt-4 flex items-center justify-center">
+            <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border ${
+              isDark ? 'bg-slate-900/80 border-slate-700/70 text-slate-400' : 'bg-white border-slate-200 text-slate-600'
+            }`}>
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="text-[11px] font-bold font-mono" dir="ltr">
                 الإصدار v{appVersion.replace(/^v/i, '')}
               </span>
             </div>

@@ -103,14 +103,14 @@ export const PaymentMethodsConfig: React.FC<PaymentMethodsConfigProps> = ({
                 onClick={() => toggleMethod(m.key)}
                 className={`flex items-center gap-2.5 p-3 rounded-2xl border-2 transition-all cursor-pointer text-right ${
                   active
-                    ? 'border-blue-500 bg-blue-500/10 shadow-xs'
+                    ? 'border-primary-500 bg-primary-500/10 shadow-xs'
                     : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/70 opacity-70 hover:opacity-100'
                 }`}
               >
                 <div
                   className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
                     active
-                      ? 'bg-blue-600 text-white'
+                      ? 'bg-primary-600 text-white'
                       : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
                   }`}
                 >
@@ -124,7 +124,7 @@ export const PaymentMethodsConfig: React.FC<PaymentMethodsConfigProps> = ({
                     {m.desc}
                   </div>
                 </div>
-                {active && <Check size={15} className="text-blue-500 shrink-0" />}
+                {active && <Check size={15} className="text-primary-500 shrink-0" />}
               </button>
             );
           })}
@@ -142,13 +142,13 @@ export const PaymentMethodsConfig: React.FC<PaymentMethodsConfigProps> = ({
             onClick={() => emit({ paymentFeeMode: 'none' })}
             className={`flex items-center gap-3 p-3 rounded-2xl border-2 transition-all cursor-pointer text-right ${
               feeMode === 'none'
-                ? 'border-blue-500 bg-blue-500/10 shadow-xs'
+                ? 'border-primary-500 bg-primary-500/10 shadow-xs'
                 : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/70'
             }`}
           >
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                feeMode === 'none' ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
+                feeMode === 'none' ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
               }`}
             >
               <Shield size={17} />
@@ -159,7 +159,7 @@ export const PaymentMethodsConfig: React.FC<PaymentMethodsConfigProps> = ({
                 تحصيل مبلغ الفاتورة والسحب والإيداع بدون أي رسوم
               </div>
             </div>
-            {feeMode === 'none' && <Check size={16} className="text-blue-500 shrink-0" />}
+            {feeMode === 'none' && <Check size={16} className="text-primary-500 shrink-0" />}
           </button>
 
           <button
@@ -167,13 +167,13 @@ export const PaymentMethodsConfig: React.FC<PaymentMethodsConfigProps> = ({
             onClick={() => emit({ paymentFeeMode: 'tiered' })}
             className={`flex items-center gap-3 p-3 rounded-2xl border-2 transition-all cursor-pointer text-right ${
               feeMode === 'tiered'
-                ? 'border-blue-500 bg-blue-500/10 shadow-xs'
+                ? 'border-primary-500 bg-primary-500/10 shadow-xs'
                 : 'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/70'
             }`}
           >
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                feeMode === 'tiered' ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
+                feeMode === 'tiered' ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'
               }`}
             >
               <Banknote size={17} />
@@ -184,7 +184,7 @@ export const PaymentMethodsConfig: React.FC<PaymentMethodsConfigProps> = ({
                 تحديد قيمة الرسوم لكل 1000 ج.م وتطبيقها تلقائياً
               </div>
             </div>
-            {feeMode === 'tiered' && <Check size={16} className="text-blue-500 shrink-0" />}
+            {feeMode === 'tiered' && <Check size={16} className="text-primary-500 shrink-0" />}
           </button>
         </div>
       </div>
@@ -204,7 +204,7 @@ export const PaymentMethodsConfig: React.FC<PaymentMethodsConfigProps> = ({
                   step="1"
                   value={depositFeePer1000}
                   onChange={(e) => emit({ depositFeePer1000: Math.max(0, parseFloat(e.target.value) || 0) })}
-                  className="w-full px-3.5 py-2 rounded-xl border border-blue-500/40 bg-slate-50 dark:bg-slate-900 text-sm font-black font-mono text-blue-600 dark:text-blue-400 outline-none focus:border-blue-500"
+                  className="w-full px-3.5 py-2 rounded-xl border border-primary-500/40 bg-slate-50 dark:bg-slate-900 text-sm font-black font-mono text-primary-600 dark:text-primary-400 outline-none focus:border-primary-500"
                   placeholder="10"
                 />
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
@@ -234,7 +234,7 @@ export const PaymentMethodsConfig: React.FC<PaymentMethodsConfigProps> = ({
             </div>
           </div>
 
-          <div className="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[11px] font-bold text-blue-700 dark:text-blue-300 flex flex-wrap gap-x-4 gap-y-1">
+          <div className="p-2.5 rounded-xl bg-primary-500/10 border border-primary-500/20 text-[11px] font-bold text-primary-700 dark:text-primary-300 flex flex-wrap gap-x-4 gap-y-1">
             <span>تطبيق الإيداع/الدفع:</span>
             <span>أقل من 500 ← {calculateFeeByPer1000(400, depositFeePer1000)} ج.م</span>
             <span>من 500 إلى 1000 ← {calculateFeeByPer1000(1000, depositFeePer1000)} ج.م</span>

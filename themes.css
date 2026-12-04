@@ -56,18 +56,18 @@
 
   --divider-color: #e2e8f0;
 
-  /* Default Theme: Dark Emerald (Forest) */
-  --pri-50: #f0fdf4;
-  --pri-100: #dcfce7;
-  --pri-200: #bbf7d0;
-  --pri-300: #86efac;
-  --pri-400: #4ade80;
-  --pri-500: #10b981;
-  --pri-600: #059669;
-  --pri-700: #047857;
-  --pri-800: #065f46;
-  --pri-900: #064e3b;
-  --pri-950: #022c22;
+  /* Default Theme: Corporate Blue (Ocean) */
+  --pri-50: #eff6ff;
+  --pri-100: #dbeafe;
+  --pri-200: #bfdbfe;
+  --pri-300: #93c5fd;
+  --pri-400: #60a5fa;
+  --pri-500: #3b82f6;
+  --pri-600: #2563eb;
+  --pri-700: #1d4ed8;
+  --pri-800: #1e40af;
+  --pri-900: #1e3a8a;
+  --pri-950: #172554;
 }
 
 /* Chrome - Dark mode variables */
@@ -122,12 +122,12 @@
   --pri-200: #bfdbfe;
   --pri-300: #93c5fd;
   --pri-400: #60a5fa;
-  --pri-500: #2563eb;
-  --pri-600: #1d4ed8;
-  --pri-700: #1e40af;
-  --pri-800: #1e3a8a;
-  --pri-900: #172554;
-  --pri-950: #0f172a;
+  --pri-500: #3b82f6;
+  --pri-600: #2563eb;
+  --pri-700: #1d4ed8;
+  --pri-800: #1e40af;
+  --pri-900: #1e3a8a;
+  --pri-950: #172554;
 }
 
 /* 3. ثيم أحمر احترافي (Crimson Red) */
@@ -145,19 +145,19 @@
   --pri-950: #4c0519;
 }
 
-/* 4. ثيم أصفر ذهبي (Golden Yellow) */
+/* 4. ثيم ذهبي فاخر (Royal Amber Gold - تباين ممتاز مع النص الأبيض) */
 .theme-luxury {
-  --pri-50: #fefce8;
-  --pri-100: #fef9c3;
-  --pri-200: #fef08a;
-  --pri-300: #fde047;
-  --pri-400: #facc15;
-  --pri-500: #eab308;
-  --pri-600: #ca8a04;
-  --pri-700: #a16207;
-  --pri-800: #854d0e;
-  --pri-900: #713f12;
-  --pri-950: #422006;
+  --pri-50: #fffbeb;
+  --pri-100: #fef3c7;
+  --pri-200: #fde68a;
+  --pri-300: #fcd34d;
+  --pri-400: #fbbf24;
+  --pri-500: #f59e0b;
+  --pri-600: #d97706;
+  --pri-700: #b45309;
+  --pri-800: #92400e;
+  --pri-900: #78350f;
+  --pri-950: #451a03;
 }
 
 /* 5. ثيم أزرق داكن (Deep Blue) */

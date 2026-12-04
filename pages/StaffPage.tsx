@@ -15,13 +15,13 @@ import { Card, Button, Input, ModalShell, ConfirmModal, EmptyState } from '../co
 
 // قائمة المسميات الوظيفية الشائعة لتسهيل وتنسيق الاختيار
 const PRESET_ROLES = [
-    { id: 'Cashier', labelAr: 'كاشير / صراف', labelEn: 'Cashier', color: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
+    { id: 'Cashier', labelAr: 'كاشير / صراف', labelEn: 'Cashier', color: 'bg-primary-500/10 text-primary-500 border-primary-500/20' },
     { id: 'Sales', labelAr: 'بائع / موظف مبيعات', labelEn: 'Sales Representative', color: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' },
-    { id: 'Barber', labelAr: 'مصفف / حلاق', labelEn: 'Barber / Stylist', color: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
+    { id: 'Barber', labelAr: 'مصفف / حلاق', labelEn: 'Barber / Stylist', color: 'bg-primary-500/10 text-primary-500 border-primary-500/20' },
     { id: 'Technician', labelAr: 'فني / صنايعي', labelEn: 'Technician', color: 'bg-rose-500/10 text-rose-500 border-rose-500/20' },
     { id: 'Receptionist', labelAr: 'استقبال وخدمة عملاء', labelEn: 'Receptionist', color: 'bg-sky-500/10 text-sky-500 border-sky-500/20' },
     { id: 'Manager', labelAr: 'مشرف / مدير فرع', labelEn: 'Manager / Supervisor', color: 'bg-rose-500/10 text-rose-500 border-rose-500/20' },
-    { id: 'Accountant', labelAr: 'محاسب', labelEn: 'Accountant', color: 'bg-blue-500/10 text-blue-500 border-blue-500/20' },
+    { id: 'Accountant', labelAr: 'محاسب', labelEn: 'Accountant', color: 'bg-primary-500/10 text-primary-500 border-primary-500/20' },
     { id: 'Storekeeper', labelAr: 'أمين مخزن', labelEn: 'Storekeeper', color: 'bg-rose-500/10 text-rose-500 border-rose-500/20' },
     { id: 'Assistant', labelAr: 'مساعد / خدمات مساندة', labelEn: 'Assistant', color: 'bg-slate-500/10 text-slate-400 border-slate-500/20' },
 ];
@@ -617,7 +617,7 @@ export const StaffPage = () => {
                                     <ArrowLeft size={18} className={isAr ? 'rotate-180' : ''} />
                                 </button>
 
-                                <div className="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-600 dark:text-blue-300 font-bold text-xl flex items-center justify-center shrink-0">
+                                <div className="w-12 h-12 rounded-2xl bg-primary-500/15 border border-primary-500/30 text-primary-600 dark:text-primary-300 font-bold text-xl flex items-center justify-center shrink-0">
                                     {selectedStaff.name.charAt(0).toUpperCase()}
                                 </div>
 
@@ -675,20 +675,20 @@ export const StaffPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => handleOpenStatement(selectedStaff.id)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition-all"
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors"
                                     title={isAr ? 'كشف حساب' : 'Statement'}
                                 >
-                                    <StatementIcon size={16} />
+                                    <StatementIcon size={15} />
                                     <span>{isAr ? 'كشف حساب' : 'Statement'}</span>
                                 </button>
 
                                 <button
                                     type="button"
                                     onClick={() => handleOpenEditModal(selectedStaff)}
-                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-blue-500/25 bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 text-xs font-bold cursor-pointer transition-all"
+                                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer transition-colors"
                                     title={isAr ? 'تعديل بيانات الموظف' : 'Edit staff'}
                                 >
-                                    <CustomEditIcon size={15} />
+                                    <CustomEditIcon size={14} />
                                     <span>{isAr ? 'تعديل' : 'Edit'}</span>
                                 </button>
                             </div>
@@ -699,7 +699,7 @@ export const StaffPage = () => {
                             <button
                                 type="button"
                                 onClick={() => handleOpenPaymentModal(selectedStaff.id, 'salary')}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer transition-all shadow-xs"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-primary-600 hover:bg-primary-700 text-white cursor-pointer transition-colors shadow-xs"
                             >
                                 <Wallet size={15} />
                                 <span>{isAr ? 'صرف راتب / دفعة' : 'Pay Salary'}</span>
@@ -708,16 +708,16 @@ export const StaffPage = () => {
                             <button
                                 type="button"
                                 onClick={() => handleOpenAdvanceModal(selectedStaff.id)}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/10 dark:hover:bg-rose-500/15 text-slate-700 dark:text-slate-200 hover:text-rose-500 border border-slate-200 dark:border-slate-700 hover:border-rose-500/30 cursor-pointer transition-all"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors"
                             >
-                                <Banknote size={15} className="text-rose-500" />
+                                <Banknote size={15} className="text-amber-500" />
                                 <span>{isAr ? 'سلفة' : 'Advance'}</span>
                             </button>
 
                             <button
                                 type="button"
                                 onClick={() => handleOpenDeductionModal(selectedStaff.id)}
-                                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/10 dark:hover:bg-rose-500/15 text-slate-700 dark:text-slate-200 hover:text-rose-500 border border-slate-200 dark:border-slate-700 hover:border-rose-500/30 cursor-pointer transition-all"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors"
                             >
                                 <AlertCircle size={15} className="text-rose-500" />
                                 <span>{isAr ? 'خصم / جزاء' : 'Penalty'}</span>
@@ -727,7 +727,7 @@ export const StaffPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => handleOpenPaymentModal(selectedStaff.id, 'salary', currentStaffFin.netDue)}
-                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-600 text-emerald-600 hover:text-white border border-emerald-500/30 cursor-pointer transition-all shadow-xs"
+                                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer transition-colors shadow-xs"
                                     title={isAr ? 'صرف وتصفية كامل المبلغ الصافي المستحق للموظف' : 'Settle remaining due balance'}
                                 >
                                     <Check size={14} />
@@ -737,106 +737,86 @@ export const StaffPage = () => {
                         </div>
                     </div>
 
-                    {/* لوحة الملخص المالي الموحدة (تصميم هادئ وبسيط بدون تشتيت) */}
-                    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
-                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
-                            
-                            {/* الرصيد المستحق (Hero Highlight) */}
-                            <div className="lg:col-span-4 flex items-center gap-4">
-                                <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 ${
-                                    currentStaffFin && currentStaffFin.netDue > 0
-                                        ? 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/30'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700'
-                                }`}>
-                                    <Wallet size={26} />
-                                </div>
-                                <div>
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                                            {isAr ? 'صافي المستحق للصرف' : 'Net Due Balance'}
-                                        </span>
-                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                            currentStaffFin && currentStaffFin.netDue > 0
-                                                ? 'bg-emerald-500/15 text-emerald-500 border border-emerald-500/30'
-                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 border border-slate-200 dark:border-slate-700'
-                                        }`}>
-                                            {currentStaffFin && currentStaffFin.netDue > 0
-                                                ? (isAr ? 'مستحق للسداد' : 'Payable')
-                                                : (isAr ? 'الحساب مسوّى' : 'Settled')}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-baseline gap-1.5 mt-1">
-                                        <span className={`text-3xl font-extrabold font-mono tracking-tight ${
-                                            currentStaffFin && currentStaffFin.netDue > 0
-                                                ? 'text-emerald-500'
-                                                : 'text-slate-800 dark:text-slate-200'
-                                        }`}>
-                                            {formatNumber(currentStaffFin?.netDue || 0)}
-                                        </span>
-                                        <span className="text-xs font-bold text-slate-400">ج.م</span>
-                                    </div>
-                                </div>
+                    {/* لوحة الملخص المالي الموحدة (5 بطاقات متناسقة) */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        {/* صافي المستحق للصرف */}
+                        <div className={`col-span-2 sm:col-span-1 rounded-2xl p-4 border flex flex-col justify-between gap-1.5 ${
+                            currentStaffFin && currentStaffFin.netDue > 0
+                                ? 'bg-primary-50/50 dark:bg-primary-950/25 border-primary-500/40'
+                                : 'bg-white dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/70'
+                        }`}>
+                            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                <span>{isAr ? 'صافي المستحق' : 'Net Due'}</span>
+                                <Wallet size={15} className={currentStaffFin && currentStaffFin.netDue > 0 ? 'text-primary-500' : 'text-slate-400'} />
                             </div>
-
-                            {/* شبكة المؤشرات المالية المصغرة (4 مقاييس واضحة ونظيفة) */}
-                            <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-r border-slate-100 dark:border-slate-800 lg:pr-6">
-                                {/* مبيعات الموظف */}
-                                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/50 p-3.5 flex flex-col justify-between gap-1.5">
-                                    <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                                        <span>{isAr ? 'المبيعات' : 'Sales'}</span>
-                                        <DollarSign size={14} className="text-blue-500 shrink-0" />
-                                    </div>
-                                    <div className="font-mono text-lg font-extrabold text-slate-800 dark:text-slate-100">
-                                        {formatNumber(currentStaffFin?.invoicesTotal || 0)} <span className="text-[11px] font-normal text-slate-400">ج.م</span>
-                                    </div>
-                                    <div className="text-[11px] text-slate-400 font-mono">
-                                        {currentStaffFin?.invoicesCount || 0} {isAr ? 'فاتورة' : 'inv'}
-                                    </div>
-                                </div>
-
-                                {/* إجمالي العمولات */}
-                                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/50 p-3.5 flex flex-col justify-between gap-1.5">
-                                    <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                                        <span>{isAr ? 'العمولات' : 'Commissions'}</span>
-                                        <Award size={14} className="text-blue-500 shrink-0" />
-                                    </div>
-                                    <div className="font-mono text-lg font-extrabold text-emerald-500">
-                                        {formatNumber(currentStaffFin?.totalCommissions || 0)} <span className="text-[11px] font-normal text-slate-400">ج.م</span>
-                                    </div>
-                                    <div className="text-[11px] text-slate-400">
-                                        {isAr ? 'مكتسبة' : 'earned'}
-                                    </div>
-                                </div>
-
-                                {/* إجمالي السلف */}
-                                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/50 p-3.5 flex flex-col justify-between gap-1.5">
-                                    <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                                        <span>{isAr ? 'السلف' : 'Advances'}</span>
-                                        <Banknote size={14} className="text-rose-500 shrink-0" />
-                                    </div>
-                                    <div className="font-mono text-lg font-extrabold text-rose-500">
-                                        {formatNumber(currentStaffFin?.totalAdvances || 0)} <span className="text-[11px] font-normal text-slate-400">ج.م</span>
-                                    </div>
-                                    <div className="text-[11px] text-slate-400">
-                                        {isAr ? 'مسحوبة' : 'drawn'}
-                                    </div>
-                                </div>
-
-                                {/* إجمالي الجزاءات */}
-                                <div className="rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/50 p-3.5 flex flex-col justify-between gap-1.5">
-                                    <div className="flex items-center justify-between text-slate-400 text-xs font-semibold">
-                                        <span>{isAr ? 'الجزاءات' : 'Penalties'}</span>
-                                        <AlertTriangle size={14} className="text-rose-500 shrink-0" />
-                                    </div>
-                                    <div className="font-mono text-lg font-extrabold text-rose-500">
-                                        {formatNumber(currentStaffFin?.totalDeductions || 0)} <span className="text-[11px] font-normal text-slate-400">ج.م</span>
-                                    </div>
-                                    <div className="text-[11px] text-slate-400">
-                                        {isAr ? 'خصومات' : 'deductions'}
-                                    </div>
-                                </div>
+                            <div className={`font-mono tabular-nums text-2xl font-extrabold ${
+                                currentStaffFin && currentStaffFin.netDue > 0
+                                    ? 'text-primary-600 dark:text-primary-400'
+                                    : 'text-slate-900 dark:text-white'
+                            }`}>
+                                {formatNumber(currentStaffFin?.netDue || 0)} <span className="text-xs font-normal text-slate-400">ج.م</span>
                             </div>
+                            <div className="text-[11px] font-semibold text-slate-400">
+                                {currentStaffFin && currentStaffFin.netDue > 0
+                                    ? (isAr ? 'مستحق للصرف' : 'Payable')
+                                    : (isAr ? 'الحساب مسوّى' : 'Settled')}
+                            </div>
+                        </div>
 
+                        {/* المبيعات */}
+                        <div className="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 p-4 flex flex-col justify-between gap-1.5">
+                            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
+                                <span>{isAr ? 'المبيعات' : 'Sales'}</span>
+                                <DollarSign size={15} className="text-primary-500 shrink-0" />
+                            </div>
+                            <div className="font-mono tabular-nums text-xl font-extrabold text-slate-900 dark:text-white">
+                                {formatNumber(currentStaffFin?.invoicesTotal || 0)} <span className="text-[11px] font-normal text-slate-400">ج.م</span>
+                            </div>
+                            <div className="text-[11px] text-slate-400 font-mono">
+                                {currentStaffFin?.invoicesCount || 0} {isAr ? 'فاتورة' : 'inv'}
+                            </div>
+                        </div>
+
+                        {/* العمولات */}
+                        <div className="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 p-4 flex flex-col justify-between gap-1.5">
+                            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
+                                <span>{isAr ? 'العمولات' : 'Commissions'}</span>
+                                <Award size={15} className="text-emerald-500 shrink-0" />
+                            </div>
+                            <div className={`font-mono tabular-nums text-xl font-extrabold ${(currentStaffFin?.totalCommissions || 0) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                {formatNumber(currentStaffFin?.totalCommissions || 0)} <span className="text-[11px] font-normal text-slate-400">ج.م</span>
+                            </div>
+                            <div className="text-[11px] text-slate-400">
+                                {isAr ? 'مكتسبة' : 'earned'}
+                            </div>
+                        </div>
+
+                        {/* السلف */}
+                        <div className="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 p-4 flex flex-col justify-between gap-1.5">
+                            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
+                                <span>{isAr ? 'السلف' : 'Advances'}</span>
+                                <Banknote size={15} className="text-amber-500 shrink-0" />
+                            </div>
+                            <div className={`font-mono tabular-nums text-xl font-extrabold ${(currentStaffFin?.totalAdvances || 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                {formatNumber(currentStaffFin?.totalAdvances || 0)} <span className="text-[11px] font-normal text-slate-400">ج.م</span>
+                            </div>
+                            <div className="text-[11px] text-slate-400">
+                                {isAr ? 'مسحوبة' : 'drawn'}
+                            </div>
+                        </div>
+
+                        {/* الجزاءات */}
+                        <div className="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 p-4 flex flex-col justify-between gap-1.5">
+                            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
+                                <span>{isAr ? 'الجزاءات' : 'Penalties'}</span>
+                                <AlertTriangle size={15} className="text-rose-500 shrink-0" />
+                            </div>
+                            <div className={`font-mono tabular-nums text-xl font-extrabold ${(currentStaffFin?.totalDeductions || 0) > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                {formatNumber(currentStaffFin?.totalDeductions || 0)} <span className="text-[11px] font-normal text-slate-400">ج.م</span>
+                            </div>
+                            <div className="text-[11px] text-slate-400">
+                                {isAr ? 'خصومات' : 'deductions'}
+                            </div>
                         </div>
                     </div>
 
@@ -847,7 +827,7 @@ export const StaffPage = () => {
                             onClick={() => setProfileTab('payroll')}
                             className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-2 ${
                                 profileTab === 'payroll'
-                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    ? 'bg-primary-600 text-white shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                             }`}
                         >
@@ -867,7 +847,7 @@ export const StaffPage = () => {
                             onClick={() => setProfileTab('invoices')}
                             className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-2 ${
                                 profileTab === 'invoices'
-                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    ? 'bg-primary-600 text-white shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                             }`}
                         >
@@ -887,7 +867,7 @@ export const StaffPage = () => {
                             onClick={() => setProfileTab('reservations')}
                             className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-2 ${
                                 profileTab === 'reservations'
-                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    ? 'bg-primary-600 text-white shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                             }`}
                         >
@@ -907,7 +887,7 @@ export const StaffPage = () => {
                             onClick={() => setProfileTab('custody')}
                             className={`px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center justify-center gap-2 ${
                                 profileTab === 'custody'
-                                    ? 'bg-blue-600 text-white shadow-xs'
+                                    ? 'bg-primary-600 text-white shadow-xs'
                                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                             }`}
                         >
@@ -925,38 +905,36 @@ export const StaffPage = () => {
 
                     {/* 1. تبويب المدفوعات والسلف */}
                     {profileTab === 'payroll' && (
-                        <Card className="border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
-                            <div className="mb-4">
-                                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                                    {isAr ? 'سجل الحركات النقدية والرواتب والسلف' : 'Staff Cash Movements & Payroll'}
-                                </h3>
-                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                    {isAr ? 'جميع مبالغ السلف والرواتب والعمولات المسجلة للموظف مرتبة زمنياً' : 'All payroll entries, advances, and commission settlements'}
-                                </p>
-                            </div>
+                        <Card className="border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-800/80 p-5">
+                            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                                        {isAr ? 'سجل الحركات النقدية والرواتب والسلف' : 'Staff Cash Movements & Payroll'}
+                                    </h3>
+                                </div>
 
-                            {/* فلاتر سريعة لسجل الحركات */}
-                            <div className="flex flex-wrap items-center gap-1.5 mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
-                                {[
-                                    { id: 'all', label: isAr ? 'كافة الحركات' : 'All' },
-                                    { id: 'salary', label: isAr ? 'الرواتب والدفعات' : 'Salaries' },
-                                    { id: 'advance', label: isAr ? 'السلف النقدية' : 'Advances' },
-                                    { id: 'commission', label: isAr ? 'العمولات والتصفيات' : 'Commissions' },
-                                    { id: 'deduction', label: isAr ? 'الجزاءات والخصومات' : 'Penalties' },
-                                ].map(tab => (
-                                    <button
-                                        key={tab.id}
-                                        type="button"
-                                        onClick={() => setPayrollTypeFilter(tab.id as any)}
-                                        className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                                            payrollTypeFilter === tab.id
-                                                ? 'bg-blue-600 text-white shadow-xs'
-                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
-                                        }`}
-                                    >
-                                        {tab.label}
-                                    </button>
-                                ))}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {[
+                                        { id: 'all', label: isAr ? 'الكل' : 'All' },
+                                        { id: 'salary', label: isAr ? 'الرواتب' : 'Salaries' },
+                                        { id: 'advance', label: isAr ? 'السلف' : 'Advances' },
+                                        { id: 'commission', label: isAr ? 'العمولات' : 'Commissions' },
+                                        { id: 'deduction', label: isAr ? 'الجزاءات' : 'Penalties' },
+                                    ].map(tab => (
+                                        <button
+                                            key={tab.id}
+                                            type="button"
+                                            onClick={() => setPayrollTypeFilter(tab.id as any)}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                                                payrollTypeFilter === tab.id
+                                                    ? 'bg-primary-600 text-white'
+                                                    : 'bg-slate-100 dark:bg-slate-900/60 text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'
+                                            }`}
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    ))}
+                                </div>
                             </div>
 
                             <div className="overflow-x-auto">
@@ -989,11 +967,11 @@ export const StaffPage = () => {
                                                             isAdv
                                                                 ? 'bg-rose-500/10 text-rose-500 border-rose-500/20'
                                                                 : isComm
-                                                                ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                                                                ? 'bg-primary-500/10 text-primary-400 border-primary-500/20'
                                                                 : isRev
                                                                 ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
                                                                 : isSal
-                                                                ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
+                                                                ? 'bg-primary-500/10 text-primary-400 border-primary-500/20'
                                                                 : 'bg-slate-700/60 text-slate-300 border-slate-600'
                                                         }`}>
                                                             {isAdv ? (isAr ? 'سحب سلفة' : 'Advance') :
@@ -1075,7 +1053,7 @@ export const StaffPage = () => {
                                         value={profileInvoiceSearch}
                                         onChange={(e) => setProfileInvoiceSearch(e.target.value)}
                                         placeholder={isAr ? 'بحث في الفواتير أو العملاء...' : 'Search invoices...'}
-                                        className="w-full ps-8 pe-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:border-blue-500"
+                                        className="w-full ps-8 pe-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:border-primary-500"
                                     />
                                 </div>
                             </div>
@@ -1165,7 +1143,7 @@ export const StaffPage = () => {
                                                 <td className="py-3 px-3">
                                                     <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                                                         r.status === 'confirmed' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' :
-                                                        r.status === 'completed' ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20' :
+                                                        r.status === 'completed' ? 'bg-primary-500/10 text-primary-400 border border-primary-500/20' :
                                                         'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                                                     }`}>
                                                         {t(r.status)}
@@ -1248,200 +1226,202 @@ export const StaffPage = () => {
                 /* ─────────────────────────────────────────────────────────────────────────────
                     2. عرض القائمة الرئيسية لكروت الموظفين (LIST VIEW)
                    ───────────────────────────────────────────────────────────────────────────── */
-                <div className="space-y-6">
+                <div className="space-y-5">
                     {/* الترويسة الرئيسية + أزرار الإجراءات السريعة */}
-                    <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div>
-                            <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-                                <span className="p-2 rounded-xl bg-blue-500/15 text-emerald-500 border border-blue-500/20">
-                                    <Users size={20} />
-                                </span>
-                                <span>{isAr ? 'إدارة الموظفين وفريق العمل' : 'Staff Management'}</span>
-                                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                    {teamSummary.active} {isAr ? 'نشط' : 'active'} / {teamSummary.total}
-                                </span>
-                            </h2>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                {isAr ? 'إدارة حسابات وبيانات الموظفين، تحديد العمولات، تسجيل السلف، وتصفية المستحقات بنقرة واحدة.' : 'Manage staff profiles, commissions, advances, and payroll settlements.'}
-                            </p>
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-11 h-11 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+                                <Users size={22} />
+                            </div>
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                                        {isAr ? 'إدارة الموظفين وفريق العمل' : 'Staff Management'}
+                                    </h2>
+                                    <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                        {teamSummary.active} / {teamSummary.total}
+                                    </span>
+                                </div>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                                    {isAr ? 'حسابات الموظفين، العمولات، السلف، ومسيرات الرواتب' : 'Manage staff profiles, commissions, advances, and payroll'}
+                                </p>
+                            </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2.5">
-                            {/* زر مسير رواتب ومستحقات الموظفين */}
+                        <div className="flex flex-wrap items-center gap-2">
                             <button
                                 type="button"
                                 onClick={() => setShowPayrollReports(true)}
-                                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition-all shadow-2xs"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors"
                             >
-                                <BarChart2 size={16} />
-                                <span>{isAr ? 'مسير الرواتب المجمع' : 'Payroll Sheet'}</span>
+                                <BarChart2 size={15} className="text-slate-500 dark:text-slate-400" />
+                                <span>{isAr ? 'مسير الرواتب' : 'Payroll Sheet'}</span>
                             </button>
 
-                            {/* زر سحب سلفة سريع لأي موظف */}
                             <button
                                 type="button"
                                 onClick={() => handleOpenAdvanceModal()}
                                 disabled={(state.staff || []).length === 0}
-                                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-600 text-rose-600 hover:text-white border border-rose-500/30 cursor-pointer transition-all shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                <Banknote size={16} />
-                                <span>{isAr ? 'سحب سلفة سريعة' : 'Quick Advance'}</span>
+                                <Banknote size={15} className="text-amber-500" />
+                                <span>{isAr ? 'سلفة سريعة' : 'Quick Advance'}</span>
                             </button>
 
-                            {/* زر تسجيل جزاء / خصم سريع */}
                             <button
                                 type="button"
                                 onClick={() => handleOpenDeductionModal()}
                                 disabled={(state.staff || []).length === 0}
-                                className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-600 text-rose-500 hover:text-white border border-rose-500/30 cursor-pointer transition-all shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                                <AlertCircle size={16} />
-                                <span>{isAr ? 'تسجيل جزاء / خصم' : 'Quick Penalty'}</span>
+                                <AlertCircle size={15} className="text-rose-500" />
+                                <span>{isAr ? 'جزاء / خصم' : 'Penalty'}</span>
                             </button>
 
-                            {/* زر إضافة موظف جديد */}
                             <button
                                 type="button"
                                 onClick={handleOpenAddModal}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer transition-all whitespace-nowrap"
+                                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-primary-600 hover:bg-primary-700 text-white shadow-sm cursor-pointer transition-colors whitespace-nowrap"
                             >
                                 <Plus size={16} />
-                                <span>{isAr ? 'إضافة موظف جديد' : 'Add Staff'}</span>
+                                <span>{isAr ? 'موظف جديد' : 'Add Staff'}</span>
                             </button>
                         </div>
                     </div>
 
-                    {/* بطاقات الإحصائيات الأربعة الذكية لفريق العمل (أزرار تفاعلية للفلترة الفورية بنقرة واحدة) */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    {/* بطاقات الملخص الـ 4 */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         <button
                             type="button"
-                            onClick={() => setStatusFilter(statusFilter === 'all' ? 'all' : 'all')}
-                            className={`p-4 rounded-2xl border text-right transition-all cursor-pointer hover:shadow-md ${
+                            onClick={() => setStatusFilter('all')}
+                            className={`p-4 rounded-2xl border text-right transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                                 statusFilter === 'all'
-                                    ? 'bg-blue-500/10 border-blue-500 ring-2 ring-blue-500/30'
-                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                                    ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                                    : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                             }`}
                         >
-                            <div className="flex items-center justify-between text-slate-500 text-xs font-bold">
+                            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
                                 <span>{isAr ? 'إجمالي فريق العمل' : 'Total Staff'}</span>
-                                <Users size={18} className="text-blue-500" />
+                                <span className="w-8 h-8 rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                                    <Users size={16} />
+                                </span>
                             </div>
-                            <div className="mt-2 flex items-baseline gap-2">
-                                <span className="text-2xl font-black font-mono text-blue-600 dark:text-blue-400">{teamSummary.total}</span>
-                                <span className="text-xs text-emerald-500 font-bold">({teamSummary.active} {isAr ? 'نشط' : 'active'})</span>
+                            <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                                <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">{teamSummary.total}</span>
+                                <span className="text-xs font-semibold text-slate-400">{isAr ? 'موظف' : 'staff'}</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 mt-1">
-                                {isAr ? 'انقر لعرض كافة الموظفين' : 'Click to view all staff'}
+                            <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1">
+                                {teamSummary.active} {isAr ? 'نشط حالياً' : 'active'}
                             </p>
                         </button>
 
                         <button
                             type="button"
                             onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')}
-                            className={`p-4 rounded-2xl border text-right transition-all cursor-pointer hover:shadow-md ${
+                            className={`p-4 rounded-2xl border text-right transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                                 statusFilter === 'active'
-                                    ? 'bg-emerald-500/10 border-emerald-500 ring-2 ring-emerald-500/30'
-                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                                    ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                                    : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                             }`}
                         >
-                            <div className="flex items-center justify-between text-slate-500 text-xs font-bold">
+                            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
                                 <span>{isAr ? 'الموظفون النشطون' : 'Active Staff'}</span>
-                                <CheckCircle2 size={18} className="text-emerald-500" />
+                                <span className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                    <CheckCircle2 size={16} />
+                                </span>
                             </div>
-                            <div className="mt-2 flex items-baseline gap-2">
-                                <span className="text-2xl font-black font-mono text-emerald-500">{teamSummary.active}</span>
-                                <span className="text-xs text-slate-400 font-bold">({teamSummary.inactive} {isAr ? 'إجازة' : 'inactive'})</span>
+                            <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                                <span className="text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">{teamSummary.active}</span>
+                                <span className="text-xs font-semibold text-slate-400">{isAr ? 'نشط' : 'active'}</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 mt-1">
-                                {isAr ? 'انقر للفلترة بالموظفين النشطين' : 'Click to view active only'}
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                                {teamSummary.inactive} {isAr ? 'في إجازة' : 'on leave'}
                             </p>
                         </button>
 
                         <button
                             type="button"
                             onClick={() => setStatusFilter(statusFilter === 'has_advances' ? 'all' : 'has_advances')}
-                            className={`p-4 rounded-2xl border text-right transition-all cursor-pointer hover:shadow-md ${
+                            className={`p-4 rounded-2xl border text-right transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                                 statusFilter === 'has_advances'
-                                    ? 'bg-rose-500/10 border-rose-500 ring-2 ring-rose-500/30'
-                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                                    ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                                    : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                             }`}
                         >
-                            <div className="flex items-center justify-between text-slate-500 text-xs font-bold">
+                            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
                                 <span>{isAr ? 'إجمالي السلف المسحوبة' : 'Total Advances'}</span>
-                                <Banknote size={18} className="text-rose-500" />
+                                <span className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                                    <Banknote size={16} />
+                                </span>
                             </div>
-                            <div className="mt-2 flex items-baseline gap-1.5">
-                                <span className="text-2xl font-black font-mono text-rose-500">
+                            <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                                <span className={`text-2xl font-extrabold tabular-nums ${teamSummary.totalAdvances > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
                                     {formatNumber(teamSummary.totalAdvances)}
                                 </span>
-                                <span className="text-xs text-slate-400">ج.م</span>
-                                <span className="text-xs text-rose-500 font-bold">({teamSummary.staffWithAdvances} {isAr ? 'موظف' : 'staff'})</span>
+                                <span className="text-xs font-semibold text-slate-400">ج.م</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 mt-1">
-                                {isAr ? 'انقر للفلترة بمن عليهم سلف' : 'Click to filter staff with advances'}
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                                {teamSummary.staffWithAdvances} {isAr ? 'موظف عليهم سلف' : 'staff with advances'}
                             </p>
                         </button>
 
                         <button
                             type="button"
                             onClick={() => setStatusFilter(statusFilter === 'has_due' ? 'all' : 'has_due')}
-                            className={`p-4 rounded-2xl border text-right transition-all cursor-pointer hover:shadow-md ${
+                            className={`p-4 rounded-2xl border text-right transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                                 statusFilter === 'has_due'
-                                    ? 'bg-blue-500/15 border-blue-500 ring-2 ring-blue-500/30'
-                                    : teamSummary.totalNetDue > 0
-                                    ? 'bg-blue-500/5 border-blue-500/40 hover:border-blue-500'
-                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                                    ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                                    : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                             }`}
                         >
-                            <div className="flex items-center justify-between text-xs font-bold text-slate-500">
+                            <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold">
                                 <span>{isAr ? 'صافي مستحقات الصرف' : 'Net Due to Team'}</span>
-                                <Wallet size={18} className={teamSummary.totalNetDue > 0 ? 'text-blue-500' : 'text-slate-400'} />
+                                <span className="w-8 h-8 rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                                    <Wallet size={16} />
+                                </span>
                             </div>
-                            <div className="mt-2 flex items-baseline gap-1.5">
-                                <span className={`text-2xl font-black font-mono ${teamSummary.totalNetDue > 0 ? 'text-blue-500 dark:text-blue-400' : 'text-slate-400'}`}>
+                            <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                                <span className={`text-2xl font-extrabold tabular-nums ${teamSummary.totalNetDue > 0 ? 'text-primary-600 dark:text-primary-400' : 'text-slate-900 dark:text-white'}`}>
                                     {formatNumber(teamSummary.totalNetDue)}
                                 </span>
-                                <span className="text-xs text-slate-400">ج.م</span>
-                                <span className="text-xs text-blue-500 font-bold">({teamSummary.staffWithDue} {isAr ? 'ينتظرون الصرف' : 'awaiting'})</span>
+                                <span className="text-xs font-semibold text-slate-400">ج.م</span>
                             </div>
-                            <p className="text-[11px] text-slate-400 mt-1">
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                                 {teamSummary.totalNetDue > 0
-                                    ? (isAr ? 'انقر لعرض الموظفين المستحق لهم صرف' : 'Click to view staff with pending dues')
+                                    ? `${teamSummary.staffWithDue} ${isAr ? 'ينتظرون الصرف' : 'awaiting payout'}`
                                     : (isAr ? 'كافة الحسابات مسوّاة' : 'All accounts settled')}
                             </p>
                         </button>
                     </div>
 
-                    {/* شريط البحث وتصفية الموظفين المطور مع مبدل نمط العرض */}
-                    <div className="space-y-3 bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            {/* البحث الفوري */}
-                            <div className="relative flex-1 min-w-[240px] max-w-md">
-                                <Search size={16} className="absolute inset-y-0 start-3 my-auto text-slate-400 pointer-events-none" />
+                    {/* شريط البحث وتصفية الموظفين المدمج */}
+                    <div className="bg-white dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/70 space-y-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="relative flex-1 max-w-md">
+                                <Search size={16} className="absolute inset-y-0 start-3.5 my-auto text-slate-400 pointer-events-none" />
                                 <input
                                     type="text"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                     placeholder={isAr ? 'بحث بالاسم، رقم الهاتف، أو الوظيفة...' : 'Search by name, phone or role...'}
-                                    className="w-full ps-9 pe-8 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:border-blue-500 transition-colors"
+                                    className="w-full ps-10 pe-8 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition"
                                 />
                                 {searchQuery && (
                                     <button
                                         type="button"
                                         onClick={() => setSearchQuery('')}
-                                        className="absolute inset-y-0 end-2.5 my-auto text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-xs cursor-pointer p-1"
+                                        className="absolute inset-y-0 end-2.5 my-auto text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer p-1"
                                     >
                                         <X size={14} />
                                     </button>
                                 )}
                             </div>
 
-                            {/* تصفية الوظائف ومبدل العرض */}
                             <div className="flex items-center gap-2">
                                 <select
                                     value={roleFilter}
                                     onChange={(e) => setRoleFilter(e.target.value)}
-                                    className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
+                                    className="px-3.5 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 outline-none focus:border-primary-500 cursor-pointer"
                                 >
                                     <option value="all">{isAr ? 'جميع الوظائف' : 'All Roles'}</option>
                                     {PRESET_ROLES.map(r => (
@@ -1451,89 +1431,43 @@ export const StaffPage = () => {
                             </div>
                         </div>
 
-                        {/* شريط الفلاتر السريعة مع العدادات الحية */}
-                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
-                            <button
-                                type="button"
-                                onClick={() => setStatusFilter('all')}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                    statusFilter === 'all'
-                                        ? 'bg-blue-600 text-white shadow-xs'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                }`}
-                            >
-                                <span>{isAr ? 'الكل' : 'All'}</span>
-                                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/15 dark:bg-white/15 font-mono">
-                                    {teamSummary.total}
-                                </span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setStatusFilter('active')}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                    statusFilter === 'active'
-                                        ? 'bg-emerald-600 text-white shadow-xs'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                }`}
-                            >
-                                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                                <span>{isAr ? 'النشطون' : 'Active'}</span>
-                                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/15 dark:bg-white/15 font-mono">
-                                    {teamSummary.active}
-                                </span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setStatusFilter('inactive')}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                    statusFilter === 'inactive'
-                                        ? 'bg-slate-700 text-white shadow-xs'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                                }`}
-                            >
-                                <span>{isAr ? 'في إجازة / غير نشط' : 'On Leave / Inactive'}</span>
-                                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/15 dark:bg-white/15 font-mono">
-                                    {teamSummary.inactive}
-                                </span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setStatusFilter('has_due')}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                    statusFilter === 'has_due'
-                                        ? 'bg-blue-600 text-white shadow-xs'
-                                        : 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20'
-                                }`}
-                            >
-                                <Wallet size={13} />
-                                <span>{isAr ? 'لهم مستحقات معلقة' : 'Has Outstanding Due'}</span>
-                                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-500/20 text-blue-700 dark:text-blue-300 font-mono font-bold">
-                                    {teamSummary.staffWithDue}
-                                </span>
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => setStatusFilter('has_advances')}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                                    statusFilter === 'has_advances'
-                                        ? 'bg-rose-600 text-white shadow-xs'
-                                        : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500/20'
-                                }`}
-                            >
-                                <Banknote size={13} />
-                                <span>{isAr ? 'عليهم سلف' : 'Has Advances'}</span>
-                                <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-700 dark:text-rose-300 font-mono font-bold">
-                                    {teamSummary.staffWithAdvances}
-                                </span>
-                            </button>
-
-                            <div className="ms-auto text-xs text-slate-400 font-mono">
-                                {isAr ? `عرض ${filteredStaff.length} من ${teamSummary.total} موظف` : `Showing ${filteredStaff.length} of ${teamSummary.total}`}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
+                            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                {[
+                                    { id: 'all', label: isAr ? 'الكل' : 'All', count: teamSummary.total },
+                                    { id: 'active', label: isAr ? 'النشطون' : 'Active', count: teamSummary.active },
+                                    { id: 'inactive', label: isAr ? 'إجازة' : 'Inactive', count: teamSummary.inactive },
+                                    { id: 'has_due', label: isAr ? 'مستحقات معلقة' : 'Has Due', count: teamSummary.staffWithDue },
+                                    { id: 'has_advances', label: isAr ? 'عليهم سلف' : 'Has Advances', count: teamSummary.staffWithAdvances },
+                                ].map(pill => {
+                                    const active = statusFilter === pill.id;
+                                    return (
+                                        <button
+                                            key={pill.id}
+                                            type="button"
+                                            onClick={() => setStatusFilter(pill.id as any)}
+                                            className={`px-3 py-1.5 rounded-lg font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                                active
+                                                    ? 'bg-primary-600 text-white'
+                                                    : 'bg-slate-100 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+                                            }`}
+                                        >
+                                            <span>{pill.label}</span>
+                                            <span className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] ${
+                                                active
+                                                    ? 'bg-white/20 text-white'
+                                                    : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                            }`}>
+                                                {pill.count}
+                                            </span>
+                                        </button>
+                                    );
+                                })}
                             </div>
+
+                            <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+                                {isAr ? `${filteredStaff.length} من ${teamSummary.total} موظف` : `${filteredStaff.length} of ${teamSummary.total}`}
+                            </span>
                         </div>
                     </div>
 
@@ -1550,7 +1484,7 @@ export const StaffPage = () => {
                                         key={staff.id}
                                         className={`rounded-2xl p-4 sm:p-5 border transition-all duration-200 flex flex-col justify-between shadow-xs hover:shadow-md ${
                                             hasPendingDue
-                                                ? 'bg-white dark:bg-slate-900 border-blue-500/40 hover:border-blue-500'
+                                                ? 'bg-white dark:bg-slate-900 border-primary-500/40 hover:border-primary-500'
                                                 : staff.active
                                                 ? 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800 hover:border-primary-500/40'
                                                 : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/50 opacity-80'
@@ -1693,7 +1627,7 @@ export const StaffPage = () => {
 
                                                 <div>
                                                     <p className="text-[10px] text-slate-400 font-bold truncate">{isAr ? 'المستحق' : 'Due'}</p>
-                                                    <p className={`text-xs font-black font-mono mt-0.5 truncate ${(fin?.netDue || 0) > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`}>
+                                                    <p className={`text-xs font-black font-mono mt-0.5 truncate ${(fin?.netDue || 0) > 0 ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400'}`}>
                                                         {formatNumber(fin?.netDue || 0)}
                                                     </p>
                                                 </div>
@@ -1786,51 +1720,54 @@ export const StaffPage = () => {
 
                     {/* 2. نمط عرض الجدول الموحد (TABLE VIEW) */}
                     {layoutMode === 'table' && (
-                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs">
+                        <div className="bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 rounded-2xl overflow-hidden shadow-xs">
                             <div className="overflow-x-auto">
                                 <table className="w-full text-right text-xs">
                                     <thead>
-                                        <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 font-bold bg-slate-50 dark:bg-slate-800/60">
-                                            <th className="py-3 px-3">#</th>
-                                            <th className="py-3 px-3">{isAr ? 'الموظف' : 'Staff'}</th>
-                                            <th className="py-3 px-3">{isAr ? 'المسمى الوظيفي' : 'Role'}</th>
-                                            <th className="py-3 px-3 text-center">{isAr ? 'الحالة' : 'Status'}</th>
-                                            <th className="py-3 px-3">{isAr ? 'نظام العمولة' : 'Commission'}</th>
-                                            <th className="py-3 px-3">{isAr ? 'المبيعات' : 'Sales'}</th>
-                                            <th className="py-3 px-3 text-emerald-600 dark:text-emerald-400">{isAr ? 'العمولات (+)' : 'Comm'}</th>
-                                            <th className="py-3 px-3 text-rose-600 dark:text-rose-400">{isAr ? 'السلف (-)' : 'Advances'}</th>
-                                            <th className="py-3 px-3 text-rose-600 dark:text-rose-400">{isAr ? 'الجزاءات (-)' : 'Penalties'}</th>
-                                            <th className="py-3 px-3 text-blue-600 dark:text-blue-400 font-black">{isAr ? 'صافي المستحق' : 'Net Due'}</th>
-                                            <th className="py-3 px-3 text-center">{isAr ? 'الإجراءات' : 'Actions'}</th>
+                                        <tr className="border-b border-slate-200 dark:border-slate-700/70 text-slate-500 dark:text-slate-400 font-bold bg-slate-50 dark:bg-slate-900/50 text-[11px]">
+                                            <th className="py-3.5 px-3 text-center w-10">#</th>
+                                            <th className="py-3.5 px-3">{isAr ? 'الموظف' : 'Staff'}</th>
+                                            <th className="py-3.5 px-3">{isAr ? 'الوظيفة' : 'Role'}</th>
+                                            <th className="py-3.5 px-3 text-center">{isAr ? 'الحالة' : 'Status'}</th>
+                                            <th className="py-3.5 px-3">{isAr ? 'نظام العمولة' : 'Commission'}</th>
+                                            <th className="py-3.5 px-3 text-center">{isAr ? 'المبيعات' : 'Sales'}</th>
+                                            <th className="py-3.5 px-3 text-center">{isAr ? 'العمولات' : 'Comm'}</th>
+                                            <th className="py-3.5 px-3 text-center">{isAr ? 'السلف' : 'Advances'}</th>
+                                            <th className="py-3.5 px-3 text-center">{isAr ? 'الجزاءات' : 'Penalties'}</th>
+                                            <th className="py-3.5 px-3 text-center">{isAr ? 'صافي المستحق' : 'Net Due'}</th>
+                                            <th className="py-3.5 px-3 text-center">{isAr ? 'إجراءات' : 'Actions'}</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-medium">
+                                    <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60 font-medium">
                                         {filteredStaff.map((staff, idx) => {
                                             const fin = staffFinancials.get(staff.id);
                                             const commVal = Number(staff.commissionValue) || 0;
+                                            const totalComm = fin?.totalCommissions || 0;
+                                            const totalAdv = fin?.totalAdvances || 0;
+                                            const totalDed = fin?.totalDeductions || 0;
                                             const hasPendingDue = Boolean(fin && fin.netDue > 0);
 
                                             return (
                                                 <tr
                                                     key={staff.id}
-                                                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                                                    onClick={() => { setSelectedStaffId(staff.id); setView('profile'); }}
+                                                    className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
                                                 >
-                                                    <td className="py-3.5 px-3 font-mono text-slate-400 text-[11px]">{idx + 1}</td>
+                                                    <td className="py-3.5 px-3 text-center font-mono text-slate-400 text-[11px]">{idx + 1}</td>
                                                     <td className="py-3.5 px-3">
                                                         <div className="flex items-center gap-2.5">
-                                                            <div className="w-8 h-8 rounded-xl bg-blue-500/12 border border-blue-500/25 text-blue-600 dark:text-blue-400 font-bold text-xs flex items-center justify-center shrink-0">
+                                                            <div className="w-8 h-8 rounded-xl bg-primary-500/10 border border-primary-500/20 text-primary-600 dark:text-primary-400 font-bold text-xs flex items-center justify-center shrink-0">
                                                                 {staff.name.charAt(0).toUpperCase()}
                                                             </div>
-                                                            <div>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => { setSelectedStaffId(staff.id); setView('profile'); }}
-                                                                    className="font-bold text-slate-900 dark:text-slate-100 hover:text-blue-600 dark:hover:text-blue-400 transition-colors text-xs text-right cursor-pointer"
-                                                                >
+                                                            <div className="min-w-0">
+                                                                <div className="font-bold text-slate-900 dark:text-slate-100 text-xs truncate">
                                                                     {staff.name}
-                                                                </button>
+                                                                </div>
                                                                 {staff.phone && (
-                                                                    <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400 mt-0.5">
+                                                                    <div
+                                                                        className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400 mt-0.5"
+                                                                        onClick={e => e.stopPropagation()}
+                                                                    >
                                                                         <span>{staff.phone}</span>
                                                                         <a
                                                                             href={`https://wa.me/20${staff.phone.replace(/\D/g, '').replace(/^0+/, '')}`}
@@ -1846,25 +1783,28 @@ export const StaffPage = () => {
                                                             </div>
                                                         </div>
                                                     </td>
-                                                    <td className="py-3.5 px-3">
-                                                        <span className={`inline-block px-2.5 py-1 rounded-lg text-[10px] font-bold border leading-snug ${getRoleColor(staff.role)}`}>
+                                                    <td className="py-3.5 px-3 max-w-[170px]">
+                                                        <span
+                                                            title={getRoleLabel(staff.role)}
+                                                            className="inline-block max-w-full truncate px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700/70"
+                                                        >
                                                             {getRoleLabel(staff.role)}
                                                         </span>
                                                     </td>
-                                                    <td className="py-3.5 px-3 text-center">
+                                                    <td className="py-3.5 px-3 text-center" onClick={e => e.stopPropagation()}>
                                                         <button
                                                             type="button"
                                                             onClick={() => handleToggleActive(staff)}
-                                                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border cursor-pointer transition-all ${
+                                                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border cursor-pointer transition-colors ${
                                                                 staff.active
-                                                                    ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30 hover:bg-emerald-500/20'
-                                                                    : 'bg-slate-200 dark:bg-slate-800 text-slate-400 border-slate-300 dark:border-slate-700'
+                                                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25 hover:bg-emerald-500/20'
+                                                                    : 'bg-slate-200 dark:bg-slate-800 text-slate-500 border-slate-300 dark:border-slate-700'
                                                             }`}
                                                         >
                                                             {staff.active ? (isAr ? 'نشط' : 'Active') : (isAr ? 'إجازة' : 'Inactive')}
                                                         </button>
                                                     </td>
-                                                    <td className="py-3.5 px-3 text-slate-600 dark:text-slate-300 font-mono text-[11px]">
+                                                    <td className="py-3.5 px-3 text-slate-600 dark:text-slate-300 font-mono text-[11px] whitespace-nowrap">
                                                         {staff.commissionType === 'salary_commission'
                                                             ? `${formatNumber(staff.baseSalary || 0)} ج.م + ${commVal}%`
                                                             : staff.commissionType === 'daily'
@@ -1873,34 +1813,34 @@ export const StaffPage = () => {
                                                             ? (staff.commissionType === 'fixed' ? `${commVal} ج.م` : `${commVal}%`)
                                                             : (isAr ? 'بدون عمولة' : 'None')}
                                                     </td>
-                                                    <td className="py-3.5 px-3 font-mono">
+                                                    <td className="py-3.5 px-3 text-center font-mono tabular-nums">
                                                         <span className="font-bold text-slate-800 dark:text-slate-200">{formatNumber(fin?.invoicesTotal || 0)}</span>
                                                         <span className="text-[10px] text-slate-400 block">({fin?.invoicesCount || 0} فاتورة)</span>
                                                     </td>
-                                                    <td className="py-3.5 px-3 font-mono font-bold text-emerald-500">
-                                                        {formatNumber(fin?.totalCommissions || 0)}
+                                                    <td className={`py-3.5 px-3 text-center font-mono tabular-nums font-bold ${totalComm > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                                        {formatNumber(totalComm)}
                                                     </td>
-                                                    <td className="py-3.5 px-3 font-mono font-bold text-rose-500">
-                                                        {formatNumber(fin?.totalAdvances || 0)}
+                                                    <td className={`py-3.5 px-3 text-center font-mono tabular-nums font-bold ${totalAdv > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                                        {formatNumber(totalAdv)}
                                                     </td>
-                                                    <td className="py-3.5 px-3 font-mono font-bold text-rose-500">
-                                                        {formatNumber(fin?.totalDeductions || 0)}
+                                                    <td className={`py-3.5 px-3 text-center font-mono tabular-nums font-bold ${totalDed > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                                        {formatNumber(totalDed)}
                                                     </td>
-                                                    <td className="py-3.5 px-3 font-mono font-black">
-                                                        <span className={`px-2 py-1 rounded-lg text-xs ${
+                                                    <td className="py-3.5 px-3 text-center font-mono tabular-nums font-bold whitespace-nowrap">
+                                                        <span className={`px-2.5 py-1 rounded-lg text-xs ${
                                                             hasPendingDue
-                                                                ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
-                                                                : 'text-slate-400'
+                                                                ? 'bg-primary-500/15 text-primary-600 dark:text-primary-400 border border-primary-500/25'
+                                                                : 'text-slate-500 dark:text-slate-400'
                                                         }`}>
                                                             {formatNumber(fin?.netDue || 0)} ج.م
                                                         </span>
                                                     </td>
-                                                    <td className="py-3.5 px-3">
-                                                        <div className="flex items-center justify-center gap-2">
+                                                    <td className="py-3.5 px-3" onClick={e => e.stopPropagation()}>
+                                                        <div className="flex items-center justify-center gap-1.5">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => { setSelectedStaffId(staff.id); setView('profile'); }}
-                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/25 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-500/10 hover:bg-primary-600 text-primary-600 dark:text-primary-400 hover:text-white border border-primary-500/20 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
                                                                 title={isAr ? 'عرض الملف الشامل' : 'View Profile'}
                                                             >
                                                                 <User size={13} />
@@ -1909,11 +1849,10 @@ export const StaffPage = () => {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleDeleteStaff(staff)}
-                                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/25 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
+                                                                className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
                                                                 title={isAr ? 'حذف الموظف' : 'Delete'}
                                                             >
-                                                                <Trash2 size={13} />
-                                                                <span>{isAr ? 'حذف' : 'Delete'}</span>
+                                                                <Trash2 size={15} />
                                                             </button>
                                                         </div>
                                                     </td>
@@ -1973,7 +1912,7 @@ export const StaffPage = () => {
                             <select
                                 value={staffForm.role}
                                 onChange={(e) => setStaffForm({ ...staffForm, role: e.target.value })}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-bold outline-none focus:border-blue-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-bold outline-none focus:border-primary-500"
                             >
                                 {PRESET_ROLES.map(r => (
                                     <option key={r.id} value={r.id}>{isAr ? r.labelAr : r.labelEn}</option>
@@ -1995,7 +1934,7 @@ export const StaffPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => setStaffForm({ ...staffForm, commissionType: 'none', commissionValue: '', baseSalary: '' })}
-                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${staffForm.commissionType === 'none' ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'}`}
+                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${staffForm.commissionType === 'none' ? 'bg-primary-600 text-white border-primary-600 shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'}`}
                                 >
                                     {isAr ? 'بدون عمولة' : 'No Comm'}
                                 </button>
@@ -2003,7 +1942,7 @@ export const StaffPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => setStaffForm({ ...staffForm, commissionType: 'daily' })}
-                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${staffForm.commissionType === 'daily' ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'}`}
+                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${staffForm.commissionType === 'daily' ? 'bg-primary-600 text-white border-primary-600 shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'}`}
                                 >
                                     {isAr ? 'يومية محددة' : 'Daily Wage'}
                                 </button>
@@ -2011,7 +1950,7 @@ export const StaffPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => setStaffForm({ ...staffForm, commissionType: 'percent' })}
-                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${staffForm.commissionType === 'percent' ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'}`}
+                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${staffForm.commissionType === 'percent' ? 'bg-primary-600 text-white border-primary-600 shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'}`}
                                 >
                                     {isAr ? 'نسبة مئوية %' : 'Percent %'}
                                 </button>
@@ -2019,7 +1958,7 @@ export const StaffPage = () => {
                                 <button
                                     type="button"
                                     onClick={() => setStaffForm({ ...staffForm, commissionType: 'fixed' })}
-                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${staffForm.commissionType === 'fixed' ? 'bg-blue-600 text-white border-blue-600 shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'}`}
+                                    className={`py-2 px-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${staffForm.commissionType === 'fixed' ? 'bg-primary-600 text-white border-primary-600 shadow-xs' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50'}`}
                                 >
                                     {isAr ? 'مبلغ ثابت ج.م' : 'Fixed EGP'}
                                 </button>
@@ -2073,7 +2012,7 @@ export const StaffPage = () => {
                                             value={staffForm.commissionValue}
                                             onChange={(e) => setStaffForm({ ...staffForm, commissionValue: e.target.value })}
                                             placeholder={staffForm.commissionType === 'daily' ? 'مثال: 150' : staffForm.commissionType === 'fixed' ? 'مثال: 20' : 'مثال: 10'}
-                                            className="w-full px-3.5 py-2.5 pe-16 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm font-bold outline-none focus:border-blue-500 font-mono"
+                                            className="w-full px-3.5 py-2.5 pe-16 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-sm font-bold outline-none focus:border-primary-500 font-mono"
                                         />
                                         <span className="absolute inset-y-0 end-0 pe-3 flex items-center text-xs font-bold text-slate-500 pointer-events-none">
                                             {staffForm.commissionType === 'daily' ? 'ج.م / يوم' : staffForm.commissionType === 'fixed' ? 'ج.م' : '%'}
@@ -2089,7 +2028,7 @@ export const StaffPage = () => {
                                 id="staffActiveCheckbox"
                                 checked={staffForm.active}
                                 onChange={(e) => setStaffForm({ ...staffForm, active: e.target.checked })}
-                                className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500 cursor-pointer"
                             />
                             <label htmlFor="staffActiveCheckbox" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer">
                                 {isAr ? 'الموظف على رأس العمل حالياً (نشط)' : 'Staff member is currently active'}
@@ -2123,7 +2062,7 @@ export const StaffPage = () => {
                             <select
                                 value={advanceStaffId}
                                 onChange={(e) => setAdvanceStaffId(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-bold outline-none focus:border-blue-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-bold outline-none focus:border-primary-500"
                             >
                                 {(state.staff || []).map(st => (
                                     <option key={st.id} value={st.id}>
@@ -2145,7 +2084,7 @@ export const StaffPage = () => {
                                 onChange={(e) => setAdvanceAmount(e.target.value)}
                                 placeholder="0.00"
                                 autoFocus
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base font-bold font-mono outline-none focus:border-blue-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base font-bold font-mono outline-none focus:border-primary-500"
                             />
                         </div>
 
@@ -2173,7 +2112,7 @@ export const StaffPage = () => {
                                 onChange={(e) => setAdvanceNotes(e.target.value)}
                                 rows={2}
                                 placeholder={isAr ? 'مثال: سلفة شخصية على حساب الراتب' : 'e.g. personal advance'}
-                                className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs outline-none focus:border-blue-500"
+                                className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs outline-none focus:border-primary-500"
                             />
                         </div>
 
@@ -2205,7 +2144,7 @@ export const StaffPage = () => {
                             <select
                                 value={paymentStaffId}
                                 onChange={(e) => setPaymentStaffId(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-bold outline-none focus:border-blue-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-bold outline-none focus:border-primary-500"
                             >
                                 {(state.staff || []).map(st => {
                                     const fin = staffFinancials.get(st.id);
@@ -2225,7 +2164,7 @@ export const StaffPage = () => {
                             <select
                                 value={paymentType}
                                 onChange={(e: any) => setPaymentType(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-bold outline-none focus:border-blue-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs font-bold outline-none focus:border-primary-500"
                             >
                                 <option value="salary">{isAr ? 'راتب دوري / مرتب شهر' : 'Salary'}</option>
                                 <option value="commission">{isAr ? 'صرف عمولات مبيعات / تصفية مستحق' : 'Commission'}</option>
@@ -2258,7 +2197,7 @@ export const StaffPage = () => {
                                 onChange={(e) => setPaymentAmount(e.target.value)}
                                 placeholder="0.00"
                                 autoFocus
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base font-bold font-mono outline-none focus:border-blue-500"
+                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-base font-bold font-mono outline-none focus:border-primary-500"
                             />
                         </div>
 
@@ -2286,7 +2225,7 @@ export const StaffPage = () => {
                                 onChange={(e) => setPaymentNotes(e.target.value)}
                                 rows={2}
                                 placeholder={isAr ? 'مثال: راتب شهر، أو تصفية عمولات' : 'Notes'}
-                                className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs outline-none focus:border-blue-500"
+                                className="w-full p-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs outline-none focus:border-primary-500"
                             />
                         </div>
 
@@ -2602,7 +2541,7 @@ export const StaffPage = () => {
                                             );
                                         }
                                     }}
-                                    className="flex items-center gap-1.5 !bg-blue-600 hover:!bg-blue-700 !text-white !border-blue-600"
+                                    className="flex items-center gap-1.5 !bg-primary-600 hover:!bg-primary-700 !text-white !border-primary-600"
                                 >
                                     <Printer size={15} />
                                     <span>{isAr ? 'طباعة حراري (80mm)' : 'Print Thermal'}</span>
@@ -2639,7 +2578,7 @@ export const StaffPage = () => {
                                             <th className="py-2 px-2">{isAr ? 'الموظف' : 'Staff'}</th>
                                             <th className="py-2 px-2">{isAr ? 'الوظيفة' : 'Role'}</th>
                                             <th className="py-2 px-2">{isAr ? 'المبيعات' : 'Sales'}</th>
-                                            <th className="py-2 px-2 text-blue-700">{isAr ? 'العمولات (+)' : 'Comm'}</th>
+                                            <th className="py-2 px-2 text-primary-700">{isAr ? 'العمولات (+)' : 'Comm'}</th>
                                             <th className="py-2 px-2 text-rose-700">{isAr ? 'السلف (-)' : 'Advances'}</th>
                                             <th className="py-2 px-2 text-emerald-700">{isAr ? 'الصافي المستحق' : 'Net Due'}</th>
                                         </tr>
@@ -2653,7 +2592,7 @@ export const StaffPage = () => {
                                                     <td className="py-2 px-2 font-bold text-slate-900">{st.name}</td>
                                                     <td className="py-2 px-2 text-slate-600">{getRoleLabel(st.role)}</td>
                                                     <td className="py-2 px-2 font-mono">{formatNumber(fin?.invoicesTotal || 0)}</td>
-                                                    <td className="py-2 px-2 font-mono text-blue-700 font-bold">{formatNumber(fin?.totalCommissions || 0)}</td>
+                                                    <td className="py-2 px-2 font-mono text-primary-700 font-bold">{formatNumber(fin?.totalCommissions || 0)}</td>
                                                     <td className="py-2 px-2 font-mono text-rose-700 font-bold">{formatNumber(fin?.totalAdvances || 0)}</td>
                                                     <td className="py-2 px-2 font-mono text-emerald-700 font-bold">{formatNumber(fin?.netDue || 0)} ج.م</td>
                                                 </tr>
@@ -2663,7 +2602,7 @@ export const StaffPage = () => {
                                     <tfoot>
                                         <tr className="border-t-2 border-slate-400 font-extrabold bg-slate-100 text-slate-900">
                                             <td colSpan={4} className="py-2 px-2 text-left pe-4">{isAr ? 'الإجمالي العام للمنشأة:' : 'Total:'}</td>
-                                            <td className="py-2 px-2 font-mono text-blue-700">{formatNumber(teamSummary.totalCommissions)}</td>
+                                            <td className="py-2 px-2 font-mono text-primary-700">{formatNumber(teamSummary.totalCommissions)}</td>
                                             <td className="py-2 px-2 font-mono text-rose-700">{formatNumber(teamSummary.totalAdvances)}</td>
                                             <td className="py-2 px-2 font-mono text-emerald-700">{formatNumber(teamSummary.totalNetDue)} ج.م</td>
                                         </tr>

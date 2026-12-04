@@ -48,7 +48,7 @@ const buildInvoiceWhatsAppMessage = (
     }).join(' + ');
     paymentText = `دفع مجزأ (${partsDesc})`;
   } else if (invoice.paymentMethod === 'card' || invoice.paymentMethod === 'visa') {
-    paymentText = 'بطاقة بنكية (فيزا / ماستركارد)';
+    paymentText = 'انستا / تحويل بنكي';
   } else if (invoice.paymentMethod === 'credit') {
     paymentText = 'على الحساب (آجل)';
   } else if (invoice.paymentMethod === 'wallet') {
@@ -112,7 +112,7 @@ export const openInvoiceWhatsApp = async (
   return await sendInvoicePdfToWhatsApp(invoice, targetPhone, shopInfo);
 };
 
-export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
+export const PrintActions = ({ invoice, hidePrint = false }: { invoice: Invoice; hidePrint?: boolean }) => {
   const { state, t, addToast, addAuditLog, language } = useApp();
   const design = resolvePrintDesign(invoice, normalizePrintDesign(state.settings.printDesign));
   const printerName = state.settings.printerName || 'Default';
@@ -296,26 +296,28 @@ export const PrintActions = ({ invoice }: { invoice: Invoice }) => {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={handlePrint} variant="primary" className="text-xs">
-          <Printer size={16} className="mr-1.5" /> {t('save_print')}
+        {!hidePrint && (
+          <Button onClick={handlePrint} variant="primary" className="h-9 px-3.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+            <Printer size={15} />
+            <span>{t('save_print')}</span>
+          </Button>
+        )}
+        <Button onClick={handleViewPdf} variant="secondary" className="h-9 px-3 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          <Eye size={15} />
+          <span>{language === 'ar' ? 'معاينة PDF' : 'Preview PDF'}</span>
         </Button>
-        <Button onClick={handlePdf} variant="secondary" className="text-xs">
-          <FileText size={16} className="mr-1.5" /> {t('save_pdf')}
+        <Button onClick={handlePdf} variant="secondary" className="h-9 px-3 text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+          <FileText size={15} />
+          <span>{t('save_pdf')}</span>
         </Button>
-        <Button
-          onClick={handleViewPdf}
-          variant="secondary"
-          className="text-xs bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200"
-        >
-          <Eye size={16} className="mr-1.5" /> {language === 'ar' ? 'معاينة PDF' : 'Preview PDF'}
-        </Button>
-        <Button
+        <button
+          type="button"
           onClick={handleWhatsApp}
-          className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center gap-1.5 shadow-sm"
+          className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-95"
         >
-          <WhatsAppIcon size={16} />
-          <span>{language === 'ar' ? 'إرسال PDF واتساب' : 'WhatsApp PDF'}</span>
-        </Button>
+          <WhatsAppIcon size={15} />
+          <span>{language === 'ar' ? 'إرسال واتساب' : 'WhatsApp'}</span>
+        </button>
       </div>
 
       {/* نافذة التحذير ومصادقة المدير للطباعة من فرع غير رئيسي */}

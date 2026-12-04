@@ -156,7 +156,7 @@ export const cashOfInvoice = (invoice: any): number => paymentOf(invoice).cashPa
 
 /** هل تُخصم هذه المصروفة من الدرج؟ (فقط النقدية — البطاقة/التحويل/المحفظة لا) */
 export const isCashExpense = (expense: any): boolean => {
-    const m = String(expense?.method || 'cash').toLowerCase();
+    const m = String(expense?.method || expense?.paymentMethod || 'cash').toLowerCase().trim();
     return m === 'cash' || m === '';
 };
 

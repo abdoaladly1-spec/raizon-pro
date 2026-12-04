@@ -1199,7 +1199,11 @@ export const CreateInvoice = ({ onClose }: any) => {
       openPaymentModal();
   };
 
+  // قفل منع التسجيل المزدوج عند الضغط المتكرر السريع على زر حفظ/طباعة الفاتورة
+  const isSubmittingInvoiceRef = useRef(false);
+
   const confirmSave = (autoPrint: boolean = false) => {
+      if (isSubmittingInvoiceRef.current) return;
       if (!selectedStaffId) {
           addToast(language === 'ar' ? 'يرجى اختيار الحلاق المسئول عن الفاتورة أولاً للمتابعة' : 'Please select the barber before proceeding', 'error');
           return;
@@ -1218,6 +1222,9 @@ export const CreateInvoice = ({ onClose }: any) => {
           addToast(t(paymentCheck.error || 'payment_sum_mismatch'), 'error');
           return;
       }
+
+      isSubmittingInvoiceRef.current = true;
+      window.setTimeout(() => { isSubmittingInvoiceRef.current = false; }, 800);
 
       setShowPaymentModal(false);
       const cleanPhone = normalizePhone(phone);
@@ -1242,6 +1249,7 @@ export const CreateInvoice = ({ onClose }: any) => {
           customerId,
           customerName,
           phone: cleanPhone === '--' ? '' : cleanPhone,
+          locationId: String(activeBranch?.id || state.settings.currentLocationId || '1'),
           branchName: activeBranch?.name || state.settings.shopName || '',
           items: selectedItems.map(i => ({ 
               itemId: i.item.id, 
@@ -1252,7 +1260,10 @@ export const CreateInvoice = ({ onClose }: any) => {
               modifiers: i.modifiers
           })),
           subtotal,
-          discountPercent,
+          discountPercent: effectiveDiscountPercent,
+          discountAmount,
+          discountType,
+          discountReason: discountAmount > 0 ? (discountReason === 'أخرى' && customDiscountReason.trim() ? customDiscountReason.trim() : discountReason) : undefined,
           taxPercent: effectiveTaxPercent,
           taxType,
           taxAmount,
@@ -1273,7 +1284,7 @@ export const CreateInvoice = ({ onClose }: any) => {
       
       addInvoice(invoiceData as any);
       localStorage.removeItem(DRAFT_KEY);
-      const currentInvoiceId = state.invoices.length + 1;
+      const currentInvoiceId = state.invoices.reduce((max, inv) => Math.max(max, Number(inv.id) || 0), 0) + 1;
       setCreatedInvoice({ ...invoiceData, id: currentInvoiceId, printSnapshot: buildPrintIdentity(state.settings) });
       setShowPreview(true);
       setPointsRedeemed(0); // Reset after save
@@ -1300,6 +1311,21 @@ export const CreateInvoice = ({ onClose }: any) => {
               `Reservation #${matchedRes.id} marked completed via Invoice #${currentInvoiceId} for ${customerName}`,
               `تم تصنيف الحجز #${matchedRes.id} كمكتمل تلقائياً بعد إصدار الفاتورة رقم #${currentInvoiceId} للعميل (${customerName})`
           );
+          // خيار إرسال رسالة شكر عبر واتساب
+          if (cleanPhone && cleanPhone !== '--' && cleanPhone !== '01000000000') {
+              const waPhone = cleanPhone.startsWith('0') ? `2${cleanPhone}` : cleanPhone;
+              const thanks = language === 'ar'
+                  ? `شكراً لزيارتك ${customerName || ''} في Flare One 💈\nيسعدنا تقييمك لتجربتك، ونتشرف بزيارتك القادمة.`
+                  : `Thank you for visiting Flare One, ${customerName || ''}! We'd love your feedback and look forward to seeing you again.`;
+              addToast(
+                  language === 'ar' ? 'اكتمل الحجز — إرسال رسالة شكر للعميل؟' : 'Reservation completed — send a thank-you?',
+                  'success',
+                  {
+                      label: language === 'ar' ? 'واتساب' : 'WhatsApp',
+                      onClick: () => window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(thanks)}`, '_blank')
+                  }
+              );
+          }
       }
 
       // إرسال إشعار سحابي لحظي للعميل باكتمال طلبه وإمكانية عرض الفاتورة
@@ -1528,19 +1554,19 @@ export const CreateInvoice = ({ onClose }: any) => {
 
     if (showPreview && createdInvoice) {
       return (
-        <div className="animate-fade-in space-y-4 max-w-xl mx-auto py-4">
-             {/* بطاقة الإجراءات السريعة بعد البيع — زران رئيسيان فقط: طباعة حرارية 80mm وفاتورة جديدة */}
-             <div className="no-print p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+        <div className="animate-fade-in space-y-5 max-w-xl mx-auto py-3 pb-10">
+             {/* بطاقة الإجراءات الموحدة بعد حفظ الفاتورة */}
+             <div className="no-print p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xl space-y-4">
                  <div className="flex items-center justify-between gap-3">
-                     <div className="flex items-center gap-3">
-                         <span className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 flex items-center justify-center font-bold shadow-xs">
+                     <div className="flex items-center gap-3 min-w-0">
+                         <span className="w-11 h-11 rounded-2xl bg-emerald-500/15 text-emerald-500 border border-emerald-500/25 flex items-center justify-center shrink-0">
                              <Check size={22} className="stroke-[3]" />
                          </span>
-                         <div>
-                             <span className="font-black text-base text-slate-900 dark:text-white block">
+                         <div className="min-w-0">
+                             <span className="font-black text-base text-slate-900 dark:text-white block truncate">
                                  {language === 'ar' ? `تم حفظ الفاتورة #${createdInvoice.id} بنجاح` : `Invoice #${createdInvoice.id} Saved`}
                              </span>
-                             <span className="text-xs text-slate-400">
+                             <span className="text-xs text-slate-400 block truncate">
                                  {language === 'ar' ? 'تم الخصم من المخزن والمزامنة السحابية الفورية' : 'Stock updated & instantly synced with cloud'}
                              </span>
                          </div>
@@ -1548,7 +1574,7 @@ export const CreateInvoice = ({ onClose }: any) => {
                      <button
                          type="button"
                          onClick={handleUndoSale}
-                         className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-200 dark:border-rose-800/50 flex items-center gap-1.5 transition-all cursor-pointer"
+                         className="h-8 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs border border-rose-500/25 flex items-center gap-1.5 transition-all cursor-pointer shrink-0"
                          title={language === 'ar' ? 'إلغاء الفاتورة واستعادة الأصناف للتعديل' : 'Undo sale and restore cart'}
                      >
                          <RefreshCw size={13} />
@@ -1556,14 +1582,14 @@ export const CreateInvoice = ({ onClose }: any) => {
                      </button>
                  </div>
 
-                 {/* زران رئيسيان فقط: طباعة حرارية 80mm + فاتورة جديدة */}
-                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                 {/* الإجراءات الرئيسية: طباعة حرارية 80mm + فاتورة جديدة */}
+                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
                      <button
                          type="button"
                          onClick={() => {
                              window.print();
                          }}
-                         className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-primary-600 hover:bg-primary-500 text-white font-black text-sm shadow-lg shadow-primary-600/25 transition-all cursor-pointer active:scale-95"
+                         className="h-12 flex items-center justify-center gap-2 px-4 rounded-2xl bg-primary-600 hover:bg-primary-500 text-white font-black text-sm shadow-md transition-all cursor-pointer active:scale-[0.98]"
                      >
                          <Printer size={18} />
                          <span>{language === 'ar' ? 'طباعة حرارية 80mm' : 'Thermal Print (80mm)'}</span>
@@ -1581,18 +1607,27 @@ export const CreateInvoice = ({ onClose }: any) => {
                              setNotes('');
                              setSelectedStaffId('');
                          }}
-                         className="flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-lg shadow-emerald-600/25 transition-all cursor-pointer active:scale-95"
+                         className="h-12 flex items-center justify-center gap-2 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-sm shadow-md transition-all cursor-pointer active:scale-[0.98]"
                      >
                          <Plus size={18} className="stroke-[3]" />
                          <span>{language === 'ar' ? 'فاتورة جديدة' : 'New Invoice'}</span>
                      </button>
                  </div>
+
+                 {/* شريط خيارات PDF والمشاركة والرجوع في صف واحد مرتب */}
+                 <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                     <PrintActions invoice={createdInvoice} hidePrint />
+                     {onClose && (
+                         <Button onClick={onClose} variant="secondary" className="h-9 px-3.5 text-xs font-bold cursor-pointer">
+                             {t('back')}
+                         </Button>
+                     )}
+                 </div>
              </div>
 
-             <InvoiceReceipt invoice={createdInvoice} />
-             <div className="no-print flex gap-4 justify-between items-center pt-2">
-                 <PrintActions invoice={createdInvoice} />
-                 <Button onClick={onClose} variant="secondary">{t('back')}</Button>
+             {/* معاينة الإيصال الحراري بإطار نظيف */}
+             <div className="mx-auto w-fit rounded-2xl overflow-hidden shadow-2xl ring-1 ring-slate-200/80 dark:ring-slate-700/70 bg-white print:overflow-visible print:shadow-none print:ring-0 print:rounded-none print:w-full">
+                 <InvoiceReceipt invoice={createdInvoice} />
              </div>
         </div>
       );
@@ -1666,31 +1701,31 @@ export const CreateInvoice = ({ onClose }: any) => {
                       <button
                           type="button"
                           onClick={kickCashDrawer}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0 shadow-2xs"
+                          className="h-9 flex items-center gap-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/70 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-600/80 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                           title={language === 'ar' ? 'فتح درج النقدية يدوياً (F7 / F1)' : 'Open Cash Drawer (F7)'}
                       >
-                          <Wallet size={14} />
+                          <Wallet size={14} className="text-primary-500" />
                           <span>{language === 'ar' ? 'فتح الدرج' : 'Open Drawer'}</span>
-                          <kbd className="px-1.5 py-0.5 rounded bg-emerald-800/60 text-[10px] font-mono text-white">F7</kbd>
+                          <kbd className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-900/60 text-[10px] font-mono text-slate-500 dark:text-slate-400">F7</kbd>
                       </button>
 
                       {/* F4: تعليق الفاتورة */}
                       <button
                           type="button"
                           onClick={handleHold}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/25 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                          className="h-9 flex items-center gap-1.5 px-3 rounded-xl bg-primary-500/10 hover:bg-primary-500/20 text-primary-600 dark:text-primary-400 border border-primary-500/25 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                           title={language === 'ar' ? 'تعليق الفاتورة الحالية أو فتح المعلقة (F4)' : 'Hold Invoice (F4)'}
                       >
                           <PauseCircle size={14} />
                           <span>{state.heldInvoices.length > 0 ? `${state.heldInvoices.length} ${t('held')}` : (language === 'ar' ? 'تعليق' : 'Hold')}</span>
-                          <kbd className="px-1.5 py-0.5 rounded bg-blue-500/20 text-[10px] font-mono">F4</kbd>
+                          <kbd className="px-1.5 py-0.5 rounded bg-primary-500/15 text-[10px] font-mono">F4</kbd>
                       </button>
 
                       {/* عميل جديد */}
                       <button
                           type="button"
                           onClick={() => setIsQuickAddingCustomer(true)}
-                          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/60 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
+                          className="h-9 flex items-center gap-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/60 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600/80 text-xs font-bold transition-all active:scale-95 cursor-pointer whitespace-nowrap shrink-0"
                       >
                           <Plus size={13} />
                           <span>{language === 'ar' ? 'عميل جديد' : 'New Client'}</span>
@@ -1702,12 +1737,12 @@ export const CreateInvoice = ({ onClose }: any) => {
                      type="button"
                      onClick={clearInvoice}
                      disabled={selectedItems.length === 0 && !customerName && !phone && !selectedStaffId}
-                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 text-xs font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
+                     className="h-9 flex items-center gap-1.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 text-xs font-bold transition-all active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0"
                      title={language === 'ar' ? 'حذف الفاتورة بالكامل (Ctrl+N)' : 'Clear entire invoice'}
                  >
                      <Trash2 size={13} />
                      <span>{language === 'ar' ? 'مسح الكل' : 'Clear'}</span>
-                     <kbd className="px-1.5 py-0.5 rounded bg-rose-500/20 text-[10px] font-mono">Ctrl+N</kbd>
+                     <kbd className="px-1.5 py-0.5 rounded bg-rose-500/15 text-[10px] font-mono">Ctrl+N</kbd>
                  </button>
              </div>
 
@@ -1739,7 +1774,7 @@ export const CreateInvoice = ({ onClose }: any) => {
                          <button
                              type="button"
                              onClick={applyCashCustomer}
-                             className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 flex items-center gap-1 cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-xl transition-colors"
+                             className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:bg-primary-500/20 flex items-center gap-1 cursor-pointer bg-primary-500/10 border border-primary-500/20 px-2.5 py-1 rounded-xl transition-colors"
                          >
                              <User size={12} />
                              <span>{language === 'ar' ? 'عميل نقدي سريع' : 'Quick Cash'}</span>
@@ -1878,7 +1913,7 @@ export const CreateInvoice = ({ onClose }: any) => {
                                          });
                                          setShowCustomerPaymentModal(true);
                                      }}
-                                     className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
+                                     className="px-3 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
                                  >
                                      <CreditCard size={14} />
                                      <span>{language === 'ar' ? 'سداد' : 'Pay'}</span>
@@ -1915,12 +1950,12 @@ export const CreateInvoice = ({ onClose }: any) => {
                             <span>{language === 'ar' ? 'أضف عنصر' : 'Add Item'}</span>
                         </button>
                     </div>
-                    <div className="relative w-full sm:w-72 md:w-80">
-                        <Search className={`absolute ${language === 'ar' ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none`} size={16} />
+                    <div className="relative w-full sm:flex-1 sm:max-w-xs">
+                        <Search className={`absolute ${language === 'ar' ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none`} size={15} />
                         <input
                             id="pos-item-search-input"
                             type="text"
-                            placeholder={language === 'ar' ? 'بحث بالاسم أو الباركود (Enter للإضافة)...' : 'Search name or barcode (Enter to add)...'}
+                            placeholder={language === 'ar' ? 'بحث بالاسم أو الباركود...' : 'Search name or barcode...'}
                             value={itemSearch}
                             onChange={(e) => setItemSearch(e.target.value)}
                             onKeyDown={(e) => {
@@ -1945,13 +1980,13 @@ export const CreateInvoice = ({ onClose }: any) => {
                                     }
                                 }
                             }}
-                            className={`w-full ${language === 'ar' ? 'pr-9 pl-9' : 'pl-9 pr-9'} py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600/80 bg-white dark:bg-slate-800/90 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 transition-all shadow-xs`}
+                            className={`w-full ${language === 'ar' ? 'pr-9 pl-8' : 'pl-9 pr-8'} py-2 text-xs sm:text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500 transition-all`}
                         />
                         {itemSearch && (
                             <button
                                 type="button"
                                 onClick={() => setItemSearch('')}
-                                className={`absolute ${language === 'ar' ? 'left-3' : 'right-3'} top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700`}
+                                className={`absolute ${language === 'ar' ? 'left-2.5' : 'right-2.5'} top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-0.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700`}
                             >
                                 <X size={14} />
                             </button>
@@ -1959,22 +1994,22 @@ export const CreateInvoice = ({ onClose }: any) => {
                     </div>
                 </div>
 
-                {/* Category Filter Pills — تصنيف العناصر خدمات ومنتجات مع تمييز فائق الوضوح للخيار المحدد */}
+                {/* Category Filter Pills — تصنيف العناصر خدمات ومنتجات متناغم مع الثيم */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 custom-scrollbar">
                     {/* الكل */}
                     <button
                         type="button"
                         onClick={() => setSelectedCategory('all')}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer border ${
-                            selectedCategory === 'all' 
-                                ? 'bg-emerald-600 text-white border-emerald-500 shadow-md shadow-emerald-600/30 ring-2 ring-emerald-400/50 scale-[1.02]' 
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer border ${
+                            selectedCategory === 'all'
+                                ? 'bg-primary-600 text-white border-primary-500 shadow-sm'
                                 : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700/80 border-slate-200 dark:border-slate-700/70'
                         }`}
                     >
                         <span>{t('all') || (language === 'ar' ? 'الكل' : 'All')}</span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
-                            selectedCategory === 'all' 
-                                ? 'bg-white/25 text-white' 
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
+                            selectedCategory === 'all'
+                                ? 'bg-white/20 text-white'
                                 : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
                         }`}>
                             {itemCounts.total}
@@ -1985,17 +2020,17 @@ export const CreateInvoice = ({ onClose }: any) => {
                     <button
                         type="button"
                         onClick={() => setSelectedCategory('services')}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer border ${
-                            selectedCategory === 'services' 
-                                ? 'bg-emerald-600 text-white border-emerald-500 shadow-md shadow-emerald-600/30 ring-2 ring-emerald-400/50 scale-[1.02]' 
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer border ${
+                            selectedCategory === 'services'
+                                ? 'bg-primary-600 text-white border-primary-500 shadow-sm'
                                 : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700/80 border-slate-200 dark:border-slate-700/70'
                         }`}
                     >
-                        <Scissors size={14} className={selectedCategory === 'services' ? 'text-white' : 'text-slate-400 dark:text-slate-500'} />
+                        <Scissors size={13} className={selectedCategory === 'services' ? 'text-white' : 'text-slate-400 dark:text-slate-500'} />
                         <span>{t('services') || (language === 'ar' ? 'الخدمات' : 'Services')}</span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
-                            selectedCategory === 'services' 
-                                ? 'bg-white/25 text-white' 
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
+                            selectedCategory === 'services'
+                                ? 'bg-white/20 text-white'
                                 : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
                         }`}>
                             {itemCounts.services}
@@ -2006,17 +2041,17 @@ export const CreateInvoice = ({ onClose }: any) => {
                     <button
                         type="button"
                         onClick={() => setSelectedCategory('products')}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer border ${
-                            selectedCategory === 'products' 
-                                ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-blue-600/30 ring-2 ring-blue-400/50 scale-[1.02]' 
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-2 cursor-pointer border ${
+                            selectedCategory === 'products'
+                                ? 'bg-primary-600 text-white border-primary-500 shadow-sm'
                                 : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700/80 border-slate-200 dark:border-slate-700/70'
                         }`}
                     >
-                        <Package size={14} className={selectedCategory === 'products' ? 'text-white' : 'text-slate-400 dark:text-slate-500'} />
+                        <Package size={13} className={selectedCategory === 'products' ? 'text-white' : 'text-slate-400 dark:text-slate-500'} />
                         <span>{t('products') || (language === 'ar' ? 'المنتجات' : 'Products')}</span>
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full font-mono font-bold ${
-                            selectedCategory === 'products' 
-                                ? 'bg-white/25 text-white' 
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono font-bold ${
+                            selectedCategory === 'products'
+                                ? 'bg-white/20 text-white'
                                 : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
                         }`}>
                             {itemCounts.products}
@@ -2077,9 +2112,9 @@ export const CreateInvoice = ({ onClose }: any) => {
                                     {/* الصف العلوي: النوع والمخزون */}
                                     <div className="w-full flex items-center justify-between gap-1.5 mb-2.5">
                                         <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold ${
-                                            isService 
-                                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60' 
-                                                : 'bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300 border border-sky-200/80 dark:border-sky-800/60'
+                                            isService
+                                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20'
+                                                : 'bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20'
                                         }`}>
                                             {isService ? <Scissors size={12} className="shrink-0" /> : <Package size={12} className="shrink-0" />}
                                             <span>{isService ? t('service') : t('product')}</span>
@@ -2087,10 +2122,10 @@ export const CreateInvoice = ({ onClose }: any) => {
 
                                         {item.trackStock ? (
                                             <span className={`inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-xl ${
-                                                isOutOfStock 
-                                                    ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-300 dark:border-rose-900' 
-                                                    : isLowStock 
-                                                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300 border border-rose-300 dark:border-rose-800' 
+                                                isOutOfStock
+                                                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                                                    : isLowStock
+                                                    ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
                                                     : 'bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300'
                                             }`}>
                                                 {isOutOfStock ? (
@@ -2152,10 +2187,10 @@ export const CreateInvoice = ({ onClose }: any) => {
              {/* 3. أسفل بطاقة تحديد العناصر: تحديد الحلاق والخصم والضريبة */}
              <div className="rounded-2xl border border-slate-200/90 dark:border-slate-700/80 bg-white dark:bg-slate-800/90 p-3.5 space-y-3 shadow-xs">
                  {/* تحديد الحلاق المنفذ */}
-                 <div className="space-y-1.5">
+                 <div className="space-y-2">
                      <div className="flex items-center justify-between">
                          <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
-                             <Scissors size={14} className="text-emerald-500" />
+                             <Scissors size={14} className="text-primary-500" />
                              <span>{language === 'ar' ? 'الحلاق المنفذ' : 'Stylist'}</span>
                              <span className="text-rose-500 font-black">*</span>
                          </label>
@@ -2176,13 +2211,13 @@ export const CreateInvoice = ({ onClose }: any) => {
                                      key={barber.id}
                                      type="button"
                                      onClick={() => setSelectedStaffId(isSel ? '' : barber.id)}
-                                     className={`px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer border ${
                                          isSel
-                                             ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-400/40'
-                                             : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/70 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600'
+                                             ? 'bg-primary-600 text-white border-primary-500 shadow-sm'
+                                             : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-700/60 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-600/80'
                                      }`}
                                  >
-                                     <span className={`w-2 h-2 rounded-full ${isSel ? 'bg-white' : 'bg-emerald-400'}`}></span>
+                                     <span className={`w-1.5 h-1.5 rounded-full ${isSel ? 'bg-white' : 'bg-slate-400 dark:bg-slate-500'}`}></span>
                                      <span>{barber.name}</span>
                                      {isSel && <Check size={12} className="stroke-[3]" />}
                                  </button>
@@ -2300,10 +2335,10 @@ export const CreateInvoice = ({ onClose }: any) => {
                     <div className="flex items-center gap-2 min-w-0">
                         <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-white flex items-center gap-1.5 whitespace-nowrap">
                             <span>{language === 'ar' ? 'فاتورة رقم' : 'Invoice #'}</span>
-                            <span className="text-yellow-500 dark:text-yellow-400 font-mono font-black">#{state.invoices.reduce((max, inv) => Math.max(max, Number(inv.id) || 0), 0) + 1}</span>
+                            <span className="text-primary-600 dark:text-primary-400 font-mono font-black">#{state.invoices.reduce((max, inv) => Math.max(max, Number(inv.id) || 0), 0) + 1}</span>
                         </h3>
                         {selectedItems.length > 0 && (
-                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 font-bold font-mono">
+                            <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary-500/10 text-primary-600 dark:text-primary-400 font-bold font-mono">
                                 {selectedItems.reduce((acc: number, cur: any) => acc + (cur.qty || 1), 0)} {language === 'ar' ? 'صنف' : 'items'}
                             </span>
                         )}
@@ -2313,12 +2348,12 @@ export const CreateInvoice = ({ onClose }: any) => {
                         <button
                             type="button"
                             onClick={handleHold}
-                            className="p-1.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/20 transition-all relative cursor-pointer"
+                            className="p-1.5 rounded-xl bg-primary-500/10 text-primary-600 dark:text-primary-400 hover:bg-primary-500/20 transition-all relative cursor-pointer"
                             title={language === 'ar' ? 'تعليق الفاتورة (F4)' : 'Hold Invoice (F4)'}
                         >
                             <PauseCircle size={15} />
                             {state.heldInvoices.length > 0 && (
-                                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-blue-600 text-white text-[9px] flex items-center justify-center font-bold">
+                                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-primary-600 text-white text-[9px] flex items-center justify-center font-bold">
                                     {state.heldInvoices.length}
                                 </span>
                             )}
@@ -2327,7 +2362,7 @@ export const CreateInvoice = ({ onClose }: any) => {
                             type="button"
                             onClick={clearInvoice}
                             disabled={selectedItems.length === 0 && !customerName && !phone && !selectedStaffId}
-                            className="p-1.5 rounded-xl text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
                             title={language === 'ar' ? 'مسح الفاتورة بالكامل' : 'Clear Invoice'}
                         >
                             <Trash2 size={15} />
@@ -2336,25 +2371,31 @@ export const CreateInvoice = ({ onClose }: any) => {
                 </div>
 
                 {/* شارة معلومات العميل والحلاق المحدد في التذكرة — بدون أي اقتطاع للاسم */}
-                <div className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 space-y-1.5 shadow-2xs">
+                <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 space-y-2 shadow-2xs">
                     <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-lg bg-primary-500/10 text-primary-500 flex items-center justify-center shrink-0">
-                            <User size={14} />
+                        <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                            customerName.trim() ? 'bg-primary-500/15 text-primary-500' : 'bg-slate-200/70 dark:bg-slate-700/70 text-slate-400'
+                        }`}>
+                            <User size={13} />
                         </div>
                         <span className="text-slate-400 text-xs font-bold shrink-0">{language === 'ar' ? 'العميل:' : 'Client:'}</span>
-                        <span className={`font-black text-xs sm:text-sm leading-tight ${
-                            customerName.trim() ? 'text-slate-900 dark:text-white' : 'text-rose-500'
+                        <span className={`text-xs sm:text-sm leading-tight truncate ${
+                            customerName.trim() ? 'font-black text-slate-900 dark:text-white' : 'font-medium text-slate-400 dark:text-slate-500'
                         }`}>
-                            {customerName.trim() ? customerName : (language === 'ar' ? 'لم يحدد عميل' : 'Not set')}
+                            {customerName.trim() ? customerName : (language === 'ar' ? 'عميل نقدي (افتراضي)' : 'Walk-in (default)')}
                         </span>
                     </div>
-                    <div className="pt-1.5 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center shrink-0">
-                            <Scissors size={14} />
+                    <div className="pt-2 border-t border-slate-200/50 dark:border-slate-700/50 flex items-center gap-2">
+                        <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                            selectedBarber ? 'bg-primary-500/15 text-primary-500' : 'bg-slate-200/70 dark:bg-slate-700/70 text-slate-400'
+                        }`}>
+                            <Scissors size={13} />
                         </div>
                         <span className="text-slate-400 text-xs font-bold shrink-0">{language === 'ar' ? 'الحلاق:' : 'Stylist:'}</span>
-                        <span className="font-black text-emerald-600 dark:text-emerald-400 text-xs sm:text-sm leading-tight">
-                            {state.staff.find(s => s.id === selectedStaffId)?.name || (language === 'ar' ? 'لم يحدد حلاق' : 'Not set')}
+                        <span className={`text-xs sm:text-sm leading-tight truncate ${
+                            selectedBarber ? 'font-black text-primary-600 dark:text-primary-400' : 'font-medium text-slate-400 dark:text-slate-500'
+                        }`}>
+                            {selectedBarber?.name || (language === 'ar' ? 'لم يحدد بعد' : 'Not selected')}
                         </span>
                     </div>
                 </div>
@@ -2379,9 +2420,9 @@ export const CreateInvoice = ({ onClose }: any) => {
                                 <div 
                                     key={item.item.id} 
                                     className={`p-3 rounded-2xl border transition-all flex items-center justify-between gap-3 shadow-2xs ${
-                                        isService 
-                                            ? 'bg-emerald-500/[0.04] dark:bg-emerald-950/20 border-emerald-500/30' 
-                                            : 'bg-blue-500/[0.04] dark:bg-blue-950/20 border-blue-500/30'
+                                        isService
+                                            ? 'bg-emerald-500/[0.04] dark:bg-emerald-950/20 border-emerald-500/25'
+                                            : 'bg-primary-500/[0.04] dark:bg-primary-950/20 border-primary-500/25'
                                     }`}
                                 >
                                     {/* اسم الصنف وسعر الوحدة */}
@@ -2596,12 +2637,12 @@ export const CreateInvoice = ({ onClose }: any) => {
                                     onClick={() => payAllWith('card')}
                                     className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                                         paymentMethodTab === 'card'
-                                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs ring-2 ring-blue-500/20'
+                                            ? 'bg-primary-600 text-white border-primary-600 shadow-xs ring-2 ring-primary-500/20'
                                             : 'bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
                                     }`}
                                 >
                                     <CreditCard size={15} />
-                                    <span>{language === 'ar' ? 'تحويل بنكي (انستا)' : 'Bank Transfer (Insta)'}</span>
+                                    <span>{language === 'ar' ? 'انستا / تحويل بنكي' : 'Insta / Bank Transfer'}</span>
                                 </button>
                             )}
 
@@ -2611,7 +2652,7 @@ export const CreateInvoice = ({ onClose }: any) => {
                                     onClick={() => payAllWith('wallet')}
                                     className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                                         paymentMethodTab === 'wallet'
-                                            ? 'bg-blue-600 text-white border-blue-600 shadow-xs ring-2 ring-blue-500/20'
+                                            ? 'bg-primary-600 text-white border-primary-600 shadow-xs ring-2 ring-primary-500/20'
                                             : 'bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
                                     }`}
                                 >
@@ -2639,7 +2680,7 @@ export const CreateInvoice = ({ onClose }: any) => {
 
                     {/* سؤال إضافة الرسوم الإلزامي عند الدفع كاش أو إنستاباي في حال تفعيل الرسوم */}
                     {requiresFeeDecision && (
-                        <div className="p-4 rounded-2xl bg-blue-500/10 border-2 border-blue-500/30 space-y-3">
+                        <div className="p-4 rounded-2xl bg-primary-500/10 border-2 border-primary-500/30 space-y-3">
                             <div className="flex items-center justify-between gap-2">
                                 <div>
                                     <div className="text-xs font-black text-slate-900 dark:text-white">
@@ -2734,12 +2775,12 @@ export const CreateInvoice = ({ onClose }: any) => {
                         </div>
                     )}
 
-                    {/* 2. انستاباي / فيزا */}
+                    {/* 2. انستا / تحويل بنكي */}
                     {paymentMethodTab === 'card' && (
-                        <div className="bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 rounded-2xl p-4 text-center space-y-1">
-                            <CreditCard size={26} className="mx-auto text-blue-500 mb-1" />
+                        <div className="bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-900/50 rounded-2xl p-4 text-center space-y-1">
+                            <CreditCard size={26} className="mx-auto text-primary-500 mb-1" />
                             <h4 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                                {language === 'ar' ? 'سداد إلكتروني عبر تحويل بنكي (انستا)' : 'Bank Transfer (Insta)'}
+                                {language === 'ar' ? 'سداد إلكتروني عبر انستا / تحويل بنكي' : 'Insta / Bank Transfer'}
                             </h4>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {language === 'ar' 

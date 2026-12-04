@@ -689,8 +689,8 @@ export const DebtsPage: React.FC = () => {
       case 'due':
       default:
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-primary-500/10 text-primary-400 border border-primary-500/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary-400" />
             <span>مستحق</span>
           </span>
         );
@@ -715,60 +715,24 @@ export const DebtsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 pb-12 animate-fade-in text-right font-sans" dir="rtl">
-      {/* ===================================================================== */}
-      {/* 1. Header (عنوان الصفحة والأزرار الإجرائية — فلير وان)                 */}
-      {/* ===================================================================== */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs shrink-0">
+    <div className="space-y-5 pb-12 animate-fade-in text-right font-sans" dir="rtl">
+      {/* 1. الهيدر الموحد */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
             <CreditCard size={22} />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl md:text-2xl font-black text-slate-900 dark:text-white tracking-tight">سجل الديون والآجل</h1>
-              <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20">
-                فلير وان · Flare One
-              </span>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              إدارة ومتابعة مبيعات الآجل، سحب النقدية الطارئ من الدرج، وسندات التحصيل بدقة محاسبية 100%
+            <h1 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+              سجل الديون والآجل
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+              متابعة مبيعات الآجل، السحب الطارئ من الدرج، وسندات التحصيل
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-          {/* زر إضافة دين / سحب طارئ */}
-          <button
-            type="button"
-            onClick={() => handleOpenAddDebtModal()}
-            className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Plus size={16} />
-            <span>تسجيل دين / سحب طارئ</span>
-          </button>
-
-          {/* زر إضافة عميل جديد */}
-          <button
-            type="button"
-            onClick={() => setShowAddCustomerModal(true)}
-            className="flex-1 md:flex-none px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-          >
-            <User size={15} className="text-blue-400" />
-            <span>عميل جديد</span>
-          </button>
-
-          {/* زر تصدير Excel */}
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all active:scale-95 cursor-pointer"
-            title="تصدير كشف الديون إلى Excel"
-          >
-            <FileText size={16} />
-          </button>
-
-          {/* زر طباعة كشف الديون الحراري */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => {
@@ -785,40 +749,69 @@ export const DebtsPage: React.FC = () => {
                 }
               );
             }}
-            className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all active:scale-95 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
             title="طباعة كشف الديون الحراري (80mm)"
           >
-            <Printer size={16} />
+            <Printer size={15} className="text-slate-500 dark:text-slate-400" />
+            <span>طباعة</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+            title="تصدير كشف الديون إلى Excel"
+          >
+            <FileText size={15} className="text-emerald-600 dark:text-emerald-400" />
+            <span>Excel</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowAddCustomerModal(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
+          >
+            <User size={15} className="text-primary-500" />
+            <span>عميل جديد</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleOpenAddDebtModal()}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-sm transition-colors cursor-pointer"
+          >
+            <Plus size={16} />
+            <span>تسجيل دين / سحب طارئ</span>
           </button>
         </div>
       </div>
 
-      {/* ===================================================================== */}
-      {/* 2. Interactive KPI Cards (البطاقات التفاعلية مع التصفية بنقرة واحدة)   */}
-      {/* ===================================================================== */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* 2. بطاقات الملخص الـ 4 */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {/* إجمالي المبالغ المستحقة */}
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'due' ? 'all' : 'due')}
-          className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+          className={`text-right rounded-2xl p-4 border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
             statusFilter === 'due'
-              ? 'bg-rose-500/10 border-2 border-rose-500 ring-2 ring-rose-500/20 shadow-md shadow-rose-900/20'
-              : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-rose-500/40 hover:-translate-y-0.5'
+              ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+              : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي المبالغ المستحقة</span>
-            <span className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">إجمالي المبالغ المستحقة</span>
+            <span className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
               <DollarSign size={16} />
             </span>
           </div>
-          <div className="text-xl md:text-2xl font-black font-mono text-rose-500 tracking-tight">
-            {formatNumber(summary.totalDue)} <span className="text-xs font-normal text-rose-500/80">{currencySymbol}</span>
+          <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+            <span className="text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+              {formatNumber(summary.totalDue)}
+            </span>
+            <span className="text-xs font-semibold text-slate-400">{currencySymbol}</span>
           </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-            <span className="text-slate-500 dark:text-slate-400 font-semibold">{summary.debtorsCount} عميل مدين</span>
-            <span className="text-rose-400 font-bold">تصفية</span>
+          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {summary.debtorsCount} عميل مدين
           </div>
         </button>
 
@@ -826,24 +819,26 @@ export const DebtsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('all')}
-          className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+          className={`text-right rounded-2xl p-4 border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
             statusFilter === 'all'
-              ? 'bg-blue-500/10 border-2 border-blue-500 ring-2 ring-blue-500/20 shadow-md shadow-blue-900/20'
-              : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 hover:-translate-y-0.5'
+              ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+              : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">عدد العملاء المدينين</span>
-            <span className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">عدد العملاء المدينين</span>
+            <span className="w-8 h-8 rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">
               <Users size={16} />
             </span>
           </div>
-          <div className="text-xl md:text-2xl font-black font-mono text-blue-400 tracking-tight">
-            {summary.debtorsCount} <span className="text-xs font-normal text-slate-400">عميل نشط</span>
+          <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+            <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+              {summary.debtorsCount}
+            </span>
+            <span className="text-xs font-semibold text-slate-400">عميل</span>
           </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-            <span className="text-slate-500 dark:text-slate-400 font-semibold">بحسابات جارية</span>
-            <span className="text-blue-400 font-bold">عرض الكل</span>
+          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            بحسابات جارية مفتوحة
           </div>
         </button>
 
@@ -851,24 +846,26 @@ export const DebtsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'overdue' ? 'all' : 'overdue')}
-          className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+          className={`text-right rounded-2xl p-4 border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
             statusFilter === 'overdue'
-              ? 'bg-rose-500/10 border-2 border-rose-500 ring-2 ring-rose-500/20 shadow-md shadow-amber-900/20'
-              : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-rose-500/40 hover:-translate-y-0.5'
+              ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+              : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">المبالغ المتأخرة (+30 يوم)</span>
-            <span className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">المبالغ المتأخرة (+30 يوم)</span>
+            <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <AlertTriangle size={16} />
             </span>
           </div>
-          <div className="text-xl md:text-2xl font-black font-mono text-rose-500 tracking-tight">
-            {formatNumber(summary.totalOverdue)} <span className="text-xs font-normal text-rose-500/80">{currencySymbol}</span>
+          <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+            <span className="text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+              {formatNumber(summary.totalOverdue)}
+            </span>
+            <span className="text-xs font-semibold text-slate-400">{currencySymbol}</span>
           </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-            <span className="text-slate-500 dark:text-slate-400 font-semibold">{summary.overdueCount} متأخر</span>
-            <span className="text-rose-400 font-bold">تصفية</span>
+          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {summary.overdueCount} متأخر عن السداد
           </div>
         </button>
 
@@ -876,187 +873,166 @@ export const DebtsPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter(statusFilter === 'settled' ? 'all' : 'settled')}
-          className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+          className={`text-right rounded-2xl p-4 border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
             statusFilter === 'settled'
-              ? 'bg-emerald-500/10 border-2 border-emerald-500 ring-2 ring-emerald-500/20 shadow-md shadow-emerald-900/20'
-              : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-emerald-500/40 hover:-translate-y-0.5'
+              ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+              : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي التحصيلات</span>
-            <span className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">إجمالي التحصيلات</span>
+            <span className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <Check size={16} />
             </span>
           </div>
-          <div className="text-xl md:text-2xl font-black font-mono text-emerald-500 tracking-tight">
-            {formatNumber(summary.totalCollected)} <span className="text-xs font-normal text-emerald-500/80">{currencySymbol}</span>
+          <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+            <span className="text-2xl font-extrabold tabular-nums text-emerald-600 dark:text-emerald-400">
+              {formatNumber(summary.totalCollected)}
+            </span>
+            <span className="text-xs font-semibold text-slate-400">{currencySymbol}</span>
           </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-            <span className="text-slate-500 dark:text-slate-400 font-semibold">{summary.collectedCount} سند قبض</span>
-            <span className="text-emerald-400 font-bold">المسددين</span>
+          <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+            {summary.collectedCount} سند قبض
           </div>
         </button>
       </div>
 
-      {/* ===================================================================== */}
-      {/* 3. Search & Quick Filters Bar (البحث، الفترات وكبسولات الحالة الحية)    */}
-      {/* ===================================================================== */}
-      <div className="bg-white/80 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 p-4 rounded-3xl space-y-3 shadow-sm backdrop-blur-xl">
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-          {/* حقل البحث السريع */}
-          <div className="relative flex-1 min-w-[260px]">
-            <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-              <Search size={16} />
+      {/* 3. بطاقة السجل والبحث والفلاتر المدمجة */}
+      <div className="rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 overflow-hidden shadow-xs">
+        {/* شريط البحث والفلترة المدمج */}
+        <div className="p-4 border-b border-slate-200 dark:border-slate-700/70 space-y-3">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+            <div className="relative flex-1 max-w-md">
+              <Search size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="بحث باسم العميل، رقم الهاتف، أو كود الحساب..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full pr-10 pl-8 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
-            <input
-              type="text"
-              placeholder="بحث باسم العميل، رقم الهاتف، أو كود الحساب..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full pr-10 pl-8 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 hover:text-white cursor-pointer"
+
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={periodFilter}
+                onChange={(e) => setPeriodFilter(e.target.value as any)}
+                className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 outline-none focus:border-primary-500 cursor-pointer"
               >
-                <X size={15} />
-              </button>
-            )}
+                <option value="all">كل الفترات</option>
+                <option value="today">حركات اليوم</option>
+                <option value="week">آخر 7 أيام</option>
+                <option value="month">آخر 30 يوم</option>
+              </select>
+
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as any)}
+                className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 outline-none focus:border-primary-500 cursor-pointer"
+              >
+                <option value="amount_desc">الأعلى مديونية</option>
+                <option value="amount_asc">الأقل مديونية</option>
+                <option value="date_desc">الأحدث حركة</option>
+                <option value="name_asc">أبجدياً بالاسم</option>
+              </select>
+
+              {isFiltered && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="px-3 py-2 text-xs font-bold rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 inline-flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <X size={14} />
+                  <span>مسح</span>
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* فلتر الفترة والترتيب */}
-          <div className="flex flex-wrap items-center gap-2">
-            {/* فلتر الفترة */}
-            <select
-              value={periodFilter}
-              onChange={(e) => setPeriodFilter(e.target.value as any)}
-              className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-800 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500 cursor-pointer"
-            >
-              <option value="all" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">كل الفترات</option>
-              <option value="today" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">حركات اليوم</option>
-              <option value="week" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">آخر 7 أيام</option>
-              <option value="month" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">آخر 30 يوم</option>
-            </select>
+          {/* فلاتر حالة الدين */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {[
+                { id: 'all', label: 'الكل', count: statusCounts.all },
+                { id: 'due', label: 'مستحق', count: statusCounts.due },
+                { id: 'overdue', label: 'متأخر (+30 يوم)', count: statusCounts.overdue },
+                { id: 'partial', label: 'سداد جزئي', count: statusCounts.partial },
+                { id: 'settled', label: 'مسدد بالكامل', count: statusCounts.settled },
+              ].map(pill => {
+                const active = statusFilter === pill.id;
+                return (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => setStatusFilter(pill.id as any)}
+                    className={`px-3 py-1.5 rounded-lg font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-primary-600 text-white'
+                        : 'bg-slate-100 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    <span>{pill.label}</span>
+                    <span className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] ${
+                      active
+                        ? 'bg-white/20 text-white'
+                        : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                    }`}>
+                      {pill.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
 
-            {/* خيارات الترتيب */}
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-2 text-xs font-bold rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-800 text-slate-800 dark:text-slate-200 outline-none focus:border-blue-500 cursor-pointer"
-            >
-              <option value="amount_desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">الأعلى مديونية</option>
-              <option value="amount_asc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">الأقل مديونية</option>
-              <option value="date_desc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">الأحدث حركة</option>
-              <option value="name_asc" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100">أبجدياً بالاسم</option>
-            </select>
-
-            {/* زر مسح الفلاتر */}
-            {isFiltered && (
-              <button
-                type="button"
-                onClick={handleClearFilters}
-                className="px-3 py-2 text-xs font-bold rounded-xl bg-rose-500/10 text-rose-300 border border-rose-500/20 hover:bg-rose-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
-              >
-                <X size={14} />
-                <span>مسح الفلاتر</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* كبسولات فلتر حالة الدين السريعة مع العدادات الحية (Status Pills) */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-200/60 dark:border-slate-800/80 text-xs">
-          <span className="text-slate-500 dark:text-slate-400 text-xs font-bold ml-1 flex items-center gap-1">
-            <Filter size={13} />
-            <span>حالة الدين:</span>
-          </span>
-
-          {[
-            { id: 'all', label: 'الكل', count: statusCounts.all },
-            { id: 'due', label: 'مستحق (غير مسدد)', count: statusCounts.due },
-            { id: 'overdue', label: 'متأخر (+30 يوم)', count: statusCounts.overdue },
-            { id: 'partial', label: 'سداد جزئي', count: statusCounts.partial },
-            { id: 'settled', label: 'مسدد بالكامل', count: statusCounts.settled },
-          ].map(pill => {
-            const active = statusFilter === pill.id;
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => setStatusFilter(pill.id as any)}
-                className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                  active
-                    ? 'bg-blue-600 text-white border border-blue-500 shadow-md shadow-purple-900/20'
-                    : 'bg-slate-100 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                <span>{pill.label}</span>
-                <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-black ${
-                  active
-                    ? 'bg-white/20 text-white'
-                    : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                }`}>
-                  {pill.count}
-                </span>
-              </button>
-            );
-          })}
-
-          <div className="mr-auto text-[11px] text-slate-500 dark:text-slate-400 font-bold">
-            النتائج: <strong className="text-blue-400 font-mono text-xs">{filteredCustomers.length}</strong> عميل
+            <span className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400">
+              {filteredCustomers.length} عميل
+            </span>
           </div>
         </div>
-      </div>
 
-      {/* ===================================================================== */}
-      {/* 4. Customers List (الجدول للشاشات الكبيرة + بطاقات للجوال)             */}
-      {/* ===================================================================== */}
-      <div className="rounded-3xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 overflow-hidden shadow-xl backdrop-blur-md">
+        {/* قائمة العملاء أو الحالة الفارغة */}
         {filteredCustomers.length === 0 ? (
           <div className="py-14 px-6 text-center">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mx-auto flex items-center justify-center mb-4 shadow-sm shadow-emerald-500/10">
-              <Check size={32} />
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 mx-auto flex items-center justify-center mb-4">
+              <Check size={28} />
             </div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
-              {isFiltered ? 'لا توجد نتائج مطابقة لبحثك' : 'لا توجد مديونيات معلقة!'}
+            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5">
+              {isFiltered ? 'لا توجد نتائج مطابقة لبحثك' : 'لا توجد مديونيات معلقة'}
             </h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-6 leading-relaxed">
-              {isFiltered 
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-5 leading-relaxed">
+              {isFiltered
                 ? 'جرب تعديل كلمات البحث أو مسح الفلاتر لعرض العملاء الآخرين.'
                 : 'جميع حسابات العملاء مسددة بالكامل ولا توجد أي مديونيات مفتوحة حالياً.'}
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-2.5">
               {isFiltered ? (
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-300 dark:border-slate-600/80 font-semibold text-xs flex items-center gap-2 transition-all cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-bold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <RefreshCw size={14} className="text-slate-400" />
+                  <RefreshCw size={14} />
                   <span>إعادة ضبط الفلاتر</span>
                 </button>
               ) : (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenAddDebtModal()}
-                    className="px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-md flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <Plus size={15} />
-                    <span>تسجيل عملية آجلة</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSeedSampleData}
-                    className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-300 dark:border-slate-600/80 font-semibold text-xs flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <Plus size={14} className="text-rose-400" />
-                    <span>توليد بيانات تجريبية واقعية</span>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => handleOpenAddDebtModal()}
+                  className="px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <Plus size={15} />
+                  <span>تسجيل عملية آجلة</span>
+                </button>
               )}
             </div>
           </div>
@@ -1065,17 +1041,17 @@ export const DebtsPage: React.FC = () => {
             {/* Desktop / Tablet Table */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-right text-xs">
-                <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-[11px] font-black uppercase tracking-wider">
+                <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/70 text-[11px] font-bold">
                   <tr>
-                    <th className="py-3.5 px-4 font-black">العميل</th>
-                    <th className="py-3.5 px-4 font-black">رقم الهاتف</th>
-                    <th className="py-3.5 px-4 font-black text-center">المبلغ المستحق</th>
-                    <th className="py-3.5 px-4 font-black text-center">حالة الدين</th>
-                    <th className="py-3.5 px-4 font-black text-center">آخر حركة</th>
-                    <th className="py-3.5 px-4 font-black text-center">الإجراءات</th>
+                    <th className="py-3.5 px-4">العميل</th>
+                    <th className="py-3.5 px-4">رقم الهاتف</th>
+                    <th className="py-3.5 px-4 text-center">المبلغ المستحق</th>
+                    <th className="py-3.5 px-4 text-center">حالة الدين</th>
+                    <th className="py-3.5 px-4 text-center">آخر حركة</th>
+                    <th className="py-3.5 px-4 text-center">الإجراءات</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-slate-800 dark:text-slate-200">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60 text-slate-800 dark:text-slate-200">
                   {filteredCustomers.map(c => {
                     const balance = c.balance || 0;
                     const limit = c.creditLimit || 0;
@@ -1087,7 +1063,7 @@ export const DebtsPage: React.FC = () => {
                         {/* Customer Avatar & Name */}
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-primary-500/10 border border-primary-500/25 text-primary-600 dark:text-primary-400 font-bold flex items-center justify-center text-xs shrink-0">
+                            <div className="w-10 h-10 rounded-xl bg-primary-500/10 border border-primary-500/20 text-primary-600 dark:text-primary-400 font-bold flex items-center justify-center text-xs shrink-0">
                               {getInitials(c.name)}
                             </div>
                             <div>
@@ -1190,7 +1166,7 @@ export const DebtsPage: React.FC = () => {
                   <div key={c.id} className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800/80 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-slate-300 dark:border-slate-600/80 text-white font-bold flex items-center justify-center text-xs shadow-sm">
+                        <div className="w-10 h-10 rounded-xl bg-primary-500/20 border border-slate-300 dark:border-slate-600/80 text-white font-bold flex items-center justify-center text-xs shadow-sm">
                           {getInitials(c.name)}
                         </div>
                         <div>
@@ -1370,7 +1346,7 @@ export const DebtsPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPaymentDateTime(getNowDateTimeLocal())}
-                  className="text-[11px] text-blue-400 hover:underline font-bold cursor-pointer"
+                  className="text-[11px] text-primary-400 hover:underline font-bold cursor-pointer"
                 >
                   الآن (الوقت الحالي)
                 </button>
@@ -1380,7 +1356,7 @@ export const DebtsPage: React.FC = () => {
                 required
                 value={paymentDateTime}
                 onChange={(e) => setPaymentDateTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs font-mono outline-none focus:ring-2 focus:ring-primary-500"
               />
               <p className="text-[10px] text-slate-400 mt-1">
                 مسجل افتراضياً باليوم والوقت الحالي، ويمكنك اختيار يوم سابق إذا تم السداد في وقت مضى.
@@ -1397,7 +1373,7 @@ export const DebtsPage: React.FC = () => {
                 value={paymentNotes}
                 onChange={(e) => setPaymentNotes(e.target.value)}
                 placeholder="سداد دفعة نقدية بالفرع..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
 
@@ -1499,7 +1475,7 @@ export const DebtsPage: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Clock size={14} className="text-blue-400" />
+                  <Clock size={14} className="text-primary-400" />
                   <span>سجل الحركات المالية وكشف الحساب:</span>
                 </h4>
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1654,7 +1630,7 @@ export const DebtsPage: React.FC = () => {
                   <span>سيتم تسجيل سحب المبلغ من درج النقدية الآن كحركة مسحوبات وقيده كدين لمتابعته وسداده لاحقاً.</span>
                 </div>
               ) : (
-                <div className="mt-2 p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs flex items-center gap-2">
+                <div className="mt-2 p-2.5 rounded-xl bg-primary-500/10 border border-primary-500/30 text-primary-300 text-xs flex items-center gap-2">
                   <span>قيد متبقي الفاتورة كدين على العميل بسبب ظرف طارئ ليسدد لاحقاً دون التأثير على كاش الدرج.</span>
                 </div>
               )}
@@ -1854,7 +1830,7 @@ export const DebtsPage: React.FC = () => {
                 value={newDebtAmount}
                 onChange={(e) => setNewDebtAmount(e.target.value)}
                 placeholder="0.00"
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white font-bold font-mono text-base outline-none focus:ring-2 focus:ring-blue-500 text-center"
+                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white font-bold font-mono text-base outline-none focus:ring-2 focus:ring-primary-500 text-center"
               />
             </div>
 
@@ -1868,7 +1844,7 @@ export const DebtsPage: React.FC = () => {
                 value={newDebtDescription}
                 onChange={(e) => setNewDebtDescription(e.target.value)}
                 placeholder="مثال: خدمات صالون ومعالجة، منتجات عناية..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
 
@@ -1880,7 +1856,7 @@ export const DebtsPage: React.FC = () => {
                 type="date"
                 value={newDebtDate}
                 onChange={(e) => setNewDebtDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs font-mono outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
 
@@ -1944,7 +1920,7 @@ export const DebtsPage: React.FC = () => {
                     ? 'border-emerald-500 bg-emerald-950/20 focus:ring-2 focus:ring-emerald-500'
                     : newCustName
                       ? 'border-rose-500 bg-rose-950/20 focus:ring-2 focus:ring-rose-500'
-                      : 'border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 focus:ring-2 focus:ring-blue-500'
+                      : 'border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 focus:ring-2 focus:ring-primary-500'
                 }`}
               />
             </div>
@@ -1982,7 +1958,7 @@ export const DebtsPage: React.FC = () => {
                     ? 'border-emerald-500 bg-emerald-950/20 focus:ring-2 focus:ring-emerald-500'
                     : newCustPhone
                       ? 'border-rose-500 bg-rose-950/20 focus:ring-2 focus:ring-rose-500'
-                      : 'border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 focus:ring-2 focus:ring-blue-500'
+                      : 'border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 focus:ring-2 focus:ring-primary-500'
                 }`}
               />
             </div>
@@ -1998,7 +1974,7 @@ export const DebtsPage: React.FC = () => {
                 value={newCustInitialBalance}
                 onChange={(e) => setNewCustInitialBalance(e.target.value)}
                 placeholder="0"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs font-mono outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs font-mono outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
 
@@ -2011,7 +1987,7 @@ export const DebtsPage: React.FC = () => {
                 value={newCustNotes}
                 onChange={(e) => setNewCustNotes(e.target.value)}
                 placeholder="ملاحظات ائتمانية أو مواعيد سداد..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600/80 bg-slate-100 dark:bg-slate-900/80 text-white text-xs outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
 

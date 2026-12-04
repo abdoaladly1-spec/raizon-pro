@@ -242,36 +242,34 @@ export const SupabaseAccountMenu: React.FC<Props> = ({ onOpenOnboarding, onNavig
             setIsOpen(!isOpen);
           }
         }}
-        className="flex items-center gap-2.5 px-3 h-10 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 hover:border-emerald-500/40 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer group shadow-xs active:scale-95"
+        className="flex items-center gap-2.5 px-3 h-10 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/70 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/70 hover:border-primary-500/40 text-slate-800 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer group"
         title={language === 'ar' ? 'إدارة الحساب السحابي والفرع' : 'Manage Cloud Account & Branch'}
       >
-        {/* الأفاتار مع النقطة الخضراء النابضة */}
         <div className="relative flex items-center justify-center shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-emerald-500/15 dark:bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-700 dark:text-emerald-400 font-black text-xs">
+          <div className="w-7 h-7 rounded-lg bg-primary-500/10 dark:bg-primary-500/15 border border-primary-500/25 flex items-center justify-center text-primary-600 dark:text-primary-400 font-bold text-xs">
             {account ? usernameDisplay.substring(0, 2).toUpperCase() : <User size={14} />}
           </div>
-          <span 
-            className="absolute -bottom-0.5 -end-0.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-slate-900" 
+          <span
+            className="absolute -bottom-0.5 -end-0.5 w-2 h-2 bg-emerald-500 rounded-full ring-2 ring-white dark:ring-slate-900"
             title="متصل لحظياً"
           />
         </div>
 
-        {/* اسم المستخدم والفرع مدمجين معاً بشكل راقٍ */}
         <div className="text-right hidden sm:block leading-tight">
-          <span className="text-xs font-black text-slate-900 dark:text-white block max-w-[120px] truncate">
+          <span className="text-xs font-bold text-slate-900 dark:text-white block max-w-[120px] truncate">
             {usernameDisplay}
           </span>
-          <div className="flex items-center gap-1 text-[10px] text-emerald-700 dark:text-emerald-400 font-bold mt-0.5">
-            <Building size={10} className="shrink-0" />
+          <div className="flex items-center gap-1 text-[10px] text-slate-500 dark:text-slate-400 font-medium mt-0.5">
+            <Building size={10} className="shrink-0 text-primary-500" />
             <span className="max-w-[110px] truncate">
               {activeBranchName}
             </span>
           </div>
         </div>
 
-        <ChevronDown 
-          size={13} 
-          className={`text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-transform duration-200 ${isOpen ? 'rotate-180 text-emerald-600 dark:text-emerald-400' : ''}`} 
+        <ChevronDown
+          size={13}
+          className={`text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-transform duration-200 ${isOpen ? 'rotate-180 text-primary-500' : ''}`}
         />
       </button>
 

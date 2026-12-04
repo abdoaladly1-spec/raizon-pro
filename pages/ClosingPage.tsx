@@ -202,6 +202,13 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
         setActualCash(String(cashSum));
     };
 
+    const resetBillCounts = () => {
+        setBillCounts({ 200: 0, 100: 0, 50: 0, 20: 0, 10: 0, 5: 0 });
+        setActualCash('');
+    };
+
+    const billCounterTotal = Object.entries(billCounts).reduce((acc, [d, c]) => acc + (Number(d) * Number(c)), 0);
+
     // إجمالي وسائل الدفع الإلكترونية والمديونيات المحتسبة (بدون نقدية الدرج)
     const nonCashTotal = round2(walletTotal + cardTotal + effectiveCreditForClosing);
 
@@ -403,7 +410,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                         <div className="text-left font-bold text-emerald-600 dark:text-emerald-400">+{report.cashSales?.toLocaleString('en-US') || 0} {t('egp')}</div>
 
                         <div className="text-slate-600 dark:text-slate-400">{language === 'ar' ? 'إيداعات نقدية للدرج:' : 'Deposits:'}</div>
-                        <div className="text-left font-bold text-blue-600 dark:text-blue-400">+{report.deposits?.toLocaleString('en-US') || 0} {t('egp')}</div>
+                        <div className="text-left font-bold text-primary-600 dark:text-primary-400">+{report.deposits?.toLocaleString('en-US') || 0} {t('egp')}</div>
 
                         <div className="text-slate-600 dark:text-slate-400">{language === 'ar' ? 'مسحوبات من الدرج:' : 'Withdrawals:'}</div>
                         <div className="text-left font-bold text-rose-600 dark:text-rose-400">-{report.withdrawals?.toLocaleString('en-US') || 0} {t('egp')}</div>
@@ -418,7 +425,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                         <div className="text-left font-bold text-primary-600 dark:text-primary-400">+{report.walletSales?.toLocaleString('en-US') || 0} {t('egp')}</div>
 
                         <div className="text-slate-600 dark:text-slate-400">{language === 'ar' ? 'رصيد البطاقات (فيزا):' : 'Cards:'}</div>
-                        <div className="text-left font-bold text-blue-600 dark:text-blue-400">+{report.cardSales?.toLocaleString('en-US') || 0} {t('egp')}</div>
+                        <div className="text-left font-bold text-primary-600 dark:text-primary-400">+{report.cardSales?.toLocaleString('en-US') || 0} {t('egp')}</div>
 
                         <div className="text-slate-600 dark:text-slate-400">{language === 'ar' ? 'المديونيات (المدة كاملة):' : 'Debts (All-Time):'}</div>
                         <div className="text-left font-bold text-rose-600 dark:text-rose-400">+{report.creditSales?.toLocaleString('en-US') || 0} {t('egp')}</div>
@@ -430,7 +437,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                         <div className="text-left font-bold text-rose-700 dark:text-rose-300">{report.actualCash.toLocaleString('en-US')} {t('egp')}</div>
 
                         <div className="text-slate-800 dark:text-slate-200 font-bold pt-3 border-t border-slate-200 dark:border-slate-700">{language === 'ar' ? 'حالة الدرج (الفارق):' : 'Difference:'}</div>
-                        <div className={`text-left font-bold pt-3 border-t border-slate-200 dark:border-slate-700 ${report.difference === 0 ? 'text-emerald-600 dark:text-emerald-400' : report.difference < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
+                        <div className={`text-left font-bold pt-3 border-t border-slate-200 dark:border-slate-700 ${report.difference === 0 ? 'text-emerald-600 dark:text-emerald-400' : report.difference < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-primary-600 dark:text-primary-400'}`}>
                             {report.difference > 0 ? '+' : ''}{report.difference.toLocaleString('en-US')} {t('egp')}
                             <span className="block text-[10px] font-normal opacity-80">{t(report.status)}</span>
                         </div>
@@ -444,8 +451,8 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
 
                         {typeof report.transferredToSafe === 'number' && (
                             <>
-                                <div className="text-blue-300 font-bold">{language === 'ar' ? 'المبلغ المورّد للخزينة/الإدارة:' : 'To Safe / Manager:'}</div>
-                                <div className="text-left font-bold text-blue-300">{report.transferredToSafe.toLocaleString('en-US')} {t('egp')}</div>
+                                <div className="text-primary-300 font-bold">{language === 'ar' ? 'المبلغ المورّد للخزينة/الإدارة:' : 'To Safe / Manager:'}</div>
+                                <div className="text-left font-bold text-primary-300">{report.transferredToSafe.toLocaleString('en-US')} {t('egp')}</div>
                             </>
                         )}
                     </div>
@@ -523,42 +530,42 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
             {/* الشريط العلوي للعنوان والمعلومات */}
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs">
-                        <Wallet size={22} />
+                    <div className="w-11 h-11 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                        <Wallet size={20} />
                     </div>
                     <div>
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                            <span>{language === 'ar' ? 'إقفال الدرج والوردية اليومية' : 'Shift & Daily Drawer Closing'}</span>
+                        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+                            {language === 'ar' ? 'تقفيل الوردية والدرج' : 'Shift & Drawer Closing'}
                         </h2>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {language === 'ar' ? 'جرد ومطابقة نقدية الدرج في 30 ثانية وطباعة بون الوردية الحراري' : 'Reconcile drawer cash in 30 seconds & print thermal report'}
+                            {language === 'ar' ? 'جرد ومطابقة نقدية الدرج وطباعة تقرير الوردية الحراري' : 'Reconcile drawer cash & print thermal closing report'}
                         </p>
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                     <button
                         type="button"
                         onClick={() => triggerOpenCashDrawer()}
-                        className="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs cursor-pointer active:scale-95 whitespace-nowrap"
+                        className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                         title="فتح درج النقدية مباشرة لجرد الأموال (F7)"
                     >
-                        <Wallet size={15} className="text-rose-600 dark:text-rose-400" />
+                        <Wallet size={15} className="text-primary-500" />
                         <span>فتح الدرج (F7)</span>
                     </button>
-                    <span className="text-xs font-bold px-3 py-2 rounded-xl bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 flex items-center gap-1.5">
-                        <Clock size={14} className="text-primary-600 dark:text-primary-400" />
+                    <span className="text-xs font-bold px-3 py-2 rounded-xl bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 flex items-center gap-1.5 font-mono">
+                        <Clock size={14} className="text-primary-500" />
                         <span>{today}</span>
                     </span>
-                    <span className="text-xs font-bold px-3 py-2 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-500/30">
+                    <span className="text-xs font-bold px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80">
                         {currentUser?.name || currentUser?.username || 'الكاشير'}
                     </span>
                 </div>
             </div>
 
-            {/* شريط التبويب: تقفيل الوردية الحالية مقابل سجل الإقفال + أزرار السحب والإيداع على اليسار */}
+            {/* شريط التبويب وأزرار الإيداع والسحب */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 shadow-xs">
+                <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
                     <button
                         type="button"
                         onClick={() => setClosingViewTab('close')}
@@ -569,7 +576,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                         }`}
                     >
                         <Award size={15} />
-                        <span>{language === 'ar' ? 'تقفيل الوردية الحالية (30 ثانية)' : 'Close Active Shift'}</span>
+                        <span>{language === 'ar' ? 'تقفيل الوردية' : 'Close Shift'}</span>
                     </button>
                     <button
                         type="button"
@@ -581,7 +588,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                         }`}
                     >
                         <History size={15} />
-                        <span>{language === 'ar' ? `سجل الإقفال والأرشيف (${branchClosingReports.length})` : `Closing History (${branchClosingReports.length})`}</span>
+                        <span>{language === 'ar' ? `سجل الإقفال (${branchClosingReports.length})` : `History (${branchClosingReports.length})`}</span>
                     </button>
                     <button
                         type="button"
@@ -593,11 +600,10 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                         }`}
                     >
                         <Wallet size={15} />
-                        <span>{language === 'ar' ? 'الإيداعات والسحوبات' : 'Deposits & Withdrawals'}</span>
+                        <span>{language === 'ar' ? 'الإيداعات والسحوبات' : 'Drawer Movements'}</span>
                     </button>
                 </div>
 
-                {/* أزرار سحب وإيداع الدرج على اليسار (تُخفى عند فتح تبويب الإيداعات والسحوبات لمنع التكرار) */}
                 {closingViewTab !== 'movements' && (
                 <div className="flex items-center gap-2">
                     <button
@@ -638,81 +644,74 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                ========================================================================= */}
             {closingViewTab === 'close' && (
                 <div className="space-y-6 animate-fade-in">
-                    {/* 1. عرض المؤشرات المالية الـ 5 لتقفيل سريع ودقيق — بحدود هادئة موحدة */}
+                    {/* 1. المؤشرات المالية للوردية */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                        {/* 1. إجمالي مبيعات اليوم */}
-                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                                {language === 'ar' ? 'إجمالي مبيعات الوردية' : 'Total Sales'}
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                                {language === 'ar' ? 'إجمالي المبيعات' : 'Total Sales'}
                             </span>
-                            <div className="text-xl font-bold text-slate-800 dark:text-slate-100 font-mono tracking-tight tabular-nums" dir="ltr">
+                            <div className="text-xl font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
                                 {totalSales.toLocaleString('en-US')} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
 
-                        {/* 2. المتوقع بالدرج كاش */}
-                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                                {language === 'ar' ? 'كاش الدرج المتوقع' : 'Drawer Expected Cash'}
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                                {language === 'ar' ? 'كاش الدرج المتوقع' : 'Expected Cash'}
                             </span>
-                            <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono tracking-tight tabular-nums" dir="ltr">
+                            <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
                                 {expectedCash.toLocaleString('en-US')} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
 
-                        {/* 3. فيزا وإنستاباي */}
-                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                                {language === 'ar' ? 'إنستاباي وفيزا' : 'InstaPay & Cards'}
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                                {language === 'ar' ? 'إنستاباي وفيزا' : 'InstaPay & Visa'}
                             </span>
-                            <div className="text-xl font-bold text-blue-600 dark:text-blue-400 font-mono tracking-tight tabular-nums" dir="ltr">
+                            <div className="text-xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tabular-nums">
                                 {cardTotal.toLocaleString('en-US')} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
 
-                        {/* 4. المحافظ الإلكترونية */}
-                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
                                 {language === 'ar' ? 'المحافظ الإلكترونية' : 'E-Wallets'}
                             </span>
-                            <div className="text-xl font-bold text-rose-600 dark:text-rose-400 font-mono tracking-tight tabular-nums" dir="ltr">
+                            <div className="text-xl font-extrabold text-amber-600 dark:text-amber-400 font-mono tabular-nums">
                                 {walletTotal.toLocaleString('en-US')} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
 
-                        {/* 5. مصروفات الوردية */}
-                        <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/60 col-span-2 sm:col-span-1">
-                            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 block mb-1">
-                                {language === 'ar' ? 'مصروفات ومسحوبات' : 'Expenses & Deductions'}
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5 col-span-2 sm:col-span-1">
+                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                                {language === 'ar' ? 'مصروفات ومسحوبات' : 'Expenses'}
                             </span>
-                            <div className="text-xl font-bold text-rose-600 dark:text-rose-400 font-mono tracking-tight tabular-nums" dir="ltr">
+                            <div className="text-xl font-extrabold text-rose-600 dark:text-rose-400 font-mono tabular-nums">
                                 {totalCashDeductions > 0 ? `-${totalCashDeductions.toLocaleString('en-US')}` : '0'} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
                     </div>
 
-                    {/* 2. بطاقة الجرد الفعلي ومطابقة الخزينة السريعة */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    {/* 2. بطاقة الجرد الفعلي + الأدوات التكميلية بارتفاع متطابق */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                         {/* عمود إدخال الكاش الفعلي الرئيسي */}
-                        <div className="lg:col-span-7 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-sm space-y-4">
+                        <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-xs flex flex-col justify-between gap-4">
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                                <div>
-                                    <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                                        <Wallet size={18} className="text-emerald-500" />
-                                        <span>{language === 'ar' ? 'جرد النقدية بالدرج كاش' : 'Cash Drawer Reconciliation'}</span>
-                                    </h3>
-                                </div>
+                                <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                                    <Wallet size={18} className="text-primary-500" />
+                                    <span>{language === 'ar' ? 'جرد النقدية بالدرج كاش' : 'Cash Drawer Reconciliation'}</span>
+                                </h3>
 
                                 <button
                                     type="button"
                                     onClick={() => setActualCash(String(expectedCash))}
-                                    className="px-3 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                                    className="px-3 py-1.5 rounded-xl bg-primary-500/10 hover:bg-primary-500/20 text-primary-600 dark:text-primary-400 border border-primary-500/25 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                                 >
                                     {language === 'ar' ? `مطابقة تلقائية (${expectedCash.toLocaleString('en-US')} ج.م)` : 'Autofill Match'}
                                 </button>
                             </div>
 
-                            {/* الحقل الأكبر والوحيد لإدخال المبلغ الفعلي في الدرج */}
+                            {/* حقل إدخال المبلغ الفعلي */}
                             <div>
                                 <div className="flex items-center justify-between mb-2">
                                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -721,27 +720,87 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                     <button
                                         type="button"
                                         onClick={() => setShowCashCounter(p => !p)}
-                                        className="text-xs font-bold text-primary-400 hover:text-primary-300 flex items-center gap-1 cursor-pointer transition-colors"
+                                        className="text-xs font-bold text-primary-500 hover:text-primary-400 flex items-center gap-1 cursor-pointer transition-colors"
                                     >
-                                        <span>{showCashCounter ? (language === 'ar' ? 'إخفاء عداد الفئات ▲' : 'Hide Bill Counter') : (language === 'ar' ? 'فتح عداد الفئات الورقية ▼' : 'Open Bill Counter')}</span>
+                                        <span>{showCashCounter ? (language === 'ar' ? 'إخفاء عداد الفئات ▲' : 'Hide Bill Counter') : (language === 'ar' ? 'عداد الفئات الورقية ▼' : 'Bill Counter')}</span>
                                     </button>
                                 </div>
 
                                 {showCashCounter && (
-                                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-3 animate-fade-in">
-                                        {[200, 100, 50, 20, 10, 5].map(denom => (
-                                            <div key={denom} className="flex items-center justify-between bg-white dark:bg-slate-900/80 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80">
-                                                <span className="font-bold text-xs text-slate-700 dark:text-slate-200 font-mono">{denom} ج.م</span>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    value={billCounts[denom] || ''}
-                                                    onChange={e => updateBillCount(denom, parseInt(e.target.value) || 0)}
-                                                    placeholder="0"
-                                                    className="w-16 px-2 py-1 text-center font-bold text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:border-primary-500 font-mono"
-                                                />
-                                            </div>
-                                        ))}
+                                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 mb-3 space-y-3 animate-fade-in">
+                                        <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-200/80 dark:border-slate-700/70">
+                                            <span className="font-bold text-slate-600 dark:text-slate-300">
+                                                {language === 'ar' ? 'إجمالي الفئات المعدودة:' : 'Bills Total:'}{' '}
+                                                <span className="font-mono font-extrabold text-primary-600 dark:text-primary-400">
+                                                    {billCounterTotal.toLocaleString('en-US')} {t('egp')}
+                                                </span>
+                                            </span>
+                                            {billCounterTotal > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={resetBillCounts}
+                                                    className="text-[11px] font-bold text-rose-500 hover:text-rose-400 px-2 py-0.5 rounded-lg hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                                >
+                                                    {language === 'ar' ? 'تصفير الكل' : 'Reset All'}
+                                                </button>
+                                            )}
+                                        </div>
+
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                            {[200, 100, 50, 20, 10, 5].map(denom => {
+                                                const count = billCounts[denom] || 0;
+                                                const subtotal = denom * count;
+                                                return (
+                                                    <div
+                                                        key={denom}
+                                                        className={`p-2.5 rounded-xl border transition-colors space-y-2 ${
+                                                            count > 0
+                                                                ? 'bg-primary-50/70 dark:bg-primary-950/25 border-primary-400/50 dark:border-primary-500/40'
+                                                                : 'bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-700/80'
+                                                        }`}
+                                                    >
+                                                        <div className="flex items-center justify-between">
+                                                            <span className="font-extrabold text-xs text-slate-800 dark:text-slate-100 font-mono">
+                                                                {denom} <span className="text-[10px] font-semibold text-slate-400">{t('egp')}</span>
+                                                            </span>
+                                                            <span className={`font-mono text-[11px] font-bold tabular-nums ${
+                                                                subtotal > 0 ? 'text-primary-600 dark:text-primary-400' : 'text-slate-400 dark:text-slate-500'
+                                                            }`}>
+                                                                {subtotal.toLocaleString('en-US')}
+                                                            </span>
+                                                        </div>
+
+                                                        <div className="flex items-center gap-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => updateBillCount(denom, count + 1)}
+                                                                className="w-7 h-7 rounded-lg bg-primary-600/10 hover:bg-primary-600 text-primary-600 dark:text-primary-400 hover:text-white font-bold text-sm flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                                                                aria-label={`+${denom}`}
+                                                            >
+                                                                +
+                                                            </button>
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                value={count || ''}
+                                                                onChange={e => updateBillCount(denom, parseInt(e.target.value) || 0)}
+                                                                placeholder="0"
+                                                                className="w-full h-7 px-1.5 text-center font-bold text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:border-primary-500 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => updateBillCount(denom, count - 1)}
+                                                                disabled={count <= 0}
+                                                                className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-sm flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+                                                                aria-label={`-${denom}`}
+                                                            >
+                                                                −
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 )}
 
@@ -751,7 +810,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                         step="any"
                                         value={actualCash}
                                         onChange={(e) => setActualCash(e.target.value)}
-                                        className="w-full px-5 py-4 pl-16 text-3xl font-black rounded-2xl border-2 border-emerald-500/40 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-emerald-500 outline-none transition-all font-mono tracking-tight [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                                        className="w-full px-5 py-4 pl-16 text-3xl font-black rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-primary-500 outline-none transition-colors font-mono tracking-tight [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                         placeholder={expectedCash > 0 ? expectedCash.toFixed(2) : "0.00"}
                                         autoFocus
                                     />
@@ -761,46 +820,46 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                 </div>
                             </div>
 
-                            {/* مؤشر الفرق الفوري الواضح */}
-                            <div className={`p-4 rounded-2xl border transition-all flex items-center justify-between ${
+                            {/* مؤشر الفرق الفوري */}
+                            <div className={`p-3.5 rounded-xl border transition-all flex items-center justify-between ${
                                 status === 'matched'
-                                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                                    ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400'
                                     : status === 'shortage'
-                                    ? 'bg-rose-500/10 border-rose-500/30 text-rose-400'
-                                    : 'bg-blue-500/10 border-blue-500/30 text-blue-400'
+                                    ? 'bg-rose-500/10 border-rose-500/25 text-rose-600 dark:text-rose-400'
+                                    : 'bg-primary-500/10 border-primary-500/25 text-primary-600 dark:text-primary-400'
                             }`}>
                                 <div className="space-y-0.5">
-                                    <span className="text-xs font-black block">
-                                        {status === 'matched' && (language === 'ar' ? 'نقدية الدرج مطابقة تماماً للمتوقع' : 'Drawer Cash Matches Perfectly')}
-                                        {status === 'shortage' && (language === 'ar' ? 'يوجد عجز في نقدية الدرج' : 'Cash Shortage in Drawer')}
-                                        {status === 'surplus' && (language === 'ar' ? '+ يوجد فائض في نقدية الدرج' : 'Cash Surplus in Drawer')}
+                                    <span className="text-xs font-bold block">
+                                        {status === 'matched' && (language === 'ar' ? 'نقدية الدرج مطابقة للمتوقع' : 'Drawer Cash Matches')}
+                                        {status === 'shortage' && (language === 'ar' ? 'يوجد عجز في نقدية الدرج' : 'Cash Shortage')}
+                                        {status === 'surplus' && (language === 'ar' ? 'يوجد فائض في نقدية الدرج' : 'Cash Surplus')}
                                     </span>
                                     <span className="text-[11px] opacity-80">
-                                        {language === 'ar' ? `المتوقع بالدرج: ${expectedCash.toLocaleString('en-US')} ج.م • الفعلي: ${(actualCash !== '' ? actualCashNum : expectedCash).toLocaleString('en-US')} ج.م` : `Expected: ${expectedCash} • Actual: ${actualCashNum}`}
+                                        {language === 'ar' ? `المتوقع: ${expectedCash.toLocaleString('en-US')} ج.م • الفعلي: ${(actualCash !== '' ? actualCashNum : expectedCash).toLocaleString('en-US')} ج.م` : `Expected: ${expectedCash} • Actual: ${actualCashNum}`}
                                     </span>
                                 </div>
 
-                                <div className="text-2xl font-black font-mono" dir="ltr">
+                                <div className="text-xl font-black font-mono">
                                     {diff > 0 ? `+${diff.toLocaleString('en-US')}` : diff.toLocaleString('en-US')} {t('egp')}
                                 </div>
                             </div>
 
-                            {/* زر تأكيد الإقفال الأساسي */}
+                            {/* زر تأكيد الإقفال */}
                             <button
                                 type="button"
                                 onClick={handleClose}
-                                className="w-full py-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 border border-emerald-600/40 text-white font-bold text-sm shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+                                className="w-full py-3.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
                             >
-                                <Check size={20} className="stroke-[2.5]" />
-                                <span>{language === 'ar' ? 'اعتماد الإقفال وطباعة تقرير الوردية (Thermal 80mm)' : 'Confirm Shift Closing & Print Thermal Report'}</span>
+                                <Check size={18} className="stroke-[2.5]" />
+                                <span>{language === 'ar' ? 'اعتماد الإقفال وطباعة تقرير الوردية' : 'Confirm Closing & Print Report'}</span>
                             </button>
                         </div>
 
-                        {/* العمود الأيسر: الإعدادات والأدوات التكميلية */}
-                        <div className="lg:col-span-5 space-y-4">
-                            {/* بطاقة الرصيد الافتتاحي وتعديله */}
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4.5 space-y-3 shadow-xs">
-                                <div className="flex items-center justify-between">
+                        {/* العمود الأيسر: بطاقة موحدة بارتفاع متطابق (الرصيد الافتتاحي + الملاحظات + X-Report) */}
+                        <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-xs flex flex-col justify-between gap-4">
+                            {/* الرصيد الافتتاحي */}
+                            <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
+                                <div className="flex items-center justify-between gap-2">
                                     <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
                                         {language === 'ar' ? 'الرصيد الافتتاحي للدرج' : 'Opening Balance'}
                                     </span>
@@ -830,13 +889,13 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                         </div>
                                     ) : (
                                         <div className="flex items-center gap-2">
-                                            <span className="text-sm font-black font-mono text-slate-800 dark:text-slate-100">
+                                            <span className="text-sm font-black font-mono text-slate-900 dark:text-slate-100">
                                                 {baseOpeningBalance.toLocaleString('en-US')} {t('egp')}
                                             </span>
                                             <button
                                                 type="button"
                                                 onClick={() => { setOpeningInput(String(baseOpeningBalance)); setEditingOpening(true); }}
-                                                className="px-2 py-0.5 rounded-lg border border-slate-600 hover:bg-slate-800 text-slate-300 text-[11px] font-bold cursor-pointer"
+                                                className="px-2.5 py-1 rounded-lg border border-primary-500/25 bg-primary-500/10 hover:bg-primary-500/20 text-primary-600 dark:text-primary-400 text-[11px] font-bold cursor-pointer transition-colors"
                                             >
                                                 تعديل
                                             </button>
@@ -845,57 +904,56 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                 </div>
                             </div>
 
-                            {/* ملاحظات الإقفال وطباعة تقرير جرد مؤقت X-Report */}
-                            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-4.5 space-y-3 shadow-xs">
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                                        {language === 'ar' ? 'ملاحظات الإقفال (اختياري):' : 'Closing Notes:'}
-                                    </label>
-                                    <textarea
-                                        value={notes}
-                                        onChange={(e) => setNotes(e.target.value)}
-                                        className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-200 outline-none focus:border-primary-500 resize-none h-14"
-                                        placeholder={language === 'ar' ? 'أضف أي ملاحظات خاصة بوردية اليوم...' : 'Notes...'}
-                                    />
-                                </div>
-
-                                <button
-                                    type="button"
-                                    onClick={() => {
-                                        printXReportThermal(
-                                            {
-                                                openingBalance: baseOpeningBalance || 0,
-                                                cashSales: cashSales || 0,
-                                                deposits: deposits || 0,
-                                                withdrawals: withdrawals || 0,
-                                                totalExpenses: totalCashDeductions || 0,
-                                                expectedCash: expectedCash || 0,
-                                                walletSales: walletTotal || 0,
-                                                cardSales: cardTotal || 0,
-                                                creditSales: effectiveCreditForClosing || 0,
-                                                includeDebts: includeDebtsInClosing,
-                                                totalClosingAmount: finalClosingAmount || 0,
-                                                actualCash: actualCashNum || 0,
-                                                difference: diff || 0,
-                                                status: status || 'matched',
-                                                retainedInDrawer: retainedInDrawer,
-                                                transferredToSafe: transferredToSafe,
-                                                cashierName: currentUser?.name,
-                                            },
-                                            {
-                                                shopName: state.settings.shopName,
-                                                phone: state.settings.phone,
-                                                address: state.settings.address,
-                                            },
-                                            currentUser?.name
-                                        );
-                                    }}
-                                    className="w-full py-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-95"
-                                >
-                                    <Printer size={15} />
-                                    <span>{language === 'ar' ? 'طباعة تقرير جرد مؤقت (X-Report)' : 'Print Mid-Shift X-Report'}</span>
-                                </button>
+                            {/* ملاحظات الإقفال */}
+                            <div className="flex-1 flex flex-col">
+                                <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1.5">
+                                    {language === 'ar' ? 'ملاحظات الإقفال (اختياري):' : 'Closing Notes (Optional):'}
+                                </label>
+                                <textarea
+                                    value={notes}
+                                    onChange={(e) => setNotes(e.target.value)}
+                                    className="w-full flex-1 min-h-[110px] px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-200 outline-none focus:border-primary-500 resize-none"
+                                    placeholder={language === 'ar' ? 'أضف أي ملاحظات خاصة بوردية اليوم...' : 'Notes...'}
+                                />
                             </div>
+
+                            {/* زر طباعة تقرير جرد مؤقت X-Report */}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    printXReportThermal(
+                                        {
+                                            openingBalance: baseOpeningBalance || 0,
+                                            cashSales: cashSales || 0,
+                                            deposits: deposits || 0,
+                                            withdrawals: withdrawals || 0,
+                                            totalExpenses: totalCashDeductions || 0,
+                                            expectedCash: expectedCash || 0,
+                                            walletSales: walletTotal || 0,
+                                            cardSales: cardTotal || 0,
+                                            creditSales: effectiveCreditForClosing || 0,
+                                            includeDebts: includeDebtsInClosing,
+                                            totalClosingAmount: finalClosingAmount || 0,
+                                            actualCash: actualCashNum || 0,
+                                            difference: diff || 0,
+                                            status: status || 'matched',
+                                            retainedInDrawer: retainedInDrawer,
+                                            transferredToSafe: transferredToSafe,
+                                            cashierName: currentUser?.name,
+                                        },
+                                        {
+                                            shopName: state.settings.shopName,
+                                            phone: state.settings.phone,
+                                            address: state.settings.address,
+                                        },
+                                        currentUser?.name
+                                    );
+                                }}
+                                className="w-full py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                            >
+                                <Printer size={15} className="text-primary-500" />
+                                <span>{language === 'ar' ? 'طباعة تقرير جرد مؤقت (X-Report)' : 'Print Mid-Shift X-Report'}</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -938,7 +996,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                                 <td className="px-5 py-3 font-mono text-slate-600 dark:text-slate-300">{r.date}</td>
                                                 <td className="px-5 py-3 font-bold text-slate-800 dark:text-slate-200">{r.expectedCash.toLocaleString('en-US')} {t('egp')}</td>
                                                 <td className="px-5 py-3 font-bold text-rose-600 dark:text-rose-300">{r.actualCash.toLocaleString('en-US')} {t('egp')}</td>
-                                                <td className={`px-5 py-3 font-bold ${r.difference === 0 ? 'text-emerald-600 dark:text-emerald-400' : r.difference < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-blue-600 dark:text-blue-400'}`}>
+                                                <td className={`px-5 py-3 font-bold ${r.difference === 0 ? 'text-emerald-600 dark:text-emerald-400' : r.difference < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-primary-600 dark:text-primary-400'}`}>
                                                     {r.difference > 0 ? '+' : ''}{r.difference.toLocaleString('en-US')} {t('egp')}
                                                 </td>
                                                 <td className="px-5 py-3 font-mono font-bold text-emerald-600 dark:text-emerald-400">
@@ -948,7 +1006,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                                     <span className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${
                                                         r.status === 'matched' ? 'bg-emerald-950 text-emerald-300 border border-emerald-500/30' :
                                                         r.status === 'shortage' ? 'bg-rose-950 text-rose-300 border border-rose-500/30' :
-                                                        'bg-blue-950 text-blue-300 border border-blue-500/30'
+                                                        'bg-primary-950 text-primary-300 border border-primary-500/30'
                                                     }`}>
                                                         {t(r.status)}
                                                     </span>

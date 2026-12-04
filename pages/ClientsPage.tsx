@@ -325,7 +325,7 @@ export const Clients = () => {
 
     // مشاركة كشف الحساب عبر الواتساب
     const handleWhatsAppStatement = (customer: Customer) => {
-        const shop = state.settings.shopName || 'RaiZon Pro';
+        const shop = state.settings.shopName || 'فلير وان';
         const debt = Number(customer.balance || 0);
                 const purchases = Number(customer.totalSpent || 0).toLocaleString('en-US') + ' ج.م';
 
@@ -372,77 +372,77 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
     };
 
     return (
-        <div className="space-y-6 pb-12 animate-fade-in text-right font-sans" dir="rtl">
-            {/* الترويسة وأزرار التحكم والفلترة — فلير وان */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-xs">
-                <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs shrink-0">
+        <div className="space-y-5 pb-12 animate-fade-in text-right font-sans" dir="rtl">
+            {/* الهيدر الموحد */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
                         <Users size={22} />
                     </div>
                     <div>
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">قاعدة بيانات وسجل العملاء</h2>
-                            <span className="px-2.5 py-0.5 rounded-md text-[10px] font-bold bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20">
-                                فلير وان · Flare One
-                            </span>
-                        </div>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                            {language === 'ar' ? 'إدارة العملاء، حسابات الآجل، ملفات VIP، السقوف الائتمانية وسندات القبض والسداد' : 'Manage customers, credit accounts, VIP profiles, limits and settlements'}
+                        <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                            {language === 'ar' ? 'سجل العملاء' : 'Customers'}
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                            {language === 'ar' ? 'إدارة بيانات العملاء وحسابات الآجل والسداد' : 'Manage customers, credit accounts, and settlements'}
                         </p>
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-                    {/* زر إضافة عميل جديد */}
-                    <button
-                        type="button"
-                        onClick={() => { 
-                            setShowModal(true); 
-                            setIsEditing(false); 
-                            setForm({ id: 0, name: '', phone: '', isVip: false, creditLimit: 0, balance: 0, notes: '' }); 
-                        }}
-                        className="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                        <Plus size={16} />
-                        <span>{language === 'ar' ? 'عميل جديد' : 'New Client'}</span>
-                    </button>
-
-                    {/* زر تصدير Excel */}
+                <div className="flex items-center gap-2.5 flex-wrap">
                     <button
                         type="button"
                         onClick={handleExportExcel}
-                        className="p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all active:scale-95 cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
                         title={language === 'ar' ? 'تصدير سجل العملاء إلى Excel' : 'Export to Excel'}
                     >
-                        <FileText size={16} />
+                        <FileText size={15} className="text-emerald-600 dark:text-emerald-400" />
+                        <span>Excel</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => {
+                            setShowModal(true);
+                            setIsEditing(false);
+                            setForm({ id: 0, name: '', phone: '', isVip: false, creditLimit: 0, balance: 0, notes: '' });
+                        }}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-sm transition-colors cursor-pointer"
+                    >
+                        <Plus size={18} />
+                        <span>{language === 'ar' ? 'عميل جديد' : 'New Client'}</span>
                     </button>
                 </div>
             </div>
 
-            {/* بطاقات المؤشرات العلوية التفاعلية (1-Click KPI Cards) */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            {/* بطاقات الملخص الـ 3 */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* إجمالي العملاء */}
                 <button
                     type="button"
                     onClick={() => { setClientFilter('all'); setFilterDebtOnly(false); }}
-                    className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+                    className={`text-right rounded-2xl p-4 border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         clientFilter === 'all' && !filterDebtOnly
-                            ? 'bg-blue-500/10 border-2 border-blue-500 ring-2 ring-blue-500/20 shadow-md shadow-blue-900/20'
-                            : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 hover:-translate-y-0.5'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
-                    <div className="flex items-center justify-between mb-2.5">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{language === 'ar' ? 'إجمالي العملاء' : 'Total Clients'}</span>
-                        <span className="w-8 h-8 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'إجمالي العملاء' : 'Total Clients'}
+                        </span>
+                        <span className="w-8 h-8 rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">
                             <Users size={16} />
                         </span>
                     </div>
-                    <div className="text-xl md:text-2xl font-black font-mono text-blue-400 tracking-tight">
-                        {clientStats.total} <span className="text-xs font-normal text-slate-400">عميل</span>
+                    <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                        <span className="text-2xl font-extrabold tabular-nums text-slate-900 dark:text-white">
+                            {clientStats.total}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-400">{language === 'ar' ? 'عميل' : 'clients'}</span>
                     </div>
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-                        <span className="text-slate-500 dark:text-slate-400 font-semibold">قاعدة البيانات</span>
-                        <span className="text-blue-400 font-bold">عرض الكل</span>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {language === 'ar' ? 'إجمالي الحسابات المسجلة' : 'Total registered'}
                     </div>
                 </button>
 
@@ -450,24 +450,28 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                 <button
                     type="button"
                     onClick={() => { setClientFilter('debt'); setFilterDebtOnly(true); }}
-                    className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
+                    className={`text-right rounded-2xl p-4 border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         clientFilter === 'debt'
-                            ? 'bg-rose-500/10 border-2 border-rose-500 ring-2 ring-rose-500/20 shadow-md shadow-rose-900/20'
-                            : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-rose-500/40 hover:-translate-y-0.5'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
-                    <div className="flex items-center justify-between mb-2.5">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{language === 'ar' ? 'عليهم مديونيات' : 'Debtors'}</span>
-                        <span className="w-8 h-8 rounded-xl bg-rose-500/10 text-rose-500 border border-rose-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'عليهم مديونيات' : 'Debtors'}
+                        </span>
+                        <span className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
                             <AlertCircle size={16} />
                         </span>
                     </div>
-                    <div className="text-xl md:text-2xl font-black font-mono text-rose-500 tracking-tight">
-                        {clientStats.debtCount} <span className="text-xs font-normal text-rose-500/80">عميل</span>
+                    <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                        <span className="text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+                            {clientStats.debtCount}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-400">{language === 'ar' ? 'عميل' : 'clients'}</span>
                     </div>
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-                        <span className="text-slate-500 dark:text-slate-400 font-semibold">حسابات آجلة</span>
-                        <span className="text-rose-400 font-bold">تصفية</span>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {language === 'ar' ? 'حسابات آجلة مفتوحة' : 'Open credit accounts'}
                     </div>
                 </button>
 
@@ -475,133 +479,122 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                 <button
                     type="button"
                     onClick={() => { setClientFilter('debt'); setFilterDebtOnly(true); }}
-                    className={`relative text-right overflow-hidden rounded-2xl p-4 shadow-sm transition-all duration-200 cursor-pointer group ${
-                        clientFilter === 'debt'
-                            ? 'bg-red-500/10 border-2 border-red-500 ring-2 ring-red-500/20 shadow-md shadow-red-900/20'
-                            : 'bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 hover:border-red-500/40 hover:-translate-y-0.5'
-                    }`}
+                    className="text-right rounded-2xl p-4 border border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600 transition-colors cursor-pointer bg-white dark:bg-slate-800/80"
                 >
-                    <div className="flex items-center justify-between mb-2.5">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">{language === 'ar' ? 'إجمالي المديونية' : 'Total Debt'}</span>
-                        <span className="w-8 h-8 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20 flex items-center justify-center text-sm group-hover:scale-110 transition-transform">
+                    <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'إجمالي المديونية' : 'Total Debt'}
+                        </span>
+                        <span className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
                             <DollarSign size={16} />
                         </span>
                     </div>
-                    <div className="text-xl md:text-2xl font-black font-mono text-red-500 tracking-tight">
-                        {formatNumber(clientStats.totalDebt)} <span className="text-xs font-normal text-red-500/80">{t('egp')}</span>
+                    <div className="mt-2 flex items-baseline gap-1.5 font-mono">
+                        <span className="text-2xl font-extrabold tabular-nums text-rose-600 dark:text-rose-400">
+                            {formatNumber(clientStats.totalDebt)}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
                     </div>
-                    <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-100 dark:border-slate-800/80 text-[11px]">
-                        <span className="text-slate-500 dark:text-slate-400 font-semibold">مستحق التحصيل</span>
-                        <span className="text-red-400 font-bold">سندات القبض</span>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {language === 'ar' ? 'إجمالي المستحق للتحصيل' : 'Total receivable'}
                     </div>
                 </button>
             </div>
 
-            {/* شريط البحث السريع وكبسولات الفلترة الحية (Search & Pills Bar) */}
-            <div className="bg-white/80 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 p-4 rounded-3xl space-y-3 shadow-sm backdrop-blur-xl">
-                <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            {/* بطاقة الجدول + شريط البحث والفلترة المدمج */}
+            <Card className="overflow-hidden">
+                <div className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700/70">
                     <div className="relative flex-1 max-w-md">
-                        <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+                        <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
                         <input
                             type="text"
                             placeholder={language === 'ar' ? 'بحث باسم العميل، الهاتف، أو كود الحساب...' : 'Search by name, phone, code...'}
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="w-full pr-10 pl-8 py-2 text-xs font-semibold rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 transition-all"
+                            className="w-full pr-10 pl-8 py-2 text-sm rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition"
                         />
                         {search && (
                             <button
                                 type="button"
                                 onClick={() => setSearch('')}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
                             >
-                                <X size={15} />
+                                <X size={14} />
                             </button>
                         )}
                     </div>
 
-                    <div className="text-xs font-bold text-slate-400 flex items-center gap-2">
-                        <span>{language === 'ar' ? 'النتائج المطابقة:' : 'Results:'}</span>
-                        <span className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 text-cyan-400 font-mono text-xs font-black">
+                    <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
+                        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/70 text-xs font-bold">
+                            {[
+                                { id: 'all', label: language === 'ar' ? 'الكل' : 'All', count: clientStats.total },
+                                { id: 'debt', label: language === 'ar' ? 'مديونيات' : 'Debtors', count: clientStats.debtCount },
+                                { id: 'clear', label: language === 'ar' ? 'مسددة' : 'Clear', count: clientStats.clearCount },
+                            ].map(pill => {
+                                const active = clientFilter === pill.id;
+                                return (
+                                    <button
+                                        key={pill.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setClientFilter(pill.id as any);
+                                            if (pill.id === 'debt') setFilterDebtOnly(true);
+                                            else setFilterDebtOnly(false);
+                                        }}
+                                        className={`px-3 py-1.5 rounded-lg inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                            active
+                                                ? 'bg-primary-600 text-white shadow-xs'
+                                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        <span>{pill.label}</span>
+                                        <span className={`px-1.5 py-0.5 rounded-full font-mono text-[10px] ${
+                                            active
+                                                ? 'bg-white/20 text-white'
+                                                : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                                        }`}>
+                                            {pill.count}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+
+                        <span className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700/70 text-slate-500 dark:text-slate-400 font-mono text-xs font-bold">
                             {filtered.length} {language === 'ar' ? 'عميل' : 'clients'}
                         </span>
                     </div>
                 </div>
 
-                {/* كبسولات فلتر العملاء مع العدادات الحية */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-slate-200/60 dark:border-slate-800/80 text-xs">
-                    <span className="text-slate-500 dark:text-slate-400 text-xs font-bold ml-1 flex items-center gap-1">
-                        <Filter size={13} />
-                        <span>تصنيف العملاء:</span>
-                    </span>
-
-                    {[
-                        { id: 'all', label: language === 'ar' ? 'الكل' : 'All', count: clientStats.total },
-                        { id: 'debt', label: language === 'ar' ? 'مديونيات معلقة' : 'Debtors', count: clientStats.debtCount },
-                        { id: 'clear', label: language === 'ar' ? 'حسابات مسددة' : 'Clear', count: clientStats.clearCount },
-                    ].map(pill => {
-                        const active = clientFilter === pill.id;
-                        return (
-                            <button
-                                key={pill.id}
-                                type="button"
-                                onClick={() => {
-                                    setClientFilter(pill.id as any);
-                                    if (pill.id === 'debt') setFilterDebtOnly(true);
-                                    else setFilterDebtOnly(false);
-                                }}
-                                className={`px-3 py-1.5 rounded-xl font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                                    active
-                                        ? 'bg-cyan-600 text-white border border-cyan-500 shadow-md shadow-cyan-900/20'
-                                        : 'bg-slate-100 dark:bg-slate-950/60 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
-                                }`}
-                            >
-                                <span>{pill.label}</span>
-                                <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-black ${
-                                    active
-                                        ? 'bg-white/20 text-white'
-                                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                                }`}>
-                                    {pill.count}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-
-            {/* جدول العملاء والمديونيات */}
-            <div className="rounded-3xl bg-white dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800/80 overflow-hidden shadow-xl backdrop-blur-md">
                 <div className="overflow-x-auto">
                     <table className="w-full text-right text-xs">
-                        <thead className="bg-slate-50 dark:bg-slate-950/60 text-slate-600 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800 text-[11px] font-black uppercase tracking-wider">
+                        <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700/70 text-[11px] font-bold">
                             <tr>
-                                <th className="py-3.5 px-4 font-black">#</th>
-                                <th className="py-3.5 px-4 font-black">{t('customer_name')}</th>
-                                <th className="py-3.5 px-4 font-black">{t('phone')}</th>
-                                <th className="py-3.5 px-4 font-black text-center">{language === 'ar' ? 'الرصيد المستحق (المديونية)' : 'Debt Balance'}</th>
-                                <th className="py-3.5 px-4 font-black text-center">{language === 'ar' ? 'إجمالي المشتريات' : 'Total Spent'}</th>
-                                <th className="py-3.5 px-4 font-black text-center">{t('actions')}</th>
+                                <th className="py-3.5 px-4">#</th>
+                                <th className="py-3.5 px-4">{t('customer_name')}</th>
+                                <th className="py-3.5 px-4">{t('phone')}</th>
+                                <th className="py-3.5 px-4 text-center">{language === 'ar' ? 'الرصيد المستحق (المديونية)' : 'Debt Balance'}</th>
+                                <th className="py-3.5 px-4 text-center">{language === 'ar' ? 'إجمالي المشتريات' : 'Total Spent'}</th>
+                                <th className="py-3.5 px-4 text-center">{t('actions')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70 font-medium">
                             {paginatedClients.map(c => {
                                 const hasDebt = (c.balance || 0) > 0;
                                 return (
-                                    <tr 
-                                        key={c.id} 
-                                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+                                    <tr
+                                        key={c.id}
+                                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors cursor-pointer"
                                         onClick={() => { setSelectedCustomer(c); setLedgerTab('ledger'); }}
                                     >
-                                        <td className="py-3 px-3 font-mono font-bold text-slate-500">#{c.id}</td>
-                                        <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                                            
-                                            <span>{c.name}</span>
+                                        <td className="py-3.5 px-4 font-mono font-bold text-slate-400">#{c.id}</td>
+                                        <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-slate-100">
+                                            {c.name}
                                         </td>
-                                        <td className="py-3 px-3 font-mono text-slate-600 dark:text-slate-300" dir="ltr">{c.phone}</td>
-                                        <td className="py-3 px-3 font-mono">
+                                        <td className="py-3.5 px-4 font-mono text-slate-600 dark:text-slate-300" dir="ltr">{c.phone}</td>
+                                        <td className="py-3.5 px-4 text-center font-mono">
                                             {hasDebt ? (
-                                                <span className="text-xs font-bold text-rose-500 dark:text-rose-400">
+                                                <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
                                                     {formatNumber(c.balance || 0)} {t('egp')}
                                                 </span>
                                             ) : (
@@ -610,10 +603,10 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="py-3 px-3 font-mono font-bold text-slate-800 dark:text-slate-200">
+                                        <td className="py-3.5 px-4 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
                                             {formatNumber(c.totalSpent || 0)} {t('egp')}
                                         </td>
-                                        <td className="py-3 px-3 text-left" onClick={e => e.stopPropagation()}>
+                                        <td className="py-3.5 px-4 text-center" onClick={e => e.stopPropagation()}>
                                             <div className="inline-flex items-center gap-1.5">
                                                 {c.phone && (
                                                     <button
@@ -622,11 +615,11 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                                                             e.stopPropagation();
                                                             const clean = c.phone.replace(/[^\d]/g, '');
                                                             const p = clean.startsWith('0') ? `2${clean}` : clean;
-                                                            const msg = encodeURIComponent(`مرحباً أستاذ ${c.name}، يسعدنا تواصلكم دائماً مع ${state.settings?.shopName || 'المتجر'}!`);
+                                                            const msg = encodeURIComponent(`مرحباً أستاذ ${c.name}، يسعدنا تواصلكم دائماً مع ${state.settings?.shopName || 'فلير وان'}!`);
                                                             window.open(`https://wa.me/${p}?text=${msg}`, '_blank');
                                                         }}
                                                         title="مراسلة واتساب"
-                                                        className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 dark:text-emerald-300 font-bold text-[11px] border border-emerald-300/40 transition-all cursor-pointer"
+                                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 dark:text-emerald-300 font-bold text-[11px] border border-emerald-300/40 transition-colors cursor-pointer"
                                                     >
                                                         <WhatsAppIcon size={14} />
                                                         <span>واتساب</span>
@@ -635,7 +628,7 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                                                 <button
                                                     type="button"
                                                     onClick={() => { setSelectedCustomer(c); setLedgerTab('ledger'); }}
-                                                    className="px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:hover:bg-sky-900 dark:text-sky-300 font-bold text-[11px] border border-sky-300/40 transition-all cursor-pointer"
+                                                    className="px-2.5 py-1 rounded-lg bg-primary-50 hover:bg-primary-100 text-primary-700 dark:bg-primary-950/60 dark:hover:bg-primary-900 dark:text-primary-300 font-bold text-[11px] border border-primary-300/40 transition-colors cursor-pointer"
                                                     title="فتح كشف الحساب والآجل"
                                                 >
                                                     {language === 'ar' ? 'كشف الحساب' : 'Ledger'}
@@ -655,7 +648,7 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                                                         setIsEditing(true);
                                                         setShowModal(true);
                                                     }}
-                                                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                                                    className="p-1.5 rounded-lg text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                                                     title={t('edit')}
                                                 >
                                                     <CustomEditIcon size={15}/>
@@ -663,7 +656,7 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                                                 <button
                                                     type="button"
                                                     onClick={() => setCustomerToDelete(c)}
-                                                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                                                    className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
                                                     title={t('delete')}
                                                 >
                                                     <Trash2 size={14}/>
@@ -675,23 +668,23 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                             })}
                             {filtered.length === 0 && (
                                 <tr>
-                                    <td colSpan={8} className="py-8 p-0">
+                                    <td colSpan={6} className="py-8 p-0">
                                         <EmptyState
                                             icon={Users}
                                             title={language === 'ar' ? 'سجل العملاء فارغ' : 'No customers found'}
                                             description={language === 'ar' ? 'لم يتم تسجيل أي عملاء بعد، أضف أول عميل لإدارة الحسابات والديون.' : 'No customers registered yet. Add your first customer to manage accounts and debts.'}
                                             action={
-                                                <Button 
-                                                    variant="primary" 
-                                                    onClick={() => { 
-                                                        setIsEditing(false); 
-                                                        setForm({ id: 0, name: '', phone: '', isVip: false, creditLimit: 0, balance: 0, notes: '' }); 
-                                                        setShowModal(true); 
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsEditing(false);
+                                                        setForm({ id: 0, name: '', phone: '', isVip: false, creditLimit: 0, balance: 0, notes: '' });
+                                                        setShowModal(true);
                                                     }}
-                                                    className="text-xs py-2 px-5 shadow-sm font-bold"
+                                                    className="inline-flex items-center gap-1.5 text-xs py-2.5 px-5 bg-primary-600 hover:bg-primary-700 text-white rounded-xl font-bold transition-colors cursor-pointer"
                                                 >
                                                     <Plus size={15} /> {language === 'ar' ? 'إضافة أول عميل' : 'Add First Customer'}
-                                                </Button>
+                                                </button>
                                             }
                                         />
                                     </td>
@@ -720,7 +713,7 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                             >
                                 {language === 'ar' ? 'السابق' : 'Previous'}
                             </button>
-                            <span className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono border border-emerald-500/20">
+                            <span className="px-3 py-1.5 rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400 font-mono border border-primary-500/20">
                                 {currentPage} / {totalPages}
                             </span>
                             <button
@@ -734,7 +727,7 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                         </div>
                     </div>
                 )}
-            </div>
+            </Card>
 
             {/* نافذة ملف العميل وكشف الحساب والآجل التفصيلية الموحدة */}
             {selectedCustomer && (

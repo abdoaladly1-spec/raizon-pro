@@ -400,270 +400,212 @@ export const NotificationsPage = ({
     };
 
     return (
-        <div className="space-y-6 animate-fade-in pb-20">
-            {/* Header & Controls */}
-            <div className="relative overflow-hidden rounded-2xl p-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
-                <div className="relative flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                    <div className="flex items-center gap-3.5">
-                        <div className="relative w-12 h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                            <Bell size={22} />
-                            {unreadCount > 0 && (
-                                <span className="absolute -top-1 -end-1 w-3 h-3 rounded-full bg-rose-500 border-2 border-white dark:border-slate-900" />
+        <div className="space-y-5 animate-fade-in pb-20">
+            {/* الهيدر الموحد */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="relative w-11 h-11 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+                        <Bell size={22} />
+                        {unreadCount > 0 && (
+                            <span className="absolute -top-1 -end-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-950" />
+                        )}
+                    </div>
+
+                    <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                                {language === 'ar' ? 'الإشعارات والتنبيهات' : 'Notifications'}
+                            </h2>
+
+                            {unreadCount > 0 ? (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20">
+                                    {unreadCount} {language === 'ar' ? 'غير مقروء' : 'unread'}
+                                </span>
+                            ) : (
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                    <Check size={12} />
+                                    <span>{language === 'ar' ? 'الكل مقروء' : 'All read'}</span>
+                                </span>
                             )}
                         </div>
 
-                        <div>
-                            <div className="flex items-center gap-2.5 flex-wrap">
-                                <h2 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight">
-                                    {language === 'ar' ? 'مركز الإشعارات والتنبيهات الذكية' : 'Notifications & Alerts Hub'}
-                                </h2>
-
-                                {/* عداد الإشعارات غير المقروءة (Notification Badge Counter) */}
-                                {unreadCount > 0 ? (
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 animate-pulse">
-                                        <span className="w-2 h-2 rounded-full bg-rose-500" />
-                                        <span>
-                                            {unreadCount} {language === 'ar' ? 'جديد غير مقروء' : 'New unread'}
-                                        </span>
-                                    </span>
-                                ) : (
-                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                        <Check size={12} />
-                                        <span>{language === 'ar' ? 'جميع التنبيهات مقروءة' : 'All caught up'}</span>
-                                    </span>
-                                )}
-                            </div>
-
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                                {language === 'ar'
-                                    ? 'متابعة حية لنواقص المخزون الحرج، العمليات الإدارية، حركات الخزينة، والمرتجعات المالية'
-                                    : 'Real-time monitoring of stock levels, administrative operations, cash movements & sales returns'}
-                            </p>
-                        </div>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                            {language === 'ar'
+                                ? 'متابعة نواقص المخزون، العمليات الإدارية، حركات الخزينة، والمرتجعات'
+                                : 'Monitor stock levels, admin operations, cash movements & returns'}
+                        </p>
                     </div>
+                </div>
 
-                    {/* Action Controls */}
-                    <div className="flex items-center gap-2 self-stretch md:self-auto flex-wrap">
-                        {/* زر اختبار نغمة التنبيه (Sound Trigger) */}
-                        <button
-                            type="button"
-                            onClick={handleTriggerSound}
-                            title={language === 'ar' ? 'تشغيل واختبار نغمة التنبيه' : 'Test notification sound'}
-                            className="flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/80 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all cursor-pointer shadow-xs active:scale-95"
-                        >
-                            <Bell size={15} className="text-rose-500" />
-                            <span>{language === 'ar' ? 'نغمة التنبيه' : 'Sound Test'}</span>
-                        </button>
+                <div className="flex items-center gap-2 flex-wrap">
+                    <button
+                        type="button"
+                        onClick={handleTriggerSound}
+                        title={language === 'ar' ? 'اختبار نغمة التنبيه' : 'Test notification sound'}
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                    >
+                        <Bell size={15} className="text-slate-500 dark:text-slate-400" />
+                        <span>{language === 'ar' ? 'نغمة التنبيه' : 'Sound Test'}</span>
+                    </button>
 
-                        {/* زر تحديد الكل كمقروء (Mark all as read) */}
-                        <button
-                            type="button"
-                            onClick={handleMarkAllRead}
-                            disabled={unreadCount === 0}
-                            className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-500 active:bg-primary-700 text-white font-bold text-xs transition-all cursor-pointer shadow-md shadow-primary-500/20 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
-                        >
-                            <Check size={15} />
-                            <span>{language === 'ar' ? 'تحديد الكل كمقروء' : 'Mark all read'}</span>
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={handleMarkAllRead}
+                        disabled={unreadCount === 0}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs transition-colors cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                        <Check size={15} />
+                        <span>{language === 'ar' ? 'تحديد الكل كمقروء' : 'Mark all read'}</span>
+                    </button>
                 </div>
             </div>
 
-            {/* الفئات الأربعة المطلوبة: All, Stock Alerts, System, Sales مع العدادات الذكية */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-                {/* 1. All */}
-                <div
+            {/* بطاقات التصنيفات الـ 4 */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <button
+                    type="button"
                     onClick={() => setSelectedCategory('all')}
-                    className={`relative p-4 rounded-2xl border backdrop-blur-md transition-all duration-200 cursor-pointer ${
+                    className={`text-right p-4 rounded-2xl border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         selectedCategory === 'all'
-                            ? 'bg-primary-500/10 border-primary-500 text-primary-600 dark:text-primary-400 shadow-lg shadow-primary-500/10 ring-2 ring-primary-500/30'
-                            : 'bg-white/80 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
                     <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {language === 'ar' ? 'كل التنبيهات' : 'All Alerts'}
                         </span>
-                        <div className="w-8 h-8 rounded-xl bg-primary-500/15 text-primary-600 dark:text-primary-400 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">
                             <Bell size={16} />
-                        </div>
+                        </span>
                     </div>
-                    <div className="flex items-baseline justify-between">
-                        <div className="text-2xl font-black font-mono text-slate-900 dark:text-slate-100">
+                    <div className="flex items-baseline gap-2">
+                        <span className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
                             {categoryCounts.all}
-                        </div>
+                        </span>
                         {categoryUnreadCounts.all > 0 && (
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white">
-                                +{categoryUnreadCounts.all} {language === 'ar' ? 'جديد' : 'new'}
+                            <span className="text-[11px] font-semibold text-primary-600 dark:text-primary-400">
+                                ({categoryUnreadCounts.all} {language === 'ar' ? 'جديد' : 'new'})
                             </span>
                         )}
                     </div>
-                </div>
+                </button>
 
-                {/* 2. Stock Alerts */}
-                <div
+                <button
+                    type="button"
                     onClick={() => setSelectedCategory('stock')}
-                    className={`relative p-4 rounded-2xl border backdrop-blur-md transition-all duration-200 cursor-pointer ${
+                    className={`text-right p-4 rounded-2xl border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         selectedCategory === 'stock'
-                            ? 'bg-rose-500/10 border-rose-500 text-rose-600 dark:text-rose-400 shadow-lg shadow-amber-500/10 ring-2 ring-rose-500/30'
-                            : 'bg-white/80 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
                     <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {language === 'ar' ? 'نواقص المخزون' : 'Stock Alerts'}
                         </span>
-                        <div className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-500 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
                             <Package size={16} />
-                        </div>
+                        </span>
                     </div>
-                    <div className="flex items-baseline justify-between">
-                        <div className="text-2xl font-black font-mono text-rose-500">
+                    <div className="flex items-baseline gap-2">
+                        <span className={`text-2xl font-extrabold font-mono tabular-nums ${categoryCounts.stock > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
                             {categoryCounts.stock}
-                        </div>
+                        </span>
                         {categoryUnreadCounts.stock > 0 && (
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500 text-white">
-                                {categoryUnreadCounts.stock} {language === 'ar' ? 'حرج' : 'alert'}
+                            <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                                ({categoryUnreadCounts.stock} {language === 'ar' ? 'حرج' : 'alert'})
                             </span>
                         )}
                     </div>
-                </div>
+                </button>
 
-                {/* 3. System */}
-                <div
+                <button
+                    type="button"
                     onClick={() => setSelectedCategory('system')}
-                    className={`relative p-4 rounded-2xl border backdrop-blur-md transition-all duration-200 cursor-pointer ${
+                    className={`text-right p-4 rounded-2xl border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         selectedCategory === 'system'
-                            ? 'bg-blue-500/10 border-blue-500 text-blue-600 dark:text-blue-400 shadow-lg shadow-indigo-500/10 ring-2 ring-blue-500/30'
-                            : 'bg-white/80 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
                     <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {language === 'ar' ? 'إشعارات النظام' : 'System'}
                         </span>
-                        <div className="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-500 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 flex items-center justify-center">
                             <Shield size={16} />
-                        </div>
+                        </span>
                     </div>
-                    <div className="flex items-baseline justify-between">
-                        <div className="text-2xl font-black font-mono text-blue-500">
+                    <div className="flex items-baseline gap-2">
+                        <span className="text-2xl font-extrabold font-mono tabular-nums text-primary-600 dark:text-primary-400">
                             {categoryCounts.system}
-                        </div>
-                        {categoryUnreadCounts.system > 0 && (
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-blue-500 text-white">
-                                +{categoryUnreadCounts.system}
-                            </span>
-                        )}
+                        </span>
                     </div>
-                </div>
+                </button>
 
-                {/* 4. Sales */}
-                <div
+                <button
+                    type="button"
                     onClick={() => setSelectedCategory('sales')}
-                    className={`relative p-4 rounded-2xl border backdrop-blur-md transition-all duration-200 cursor-pointer ${
+                    className={`text-right p-4 rounded-2xl border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         selectedCategory === 'sales'
-                            ? 'bg-emerald-500/10 border-emerald-500 text-emerald-600 dark:text-emerald-400 shadow-lg shadow-emerald-500/10 ring-2 ring-emerald-500/30'
-                            : 'bg-white/80 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
                     <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-xs font-extrabold text-slate-600 dark:text-slate-300">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {language === 'ar' ? 'المبيعات والمرتجعات' : 'Sales'}
                         </span>
-                        <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                             <TrendingUp size={16} />
-                        </div>
+                        </span>
                     </div>
-                    <div className="flex items-baseline justify-between">
-                        <div className="text-2xl font-black font-mono text-emerald-500">
+                    <div className="flex items-baseline gap-2">
+                        <span className={`text-2xl font-extrabold font-mono tabular-nums ${categoryCounts.sales > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-white'}`}>
                             {categoryCounts.sales}
-                        </div>
-                        {categoryUnreadCounts.sales > 0 && (
-                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950">
-                                +{categoryUnreadCounts.sales}
-                            </span>
-                        )}
+                        </span>
                     </div>
-                </div>
+                </button>
             </div>
 
-            {/* شريط الفلاتر والبحث وفترة العرض */}
-            <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 space-y-3.5 shadow-sm">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    {/* فلاتر الفئات الأربعة كأزرار تبويب واضحة */}
-                    <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                        <span className="text-xs font-bold text-slate-400 me-1 shrink-0 flex items-center gap-1">
-                            <Filter size={13} />
-                            <span>{language === 'ar' ? 'التصنيف:' : 'Category:'}</span>
-                        </span>
-
-                        {[
-                            { key: 'all' as const, labelAr: 'الكل', labelEn: 'All', count: categoryCounts.all, unread: categoryUnreadCounts.all },
-                            { key: 'stock' as const, labelAr: 'تنبيهات المخزون', labelEn: 'Stock Alerts', count: categoryCounts.stock, unread: categoryUnreadCounts.stock },
-                            { key: 'system' as const, labelAr: 'النظام والعمليات', labelEn: 'System', count: categoryCounts.system, unread: categoryUnreadCounts.system },
-                            { key: 'sales' as const, labelAr: 'المبيعات والمرتجعات', labelEn: 'Sales', count: categoryCounts.sales, unread: categoryUnreadCounts.sales },
-                        ].map((cat) => (
-                            <button
-                                key={cat.key}
-                                type="button"
-                                onClick={() => setSelectedCategory(cat.key)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer flex items-center gap-1.5 ${
-                                    selectedCategory === cat.key
-                                        ? 'bg-primary-600 text-white shadow-md shadow-primary-500/20'
-                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700'
-                                }`}
-                            >
-                                <span>{language === 'ar' ? cat.labelAr : cat.labelEn}</span>
-                                <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                                    selectedCategory === cat.key ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                                }`}>
-                                    {cat.count}
-                                </span>
-                            </button>
-                        ))}
-                    </div>
-
-                    {/* حقل البحث السريع */}
-                    <div className="relative w-full sm:w-64">
-                        <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-slate-400" size={15} />
+            {/* شريط البحث والفلاتر المدمج */}
+            <div className="bg-white dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/70 space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                    <div className="relative flex-1 max-w-md">
+                        <Search className="absolute start-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
                         <input
                             type="text"
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder={language === 'ar' ? 'بحث في التنبيهات والأصناف...' : 'Search alerts & items...'}
-                            className="w-full ps-9 pe-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white/50 dark:bg-slate-800/60 text-slate-800 dark:text-slate-100 text-xs outline-none focus:ring-2 focus:ring-primary-500 font-medium transition-all"
+                            className="w-full ps-10 pe-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition"
                         />
                         {search && (
                             <button
                                 type="button"
                                 onClick={() => setSearch('')}
-                                className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs p-1 cursor-pointer"
-                            ><X size={14} /></button>
+                                className="absolute end-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 cursor-pointer"
+                            >
+                                <X size={14} />
+                            </button>
                         )}
                     </div>
-                </div>
 
-                {/* الصف الثاني: فلتر الفترة وتصفية غير المقروء */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-bold text-slate-400 flex items-center gap-1 shrink-0">
-                            <Calendar size={13} className="text-primary-500" />
-                            <span>{language === 'ar' ? 'الفترة:' : 'Period:'}</span>
-                        </span>
-                        <div className="inline-flex bg-slate-100 dark:bg-slate-800/80 p-0.5 rounded-xl border border-slate-200 dark:border-slate-700/60 gap-1 flex-wrap">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="inline-flex bg-slate-100 dark:bg-slate-900/70 p-1 rounded-xl border border-slate-200 dark:border-slate-700/70 gap-1">
                             {[
                                 { key: 'today', label: language === 'ar' ? 'اليوم' : 'Today' },
                                 { key: 'week', label: language === 'ar' ? 'أسبوع' : 'Week' },
                                 { key: 'month', label: language === 'ar' ? 'شهر' : 'Month' },
                                 { key: 'year', label: language === 'ar' ? 'سنة' : 'Year' },
-                                { key: 'all', label: language === 'ar' ? 'الكل' : 'All Time' },
+                                { key: 'all', label: language === 'ar' ? 'الكل' : 'All' },
                             ].map((item) => (
                                 <button
                                     key={item.key}
                                     type="button"
                                     onClick={() => setTimePeriod(item.key as any)}
-                                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                    className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                                         timePeriod === item.key
                                             ? 'bg-primary-600 text-white shadow-xs'
                                             : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
@@ -673,99 +615,103 @@ export const NotificationsPage = ({
                                 </button>
                             ))}
                         </div>
-                    </div>
 
-                    {/* خيار تصفية غير المقروء فقط */}
-                    <label className="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                        <input
-                            type="checkbox"
-                            checked={onlyUnread}
-                            onChange={(e) => setOnlyUnread(e.target.checked)}
-                            className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500 accent-primary-600 cursor-pointer"
-                        />
-                        <span>{language === 'ar' ? 'عرض غير المقروء فقط' : 'Unread only'}</span>
-                    </label>
+                        <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer select-none px-2">
+                            <input
+                                type="checkbox"
+                                checked={onlyUnread}
+                                onChange={(e) => setOnlyUnread(e.target.checked)}
+                                className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500 accent-primary-600 cursor-pointer"
+                            />
+                            <span>{language === 'ar' ? 'غير المقروء فقط' : 'Unread only'}</span>
+                        </label>
+                    </div>
                 </div>
             </div>
 
-            {/* Notifications Feed */}
+            {/* قائمة الإشعارات المنظمة */}
             {filteredNotifications.length === 0 ? (
-                <div className="p-12 rounded-3xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 text-center shadow-xs">
+                <div className="p-12 rounded-2xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 text-center">
                     <EmptyState
                         icon={Bell}
                         title={language === 'ar' ? 'لا توجد إشعارات تطابق التصفية' : 'No alerts match your filter'}
                         description={
                             language === 'ar'
-                                ? 'المخزون بوضع ممتاز ولا توجد عمليات مسجلة في هذه الفئة أو الفترة المحددة.'
-                                : 'All stock is healthy and no operations recorded in this category/period.'
+                                ? 'لا توجد عمليات أو تنبيهات مسجلة في هذه الفئة أو الفترة المحددة.'
+                                : 'No operations or alerts recorded in this category/period.'
                         }
                     />
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div className="space-y-2.5">
                     {filteredNotifications.map((notif) => {
                         const isNew = notif.timestamp > lastSeen;
                         const isDanger = notif.severity === 'danger';
                         const isWarning = notif.severity === 'warning';
                         const isSuccess = notif.severity === 'success';
+                        const hasDistinctDetails = Boolean(
+                            notif.details && notif.details.trim() !== notif.title.trim()
+                        );
 
                         return (
                             <div
                                 key={notif.id}
-                                className={`group relative p-4 rounded-2xl border backdrop-blur-md transition-all duration-200 ${
+                                className={`p-4 rounded-2xl border transition-colors bg-white dark:bg-slate-800/80 hover:bg-slate-50/90 dark:hover:bg-slate-800 ${
                                     isNew
-                                        ? 'bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-white/90 dark:to-slate-900/80 border-rose-400/60 dark:border-rose-500/40 shadow-md shadow-rose-500/5 ring-1 ring-rose-500/20'
-                                        : 'bg-white/75 dark:bg-slate-900/75 border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md'
+                                        ? isDanger
+                                            ? 'border-slate-200 dark:border-slate-700/70 border-r-4 border-r-rose-500'
+                                            : 'border-slate-200 dark:border-slate-700/70 border-r-4 border-r-primary-500'
+                                        : 'border-slate-200 dark:border-slate-700/70'
                                 }`}
                             >
                                 <div className="flex items-start justify-between gap-3">
-                                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                                    <div className="flex items-start gap-3 min-w-0 flex-1">
                                         <div
-                                            className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-sm transition-transform group-hover:scale-105 ${
+                                            className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                                                 isDanger
-                                                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                                                    ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                                                     : isWarning
-                                                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
+                                                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                                                     : isSuccess
-                                                    ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
-                                                    : 'bg-primary-500/15 text-primary-600 dark:text-primary-400 border border-primary-500/30'
+                                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                    : 'bg-primary-500/10 text-primary-600 dark:text-primary-400'
                                             }`}
                                         >
                                             {notif.type === 'expense_delete' ? (
-                                                <Trash2 size={20} />
+                                                <Trash2 size={17} />
                                             ) : notif.type === 'low_stock' || notif.type === 'out_of_stock' ? (
-                                                <Package size={20} />
+                                                <Package size={17} />
                                             ) : notif.type === 'drawer' || notif.type === 'closing' ? (
-                                                <Wallet size={20} />
+                                                <Wallet size={17} />
                                             ) : notif.type === 'security' ? (
-                                                <Shield size={20} />
+                                                <Shield size={17} />
                                             ) : notif.type === 'return' || notif.type === 'void' ? (
-                                                <RefreshCw size={20} />
+                                                <RefreshCw size={17} />
                                             ) : (
-                                                <AlertTriangle size={20} />
+                                                <Bell size={17} />
                                             )}
                                         </div>
 
                                         <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                                            <div className="flex items-center gap-2 flex-wrap mb-1">
                                                 <span
-                                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide border ${
+                                                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
                                                         isDanger
-                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                                                            ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                                                             : isWarning
-                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30'
+                                                            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                                                             : isSuccess
-                                                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30'
-                                                            : 'bg-primary-500/15 text-primary-600 dark:text-primary-400 border-primary-500/30'
+                                                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                            : 'bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300'
                                                     }`}
                                                 >
                                                     {notif.badge}
                                                 </span>
 
-                                                {/* مؤشر جديد للحدث غير المقروء */}
                                                 {isNew && (
-                                                    <span className="px-2 py-0.5 rounded-md bg-rose-500 text-white text-[9px] font-black uppercase tracking-wider animate-pulse shadow-xs">
-                                                        {language === 'ar' ? 'جديد' : 'NEW'}
+                                                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-primary-600 dark:text-primary-400">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-primary-500" />
+                                                        {language === 'ar' ? 'جديد' : 'New'}
                                                     </span>
                                                 )}
 
@@ -773,33 +719,31 @@ export const NotificationsPage = ({
                                                     <Clock size={11} />
                                                     <span>{formatRelativeTime(notif.timestamp, language)}</span>
                                                 </span>
+
+                                                {notif.user && (
+                                                    <span className="text-[11px] text-slate-400">
+                                                        · <strong className="text-slate-600 dark:text-slate-300 font-semibold">{notif.user}</strong>
+                                                    </span>
+                                                )}
                                             </div>
 
-                                            <h4 className="text-sm font-extrabold text-slate-900 dark:text-slate-100 leading-snug">
+                                            <h4 className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
                                                 {notif.title}
                                             </h4>
 
-                                            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1 leading-relaxed">
-                                                {notif.details}
-                                            </p>
-
-                                            {notif.user && (
-                                                <div className="text-[11px] text-slate-400 mt-2 flex items-center gap-1.5">
-                                                    <span>{language === 'ar' ? 'المسؤول المباشر:' : 'By:'}</span>
-                                                    <strong className="text-slate-700 dark:text-slate-200 font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-md">
-                                                        {notif.user}
-                                                    </strong>
-                                                </div>
+                                            {hasDistinctDetails && (
+                                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">
+                                                    {notif.details}
+                                                </p>
                                             )}
                                         </div>
                                     </div>
 
-                                    {/* زر انتقال سريع إذا وُجد إجراء مرتبط */}
                                     {notif.actionTab && onNavigate && (
                                         <button
                                             type="button"
                                             onClick={() => onNavigate(notif.actionTab!)}
-                                            className="px-3.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-primary-600 hover:text-white dark:hover:bg-primary-600 dark:hover:text-white text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all shrink-0 cursor-pointer shadow-xs active:scale-95"
+                                            className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700/70 hover:bg-primary-600 hover:text-white text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors shrink-0 cursor-pointer"
                                         >
                                             {notif.category === 'stock'
                                                 ? language === 'ar'

@@ -72,97 +72,102 @@ const REPORT_ITEMS: { id: string; icon: any; label: string }[] = [
 
 /* ------------------------------ مكوّنات صغيرة ------------------------------ */
 
-const SectionHeader = ({ open, onToggle, icon: Icon, label }: any) => (
-    <button onClick={onToggle} className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-700/60 transition-all">
-        <span className="flex items-center gap-2 font-bold text-sm text-slate-700 dark:text-slate-200">
-            <Icon size={17} className="text-primary-600 dark:text-primary-400" />
-            {label}
-        </span>
-        <ChevronRight size={16} className={`text-slate-400 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
-    </button>
-);
-
 const MenuItem = ({ active, onClick, icon: Icon, label }: any) => (
     <button
+        type="button"
         onClick={onClick}
-        className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all text-start ${active
-            ? 'bg-primary-600 text-white shadow-md shadow-primary-500/25 font-bold'
-            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700/60'}`}
+        className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs transition-colors text-start cursor-pointer ${active
+            ? 'bg-primary-600 text-white font-bold shadow-xs'
+            : 'text-slate-600 dark:text-slate-300 font-medium hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white'}`}
     >
-        <Icon size={15} className="shrink-0" />
+        <Icon size={15} className={`shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
         <span className="truncate">{label}</span>
     </button>
 );
 
 const ReportTable = ({ headers, rows, totals }: { headers: string[]; rows: (string | number)[][]; totals?: { label: string; value: string }[] }) => (
-    <div className="overflow-x-auto custom-scrollbar">
-        <table className="w-full text-sm border-collapse">
+    <div className="overflow-x-auto custom-scrollbar rounded-xl border border-slate-200 dark:border-slate-700/70">
+        <table className="w-full text-xs border-collapse">
             <thead>
-                <tr className="bg-slate-100 dark:bg-slate-700/70">
+                <tr className="bg-slate-50 dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-700/70">
                     {headers.map((h, i) => (
-                        <th key={i} className="px-3 py-2.5 text-start font-bold text-slate-600 dark:text-slate-200 whitespace-nowrap">{h}</th>
+                        <th key={i} className="px-3.5 py-3 text-start font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">{h}</th>
                     ))}
                 </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
                 {rows.map((r, i) => (
-                    <tr key={i} className={`border-b border-slate-100 dark:border-slate-700/60 ${i % 2 ? 'bg-slate-50/60 dark:bg-slate-800/40' : ''}`}>
+                    <tr key={i} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
                         {r.map((c, j) => (
-                            <td key={j} className="px-3 py-2 text-slate-700 dark:text-slate-200 whitespace-nowrap">{c}</td>
+                            <td key={j} className="px-3.5 py-2.5 text-slate-700 dark:text-slate-200 whitespace-nowrap font-mono">{c}</td>
                         ))}
                     </tr>
                 ))}
             </tbody>
             {totals && totals.length > 0 && (
                 <tfoot>
-                    <tr className="bg-primary-50 dark:bg-primary-900/20 font-bold">
-                        <td className="px-3 py-2.5" colSpan={Math.max(1, headers.length - 1)}>{totals[0].label}</td>
-                        <td className="px-3 py-2.5 text-end whitespace-nowrap">{totals[0].value}</td>
+                    <tr className="bg-primary-50/70 dark:bg-primary-950/30 border-t border-slate-200 dark:border-slate-700 font-bold text-slate-900 dark:text-white">
+                        <td className="px-3.5 py-3" colSpan={Math.max(1, headers.length - 1)}>{totals[0].label}</td>
+                        <td className="px-3.5 py-3 text-end whitespace-nowrap font-mono">{totals[0].value}</td>
                     </tr>
                     {totals.slice(1).map((tt, i) => (
-                        <tr key={i} className="bg-slate-50 dark:bg-slate-800/60 font-bold">
-                            <td className="px-3 py-2.5" colSpan={Math.max(1, headers.length - 1)}>{tt.label}</td>
-                            <td className="px-3 py-2.5 text-end whitespace-nowrap">{tt.value}</td>
+                        <tr key={i} className="bg-slate-50 dark:bg-slate-900/50 font-bold text-slate-700 dark:text-slate-200">
+                            <td className="px-3.5 py-2.5" colSpan={Math.max(1, headers.length - 1)}>{tt.label}</td>
+                            <td className="px-3.5 py-2.5 text-end whitespace-nowrap font-mono">{tt.value}</td>
                         </tr>
                     ))}
                 </tfoot>
             )}
         </table>
-        {!rows.length && <p className="text-center text-slate-400 py-6">—</p>}
+        {!rows.length && <p className="text-center text-slate-400 py-8 text-xs">—</p>}
     </div>
 );
 
-const BarsList = ({ rows, total, color = '#8b5cf6' }: { rows: { label: string; value: number }[]; total: number; color?: string }) => (
+const BarsList = ({ rows, total, color = '#2563eb' }: { rows: { label: string; value: number }[]; total: number; color?: string }) => (
     <div className="space-y-3">
         {rows.map((r, idx) => (
             <div key={r.label + idx} className="flex items-center gap-3">
-                <div className="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center font-bold text-xs text-slate-500 shrink-0">{idx + 1}</div>
+                <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center font-mono font-bold text-xs text-slate-500 shrink-0">{idx + 1}</div>
                 <div className="flex-1 min-w-0">
                     <div className="flex justify-between mb-1 gap-2">
-                        <span className="font-medium text-sm truncate">{r.label}</span>
-                        <span className="font-bold text-sm shrink-0">{r.value.toLocaleString('en-US')}</span>
+                        <span className="font-semibold text-xs text-slate-800 dark:text-slate-200 truncate">{r.label}</span>
+                        <span className="font-bold font-mono text-xs text-slate-900 dark:text-white shrink-0 tabular-nums">{r.value.toLocaleString('en-US')}</span>
                     </div>
-                    <div className="w-full bg-slate-100 dark:bg-slate-700 rounded-full h-2">
+                    <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2">
                         <div className="h-2 rounded-full transition-all duration-500" style={{ width: `${total > 0 ? Math.max(2, (r.value / total) * 100) : 0}%`, backgroundColor: color }}></div>
                     </div>
                 </div>
             </div>
         ))}
-        {!rows.length && <p className="text-center text-slate-400 py-6">—</p>}
+        {!rows.length && <p className="text-center text-slate-400 py-8 text-xs">—</p>}
     </div>
 );
 
-const StatBox = ({ label, value, sub, icon: Icon, color = 'emerald', valueColor }: any) => {
-    const textColor = valueColor || (color === 'emerald' || color === 'green' ? 'text-emerald-500' : color === 'rose' || color === 'red' ? 'text-rose-500' : 'text-primary-600 dark:text-primary-400');
+const StatBox = ({ label, value, sub, icon: Icon, color = 'blue', valueColor }: any) => {
+    const iconBg = color === 'emerald'
+        ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+        : color === 'rose'
+        ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+        : 'bg-primary-500/10 text-primary-600 dark:text-primary-400';
+    const textColor = valueColor || (
+        color === 'emerald'
+            ? 'text-emerald-600 dark:text-emerald-400'
+            : color === 'rose'
+            ? 'text-rose-600 dark:text-rose-400'
+            : 'text-slate-900 dark:text-white'
+    );
     return (
-        <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 relative overflow-hidden">
-            <div className={`absolute -top-4 -left-4 w-20 h-20 rounded-full bg-${color}-500/10 blur-xl`}></div>
+        <div className="bg-white dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/70">
             <div className="flex items-center justify-between mb-2">
-                <p className="text-sm text-slate-500 dark:text-slate-400 font-bold">{label}</p>
-                {Icon && <Icon size={18} className={`text-${color}-500`} />}
+                <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold">{label}</p>
+                {Icon && (
+                    <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${iconBg}`}>
+                        <Icon size={16} />
+                    </span>
+                )}
             </div>
-            <h3 className={`text-2xl font-extrabold font-mono tracking-tight ${textColor}`}>{value}</h3>
-            {sub && <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{sub}</p>}
+            <h3 className={`text-xl font-extrabold font-mono tabular-nums tracking-tight ${textColor}`}>{value}</h3>
+            {sub && <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">{sub}</p>}
         </div>
     );
 };
@@ -184,9 +189,9 @@ export const StatsPage = () => {
     const [customTo, setCustomTo] = useState(localISO());
     const period = useMemo(() => calcPeriod(preset, customFrom, customTo), [preset, customFrom, customTo]);
 
-    // القائمة الجانبية
-    const [analyticsOpen, setAnalyticsOpen] = useState(true);
-    const [reportsOpen, setReportsOpen] = useState(true);
+    // القائمة الجانبية (تبديل منظم بين التحليلات والتقارير)
+    const [sidebarTab, setSidebarTab] = useState<'analytics' | 'reports'>('analytics');
+    const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
     const [view, setView] = useState('a:revenue');
 
     // فلاتر إضافية
@@ -510,7 +515,7 @@ export const StatsPage = () => {
                             <div className="text-4xl font-bold text-emerald-600 dark:text-emerald-400 mb-4">{money(profit.revenue)} <span className="text-base font-normal text-slate-400">{t('egp')}</span></div>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                                 <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs">{t('cash')}</div><b className="text-emerald-600 dark:text-emerald-400 font-mono text-sm mt-1">{money(paySplit.cash)}</b></div>
-                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs whitespace-nowrap">{language === 'ar' ? 'الدفع الإلكتروني' : 'Electronic'}</div><b className="text-blue-600 dark:text-blue-400 font-mono text-sm mt-1">{money(round2(paySplit.card + paySplit.wallet + paySplit.instapay))}</b></div>
+                                <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs whitespace-nowrap">{language === 'ar' ? 'الدفع الإلكتروني' : 'Electronic'}</div><b className="text-primary-600 dark:text-primary-400 font-mono text-sm mt-1">{money(round2(paySplit.card + paySplit.wallet + paySplit.instapay))}</b></div>
                                 <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs whitespace-nowrap">{language === 'ar' ? 'الآجل (على الحساب)' : 'On Account'}</div><b className="text-rose-600 dark:text-rose-400 font-mono text-sm mt-1">{money(paySplit.credit)}</b></div>
                                 <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs">{t('returns_total')}</div><b className="text-red-500 font-mono text-sm mt-1">{money(profit.returns)}</b></div>
                                 <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3 col-span-2 flex flex-col justify-between"><div className="text-slate-500 dark:text-slate-400 text-xs">{t('net_sales')}</div><b className="font-mono text-sm mt-1">{money(round2(profit.revenue - profit.returns))}</b></div>
@@ -521,7 +526,7 @@ export const StatsPage = () => {
                             <SimpleBarChart data={revenueByDay(invoices, period)} color="#10b981" />
                         </Card>
                         <Card className="lg:col-span-2">
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><PieChart className="text-blue-500" /> {t('revenue_by_service')}</h3>
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><PieChart className="text-primary-500" /> {t('revenue_by_service')}</h3>
                             <BarsList rows={servicesSorted.slice(0, 8).map(s => ({ label: s.name, value: s.revenue }))} total={profit.revenue} color="#2563eb" />
                         </Card>
                     </div>
@@ -557,7 +562,7 @@ export const StatsPage = () => {
                         <StatBox label={t('avg_invoice')} value={`${money(avgInvoiceOf(invoices))} ${t('egp')}`} icon={BarChart2} color="blue" />
                         <StatBox label={t('total_revenue')} value={`${money(profit.revenue)} ${t('egp')}`} icon={DollarSign} color="emerald" />
                         <Card className="md:col-span-3">
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><FileText className="text-blue-500" /> {t('status')}</h3>
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><FileText className="text-primary-500" /> {t('status')}</h3>
                             <div className="flex flex-wrap gap-3">
                                 {(['paid', 'pending', 'refunded', 'void'] as const).map(s => (
                                     <div key={s} className="bg-slate-50 dark:bg-slate-700/50 rounded-xl px-4 py-3 text-sm">
@@ -633,14 +638,14 @@ export const StatsPage = () => {
             case 'staff_revenue':
                 return (
                     <Card>
-                        <h3 className="font-bold text-lg mb-6 flex items-center gap-2"><Users className="text-blue-500" /> {t('staff_revenue')}</h3>
+                        <h3 className="font-bold text-lg mb-6 flex items-center gap-2"><Users className="text-primary-500" /> {t('staff_revenue')}</h3>
                         <BarsList rows={staffSorted.map(s => ({ label: s.name, value: s.revenue }))} total={profit.revenue} color="#3b82f6" />
                     </Card>
                 );
             case 'staff_services':
                 return (
                     <Card>
-                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><FileText className="text-blue-500" /> {t('staff_services_count')}</h3>
+                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><FileText className="text-primary-500" /> {t('staff_services_count')}</h3>
                         <ReportTable
                             headers={[t('staff'), t('invoices'), t('services'), t('total_revenue')]}
                             rows={staffSorted.map(s => [s.name, s.invoices, s.services, money(s.revenue)])}
@@ -655,7 +660,7 @@ export const StatsPage = () => {
                         <StatBox label={t('invoice_count')} value={invoices.length} icon={FileText} color="blue" />
                         <StatBox label={t('total_revenue')} value={`${money(profit.revenue)} ${t('egp')}`} icon={DollarSign} color="emerald" />
                         <Card className="md:col-span-3">
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Activity className="text-blue-500" /> {t('revenue_by_day')}</h3>
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Activity className="text-primary-500" /> {t('revenue_by_day')}</h3>
                             <SimpleBarChart data={revenueByDay(invoices, period)} color="#8b5cf6" />
                         </Card>
                     </div>
@@ -672,7 +677,7 @@ export const StatsPage = () => {
                             <SimpleBarChart data={groups.map(x => ({ label: x.label, value: x.revenue }))} color="#10b981" />
                         </Card>
                         <Card>
-                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><BarChart2 className="text-blue-500" /> {t('invoices')} · {t('total_revenue')}</h3>
+                            <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><BarChart2 className="text-primary-500" /> {t('invoices')} · {t('total_revenue')}</h3>
                             <ReportTable
                                 headers={[t('date'), t('invoices'), t('total_revenue')]}
                                 rows={groups.map(x => [x.label, x.count, money(x.revenue)])}
@@ -717,15 +722,15 @@ export const StatsPage = () => {
                 ];
                 return (
                     <Card>
-                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Clock className="text-blue-500" /> {t('period_performance')}</h3>
+                        <h3 className="font-bold text-lg mb-4 flex items-center gap-2"><Clock className="text-primary-500" /> {t('period_performance')}</h3>
                         <ReportTable
                             headers={[t('date_range'), t('invoice_count'), t('total_revenue'), t('avg_invoice'), t('net_profit')]}
                             rows={rows.map(r => {
                                 const pp = calcPeriod(r.p);
-                                const invs = periodInvoices(state.invoices, pp);
-                                const rets = periodReturns(state.returns || [], pp);
-                                const exps = periodExpenses(state.expenses || [], pp);
-                                const pays = periodStaffPayments(state.staffPayments || [], pp);
+                                const invs = periodInvoices(branchInvoices, pp);
+                                const rets = periodReturns(branchReturns, pp);
+                                const exps = periodExpenses(branchExpenses, pp);
+                                const pays = periodStaffPayments(branchStaffPayments, pp);
                                 const b = profitBreakdown(invs, rets, exps, pays);
                                 return [t(r.key), invs.length, money(b.revenue), money(avgInvoiceOf(invs)), money(b.netProfit)];
                             })}
@@ -744,56 +749,103 @@ export const StatsPage = () => {
         return ts >= period.from && ts <= period.to;
     };
 
+    const activeFilterCount = [staffF, serviceF, payF, custF, kind === 'report' ? statusF : ''].filter(Boolean).length;
+
     /* --------------------------------- العرض --------------------------------- */
     return (
-        <div className="space-y-6 animate-fade-in pb-24">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <h2 className="text-2xl font-bold flex items-center gap-2">
-                    <Activity className="text-primary-600" />
-                    {t('analytics')}
-                </h2>
-                <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-                    <Filter size={16} />
-                    <span>{t('date_range')}: <b>{periodLabel}</b></span>
-                    {filterSummary && <span className="hidden lg:inline">· {filterSummary}</span>}
+        <div className="space-y-5 animate-fade-in pb-24">
+            {/* الهيدر الموحد */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+                        <Activity size={22} />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                            {t('analytics')}
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                            {t('date_range')}: <strong className="text-slate-700 dark:text-slate-200">{periodLabel}</strong>
+                            {filterSummary ? ` · ${filterSummary}` : ''}
+                        </p>
+                    </div>
                 </div>
+
+                {activeBranch && (
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 self-start sm:self-auto">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                        <span>{activeBranch.name}</span>
+                    </span>
+                )}
             </div>
 
-            <div className="flex flex-col lg:flex-row gap-6 items-start">
-                {/* القائمة الجانبية (في RTL تظهر يميناً) */}
-                <aside className="w-full lg:w-64 shrink-0">
-                    <Card className="!p-3 space-y-1">
-                        <SectionHeader open={analyticsOpen} onToggle={() => setAnalyticsOpen(o => !o)} icon={BarChart2} label={t('section_analytics')} />
-                        {analyticsOpen && (
-                            <div className="space-y-1 pl-1">
-                                {ANALYTICS_ITEMS.map(item => (
-                                    <MenuItem key={item.id} active={view === `a:${item.id}`} onClick={() => setView(`a:${item.id}`)} icon={item.icon} label={t(item.label)} />
+            <div className="flex flex-col lg:flex-row gap-5 items-start">
+                {/* القائمة الجانبية المنظمة بتبويبين (التحليلات / التقارير) */}
+                <aside className="w-full lg:w-64 shrink-0 lg:sticky lg:top-4">
+                    <Card className="!p-3 space-y-2.5">
+                        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/70">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSidebarTab('analytics');
+                                    if (!view.startsWith('a:')) setView('a:revenue');
+                                }}
+                                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                                    sidebarTab === 'analytics'
+                                        ? 'bg-primary-600 text-white shadow-xs'
+                                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                }`}
+                            >
+                                <BarChart2 size={14} />
+                                <span>{t('section_analytics')}</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSidebarTab('reports');
+                                    if (!view.startsWith('r:')) setView('r:sales');
+                                }}
+                                className={`flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                                    sidebarTab === 'reports'
+                                        ? 'bg-primary-600 text-white shadow-xs'
+                                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                }`}
+                            >
+                                <Printer size={14} />
+                                <span>{t('reports')}</span>
+                            </button>
+                        </div>
+
+                        <div className="space-y-0.5 max-h-[65vh] overflow-y-auto custom-scrollbar">
+                            {sidebarTab === 'analytics'
+                                ? ANALYTICS_ITEMS.map(item => (
+                                    <MenuItem
+                                        key={item.id}
+                                        active={view === `a:${item.id}`}
+                                        onClick={() => setView(`a:${item.id}`)}
+                                        icon={item.icon}
+                                        label={t(item.label)}
+                                    />
+                                ))
+                                : REPORT_ITEMS.map(item => (
+                                    <MenuItem
+                                        key={item.id}
+                                        active={view === `r:${item.id}`}
+                                        onClick={() => setView(`r:${item.id}`)}
+                                        icon={item.icon}
+                                        label={t(item.label)}
+                                    />
                                 ))}
-                            </div>
-                        )}
-                        <div className="h-px bg-slate-200 dark:bg-slate-700 my-2"></div>
-                        <SectionHeader open={reportsOpen} onToggle={() => setReportsOpen(o => !o)} icon={Printer} label={t('reports')} />
-                        {reportsOpen && (
-                            <div className="space-y-1 pl-1">
-                                {REPORT_ITEMS.map(item => (
-                                    <MenuItem key={item.id} active={view === `r:${item.id}`} onClick={() => setView(`r:${item.id}`)} icon={item.icon} label={t(item.label)} />
-                                ))}
-                            </div>
-                        )}
+                        </div>
                     </Card>
                 </aside>
 
-                {/* المحتوى */}
-                <div className="flex-1 min-w-0 space-y-6 w-full">
-                    {/* فلاتر الفترة + الفلاتر الإضافية */}
-                    <Card className="!p-4">
-                        {/* أزرار الفترات السريعة مع شارة الفرع الحالي */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                {/* المحتوى الرئيسي */}
+                <div className="flex-1 min-w-0 space-y-5 w-full">
+                    {/* شريط الفترة الزمنية + زر الفلاتر المتقدمة */}
+                    <Card className="!p-3.5 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
                             <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1.5 me-1">
-                                    <Calendar size={14} className="text-primary-500" />
-                                    <span>{t('date_range')}:</span>
-                                </span>
                                 {PERIOD_OPTIONS.map(o => {
                                     const active = preset === o.v;
                                     return (
@@ -801,153 +853,166 @@ export const StatsPage = () => {
                                             key={o.v}
                                             type="button"
                                             onClick={() => setPreset(o.v)}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 whitespace-nowrap ${
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                                                 active
                                                     ? 'bg-primary-600 text-white shadow-xs'
-                                                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60'
+                                                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-900/60 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300'
                                             }`}
                                         >
-                                            <span>{t(o.k)}</span>
+                                            {t(o.k)}
                                         </button>
                                     );
                                 })}
                             </div>
-                            {activeBranch && (
-                                <span className="px-3 py-1 rounded-xl bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 border border-yellow-500/30 text-xs font-bold whitespace-nowrap">
-                                    {language === 'ar' ? `الفرع الحالي: ${activeBranch.name}` : `Branch: ${activeBranch.name}`}
-                                </span>
-                            )}
+
+                            <button
+                                type="button"
+                                onClick={() => setShowAdvancedFilters(p => !p)}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer shrink-0 ${
+                                    showAdvancedFilters || activeFilterCount > 0
+                                        ? 'bg-primary-500/10 text-primary-600 dark:text-primary-400 border-primary-500/30'
+                                        : 'bg-slate-100 dark:bg-slate-900/60 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200/70'
+                                }`}
+                            >
+                                <Filter size={13} />
+                                <span>{language === 'ar' ? 'تصفية متقدمة' : 'Filters'}</span>
+                                {activeFilterCount > 0 && (
+                                    <span className="px-1.5 py-0.2 rounded-full bg-primary-600 text-white text-[10px] font-mono">
+                                        {activeFilterCount}
+                                    </span>
+                                )}
+                            </button>
                         </div>
 
-                        {preset === 'all' && (
-                            <div className="p-3 bg-primary-50/70 dark:bg-primary-950/30 border border-primary-200 dark:border-primary-800/50 rounded-xl text-xs text-primary-800 dark:text-primary-200 flex flex-wrap items-center justify-between gap-2 mb-3 animate-fade-in">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-xs font-bold">الكل</span>
-                                    <span className="font-bold">
-                                        {language === 'ar'
-                                            ? 'عرض المدة الكاملة: يتم احتساب كافة العمليات والبيانات الحسابية منذ بداية تفعيل النظام وحتى اللحظة بدون أي استثناء أو انقطاع.'
-                                            : 'All-Time Mode: Full lifetime calculations since the system was initialized.'}
-                                    </span>
-                                </div>
-                                <span className="font-mono font-bold px-2 py-0.5 rounded-lg bg-primary-200/60 dark:bg-primary-900/60 text-primary-900 dark:text-primary-200 text-[11px]">
-                                    {invoices.length} {language === 'ar' ? 'فاتورة كلية' : 'total invoices'}
-                                </span>
+                        {preset === 'custom' && (
+                            <div className="flex flex-wrap items-center gap-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-700/60 text-xs">
+                                <span className="font-bold text-slate-500 dark:text-slate-400">{t('from_date')}:</span>
+                                <input
+                                    type="date"
+                                    value={customFrom}
+                                    onChange={e => setCustomFrom(e.target.value)}
+                                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-white font-mono outline-none focus:border-primary-500"
+                                />
+                                <span className="font-bold text-slate-500 dark:text-slate-400">{t('to_date')}:</span>
+                                <input
+                                    type="date"
+                                    value={customTo}
+                                    onChange={e => setCustomTo(e.target.value)}
+                                    className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-white font-mono outline-none focus:border-primary-500"
+                                />
                             </div>
                         )}
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 items-end">
-                            {preset === 'custom' && (
-                                <>
-                                    <div className="flex flex-col gap-1">
-                                        <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('from_date')}</label>
-                                        <input type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)}
-                                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
-                                    </div>
-                                    <div className="flex flex-col gap-1">
-                                        <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('to_date')}</label>
-                                        <input type="date" value={customTo} onChange={e => setCustomTo(e.target.value)}
-                                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs" />
-                                    </div>
-                                </>
-                            )}
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('select_staff')}</label>
-                                <select value={staffF} onChange={e => setStaffF(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
-                                    <option value="">{t('filter_all')}</option>
-                                    {staffSorted.length > 0
-                                        ? staffSorted.map(s => <option key={s.name} value={s.name}>{s.name}</option>)
-                                        : state.staff.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
-                                </select>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('select_service')}</label>
-                                <select value={serviceF} onChange={e => setServiceF(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
-                                    <option value="">{t('filter_all')}</option>
-                                    {state.items.filter(i => i.type === 'service').map(i => <option key={i.id} value={i.id}>{i.nameAr}</option>)}
-                                </select>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('payment_method')}</label>
-                                <select value={payF} onChange={e => setPayF(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
-                                    <option value="">{t('filter_all')}</option>
-                                    <option value="cash">{t('cash')}</option>
-                                    <option value="card">{t('card')}</option>
-                                    <option value="wallet">{t('wallet')}</option>
-                                    <option value="instapay">{language === 'ar' ? 'تحويل بنكي (انستاباي)' : 'Instapay'}</option>
-                                    <option value="credit">{language === 'ar' ? 'على الحساب (آجل)' : 'Credit (On Account)'}</option>
-                                </select>
-                            </div>
-                            <div className="flex flex-col gap-1">
-                                <label className="text-xs font-bold text-slate-500 dark:text-slate-400">{t('select_customer')}</label>
-                                <select value={custF} onChange={e => setCustF(e.target.value)}
-                                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold">
-                                    <option value="">{t('filter_all')}</option>
-                                    {state.customers.map(c => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
-                                </select>
-                            </div>
-                            {kind === 'report' && (
+                        {showAdvancedFilters && (
+                            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 items-end pt-3 border-t border-slate-100 dark:border-slate-700/60 animate-fade-in">
                                 <div className="flex flex-col gap-1">
-                                    <label className="text-xs font-bold text-slate-500">{t('invoice_status')}</label>
-                                    <select value={statusF} onChange={e => setStatusF(e.target.value)}
-                                        className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm">
-                                        <option value="">{t('all_statuses')}</option>
-                                        <option value="paid">{t('paid')}</option>
-                                        <option value="pending">{t('pending')}</option>
-                                        <option value="refunded">{t('refunded')}</option>
-                                        <option value="void">{t('void')}</option>
+                                    <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{t('select_staff')}</label>
+                                    <select value={staffF} onChange={e => setStaffF(e.target.value)}
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-xs font-bold outline-none focus:border-primary-500">
+                                        <option value="">{t('filter_all')}</option>
+                                        {staffSorted.length > 0
+                                            ? staffSorted.map(s => <option key={s.name} value={s.name}>{s.name}</option>)
+                                            : state.staff.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
                                     </select>
                                 </div>
-                            )}
-                            {(staffF || serviceF || payF || custF || statusF) && (
-                                <Button variant="ghost" onClick={() => { setStaffF(''); setServiceF(''); setPayF(''); setCustF(''); setStatusF(''); }}>
-                                    <X size={15} /> {t('clear')}
-                                </Button>
-                            )}
-                        </div>
+                                <div className="flex flex-col gap-1">
+                                    <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{t('select_service')}</label>
+                                    <select value={serviceF} onChange={e => setServiceF(e.target.value)}
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-xs font-bold outline-none focus:border-primary-500">
+                                        <option value="">{t('filter_all')}</option>
+                                        {state.items.filter(i => i.type === 'service').map(i => <option key={i.id} value={i.id}>{i.nameAr}</option>)}
+                                    </select>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{t('payment_method')}</label>
+                                    <select value={payF} onChange={e => setPayF(e.target.value)}
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-xs font-bold outline-none focus:border-primary-500">
+                                        <option value="">{t('filter_all')}</option>
+                                        <option value="cash">{t('cash')}</option>
+                                        <option value="card">{t('card')}</option>
+                                        <option value="wallet">{t('wallet')}</option>
+                                        <option value="instapay">{language === 'ar' ? 'انستا / تحويل بنكي' : 'InstaPay / Bank'}</option>
+                                        <option value="credit">{language === 'ar' ? 'على الحساب (آجل)' : 'Credit'}</option>
+                                    </select>
+                                </div>
+                                <div className="flex flex-col gap-1">
+                                    <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{t('select_customer')}</label>
+                                    <select value={custF} onChange={e => setCustF(e.target.value)}
+                                        className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-xs font-bold outline-none focus:border-primary-500">
+                                        <option value="">{t('filter_all')}</option>
+                                        {state.customers.map(c => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+                                    </select>
+                                </div>
+                                {kind === 'report' && (
+                                    <div className="flex flex-col gap-1">
+                                        <label className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{t('invoice_status')}</label>
+                                        <select value={statusF} onChange={e => setStatusF(e.target.value)}
+                                            className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-xs font-bold outline-none focus:border-primary-500">
+                                            <option value="">{t('all_statuses')}</option>
+                                            <option value="paid">{t('paid')}</option>
+                                            <option value="pending">{t('pending')}</option>
+                                            <option value="refunded">{t('refunded')}</option>
+                                            <option value="void">{t('void')}</option>
+                                        </select>
+                                    </div>
+                                )}
+                                {activeFilterCount > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setStaffF(''); setServiceF(''); setPayF(''); setCustF(''); setStatusF(''); }}
+                                        className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                                    >
+                                        <X size={14} /> {t('clear')}
+                                    </button>
+                                )}
+                            </div>
+                        )}
                     </Card>
 
-                    {/* البطاقات العلوية */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                    {/* البطاقات العلوية الـ 4 */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
                         <StatBox label={t('total_revenue')} value={`${money(profit.revenue)} ${t('egp')}`} sub={`${t('cash')}: ${money(paySplit.cash)}`} icon={DollarSign} color="emerald" />
                         <StatBox label={t('invoice_count')} value={invoices.length} sub={`${t('avg_invoice')}: ${money(avgInvoiceOf(invoices))}`} icon={FileText} color="blue" />
                         <StatBox label={t('customer_count')} value={distinctCustomers(invoices)} sub={`${t('visit_count')}: ${visitsOf(invoices, periodResv)}`} icon={Users} color="blue" />
-                        <StatBox label={t('net_profit')} value={`${money(profit.netProfit)} ${t('egp')}`} sub={`${t('returns_total')}: ${money(profit.returns)} · ${t('expenses')}: ${money(profit.expenses)}`} icon={TrendingUp} color={profit.netProfit >= 0 ? "emerald" : "rose"} valueColor={profit.netProfit >= 0 ? "text-emerald-500" : "text-rose-500"} />
+                        <StatBox label={t('net_profit')} value={`${money(profit.netProfit)} ${t('egp')}`} sub={`${t('returns_total')}: ${money(profit.returns)} · ${t('expenses')}: ${money(profit.expenses)}`} icon={TrendingUp} color={profit.netProfit >= 0 ? 'emerald' : 'rose'} />
                     </div>
 
                     {/* العرض المحدد */}
                     {kind === 'analytics' ? renderAnalytics() : (
                         <Card>
-                            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                                <h3 className="font-bold text-lg flex items-center gap-2">
-                                    <Printer className="text-primary-600" />
+                            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                                <h3 className="font-bold text-base flex items-center gap-2 text-slate-900 dark:text-white">
+                                    <Printer size={18} className="text-primary-500" />
                                     {t(REPORT_ITEMS.find(r => r.id === viewId)?.label || 'reports')}
                                 </h3>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <label className="flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
-                                        {t('paper_size')}
-                                        <select
-                                            value={paperSize}
-                                            onChange={(e) => changePaperSize(e.target.value)}
-                                            className="text-xs p-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold"
-                                        >
-                                            <option value="A4">A4</option>
-                                            <option value="A5">A5</option>
-                                            <option value="80mm">{t('thermal_80')}</option>
-                                            <option value="58mm">{t('thermal_58')}</option>
-                                        </select>
-                                    </label>
-                                    <Button variant="primary" onClick={() => openPrint(viewId)}>
-                                        <Printer size={16} /> {t('preview')}
-                                    </Button>
-                                    <Button variant="secondary" onClick={() => openPrint(viewId, true)}>
+                                    <select
+                                        value={paperSize}
+                                        onChange={(e) => changePaperSize(e.target.value)}
+                                        aria-label={t('paper_size')}
+                                        className="text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 font-bold outline-none focus:border-primary-500 cursor-pointer"
+                                    >
+                                        <option value="A4">A4</option>
+                                        <option value="A5">A5</option>
+                                        <option value="80mm">{t('thermal_80')}</option>
+                                        <option value="58mm">{t('thermal_58')}</option>
+                                    </select>
+                                    <button
+                                        type="button"
+                                        onClick={() => openPrint(viewId)}
+                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold transition-colors cursor-pointer"
+                                    >
+                                        <Printer size={15} /> {t('preview')}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => openPrint(viewId, true)}
+                                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                                    >
                                         {t('export_pdf')}
-                                    </Button>
+                                    </button>
                                 </div>
                             </div>
-                            <p className="text-xs text-slate-400 mb-3">{t('report_filter_hint')}</p>
                             {(() => {
                                 const doc = buildReport(viewId);
                                 if (!doc) return <p className="text-center text-slate-400 py-10">{t('no_data')}</p>;

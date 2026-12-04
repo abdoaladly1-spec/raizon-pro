@@ -17,7 +17,6 @@ import {
 } from '../components/Icons';
 import { Item } from '../types';
 import { Card, Button, EmptyState } from '../components/ui';
-import { CategoriesPage } from './CategoriesPage';
 import { LocationsPage } from './LocationsPage';
 import { SuppliersPage } from './SuppliersPage';
 import { InventoryHistoryPage } from './InventoryHistoryPage';
@@ -25,7 +24,7 @@ import { exportToCSV } from '../lib/exportUtils';
 
 export const Inventory = () => {
     const { state, t, addItem, updateItem, deleteItem, addInventoryHistory, addToast, language, formatNumber } = useApp();
-    const [subTab, setSubTab] = useState<'items' | 'categories' | 'locations' | 'suppliers' | 'history'>('items');
+    const [subTab, setSubTab] = useState<'items' | 'locations' | 'suppliers' | 'history'>('items');
     const [categoryId, setCategoryId] = useState('');
     const [typeFilter, setTypeFilter] = useState<'all' | 'product' | 'service' | 'low_stock' | 'expiring_soon' | 'expired'>('all');
     const [searchQuery, setSearchQuery] = useState('');
@@ -63,6 +62,7 @@ export const Inventory = () => {
 
     // Delete Confirmation Modal State
     const [itemToDelete, setItemToDelete] = useState<Item | null>(null);
+    const [showAdvancedItemFields, setShowAdvancedItemFields] = useState(false);
 
     // Waste / Internal Use Modal State
     const [wasteModalOpen, setWasteModalOpen] = useState(false);
@@ -603,9 +603,9 @@ export const Inventory = () => {
                             <Button 
                                 variant="secondary" 
                                 onClick={() => handleOpenAddModal('service')}
-                                className="flex items-center gap-1.5 text-xs py-2 px-3.5 shadow-xs whitespace-nowrap font-bold border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/40"
+                                className="flex items-center gap-1.5 text-xs py-2 px-3.5 shadow-xs whitespace-nowrap font-bold border-primary-200 dark:border-primary-800 text-primary-700 dark:text-primary-300 hover:bg-primary-50 dark:hover:bg-primary-950/40"
                             >
-                                <Scissors size={14} className="text-blue-500" />
+                                <Scissors size={14} className="text-primary-500" />
                                 <span>{language === 'ar' ? 'إضافة خدمة صالون' : 'New Service'}</span>
                             </Button>
                             <Button 
@@ -632,7 +632,6 @@ export const Inventory = () => {
                 <div className="flex items-center gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800">
                     {[
                         { id: 'items', labelAr: 'المنتجات والخدمات', labelEn: 'Items & Stock', icon: Package },
-                        { id: 'categories', labelAr: 'التصنيفات', labelEn: 'Categories', icon: Tag },
                         { id: 'locations', labelAr: 'المواقع والمخازن', labelEn: 'Locations', icon: MapPin },
                         { id: 'suppliers', labelAr: 'الموردين', labelEn: 'Suppliers', icon: Users },
                         { id: 'history', labelAr: 'سجل الحركات', labelEn: 'Stock History', icon: Activity },
@@ -658,7 +657,6 @@ export const Inventory = () => {
             </div>
 
             {/* Sub-Tab Contents */}
-            {subTab === 'categories' && <CategoriesPage />}
             {subTab === 'locations' && <LocationsPage />}
             {subTab === 'suppliers' && <SuppliersPage />}
             {subTab === 'history' && <InventoryHistoryPage />}
@@ -688,14 +686,14 @@ export const Inventory = () => {
                             onClick={() => setTypeFilter('product')}
                             className={`text-right rtl:text-right rounded-2xl bg-white dark:bg-slate-800/70 p-4 border transition-all cursor-pointer hover:shadow-xs active:scale-[0.99] ${
                                 typeFilter === 'product'
-                                    ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-xs'
+                                    ? 'border-primary-500 ring-2 ring-primary-500/20 shadow-xs'
                                     : 'border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                             }`}
                         >
                             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block mb-1">
                                 {language === 'ar' ? 'المنتجات بالمخزن' : 'Products Stock'}
                             </span>
-                            <h4 className="text-2xl font-bold text-blue-600 dark:text-blue-400 font-mono tabular-nums whitespace-nowrap">
+                            <h4 className="text-2xl font-bold text-primary-600 dark:text-primary-400 font-mono tabular-nums whitespace-nowrap">
                                 {stats.totalUnits} <span className="text-xs font-normal text-slate-400">{language === 'ar' ? 'قطعة' : 'pcs'}</span>
                             </h4>
                             <p className="text-[11px] text-slate-400 mt-1">{stats.productsCount} منتج مسجل</p>
@@ -706,14 +704,14 @@ export const Inventory = () => {
                             onClick={() => setTypeFilter('service')}
                             className={`text-right rtl:text-right rounded-2xl bg-white dark:bg-slate-800/70 p-4 border transition-all cursor-pointer hover:shadow-xs active:scale-[0.99] ${
                                 typeFilter === 'service'
-                                    ? 'border-blue-500 ring-2 ring-blue-500/20 shadow-xs'
+                                    ? 'border-primary-500 ring-2 ring-primary-500/20 shadow-xs'
                                     : 'border-slate-200/80 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600'
                             }`}
                         >
                             <span className="text-xs text-slate-500 dark:text-slate-400 font-medium block mb-1">
                                 {language === 'ar' ? 'الخدمات المتاحة' : 'Salon Services'}
                             </span>
-                            <h4 className="text-2xl font-bold text-blue-600 dark:text-blue-400 font-mono tabular-nums">{stats.servicesCount}</h4>
+                            <h4 className="text-2xl font-bold text-primary-600 dark:text-primary-400 font-mono tabular-nums">{stats.servicesCount}</h4>
                             <p className="text-[11px] text-slate-400 mt-1">{language === 'ar' ? 'خدمات بدون مخزون' : 'No stock tracking'}</p>
                         </button>
 
@@ -929,7 +927,7 @@ export const Inventory = () => {
                                                                 </span>
                                                             ) : (
                                                                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                                                                    <Scissors size={12} className="text-blue-400" />
+                                                                    <Scissors size={12} className="text-primary-400" />
                                                                     <span>{language === 'ar' ? 'خدمة صالون' : 'Service'}</span>
                                                                 </span>
                                                             )}
@@ -1084,12 +1082,12 @@ export const Inventory = () => {
                                                 <div className="flex items-center gap-1.5 flex-wrap">
                                                     {/* Product or Service Badge Only */}
                                                     {isProduct ? (
-                                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25">
+                                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-primary-500/15 text-primary-600 dark:text-primary-400 border border-primary-500/25">
                                                             <Package size={13} />
                                                             <span>{language === 'ar' ? 'منتج ملموس' : 'Product'}</span>
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/25">
+                                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-primary-500/15 text-primary-600 dark:text-primary-400 border border-primary-500/25">
                                                             <Scissors size={13} />
                                                             <span>{language === 'ar' ? 'خدمة صالون' : 'Service'}</span>
                                                         </span>
@@ -1344,7 +1342,7 @@ export const Inventory = () => {
                             <div className="flex items-center gap-3">
                                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
                                     settingsForm.type === 'service' 
-                                        ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400' 
+                                        ? 'bg-primary-100 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400' 
                                         : 'bg-primary-100 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400'
                                 }`}>
                                     {settingsForm.type === 'service' ? <Scissors size={20} /> : <Package size={20} />}
@@ -1356,8 +1354,8 @@ export const Inventory = () => {
                                         </h3>
                                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
                                             settingsForm.type === 'service'
-                                                ? 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
-                                                : 'bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300'
+                                                ? 'bg-primary-100 dark:bg-primary-950 text-primary-700 dark:text-primary-300'
+                                                : 'bg-primary-100 dark:bg-primary-950 text-primary-700 dark:text-primary-300'
                                         }`}>
                                             {settingsForm.type === 'service' ? (language === 'ar' ? 'خدمة صالون' : 'Service') : (language === 'ar' ? 'منتج ملموس' : 'Product')}
                                         </span>
@@ -1471,7 +1469,7 @@ export const Inventory = () => {
                                                 onClick={() => setSettingsForm(prev => prev ? ({ ...prev, type: 'service', trackStock: false, quantity: 0 }) : null)}
                                                 className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
                                                     settingsForm.type === 'service'
-                                                        ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20'
+                                                        ? 'bg-primary-50 dark:bg-primary-950/60 border-primary-500 text-primary-700 dark:text-primary-300 ring-2 ring-primary-500/20'
                                                         : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
                                                 }`}
                                             >
@@ -1952,8 +1950,8 @@ export const Inventory = () => {
                                                         sale: { label: language === 'ar' ? 'مبيعات' : 'Sale', color: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' },
                                                         purchase: { label: language === 'ar' ? 'شراء وتوريد' : 'Purchase', color: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' },
                                                         adjustment: { label: language === 'ar' ? 'تسوية جردية' : 'Adjustment', color: 'bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300' },
-                                                        refund: { label: language === 'ar' ? 'مرتجع' : 'Refund', color: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' },
-                                                        transfer: { label: language === 'ar' ? 'تحويل فروع' : 'Transfer', color: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300' },
+                                                        refund: { label: language === 'ar' ? 'مرتجع' : 'Refund', color: 'bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300' },
+                                                        transfer: { label: language === 'ar' ? 'تحويل فروع' : 'Transfer', color: 'bg-primary-50 text-primary-700 dark:bg-primary-950/60 dark:text-primary-300' },
                                                     };
                                                     const conf = typeLabels[h.type] || { label: h.type, color: 'bg-slate-100 text-slate-700' };
                                                     return (
@@ -2030,134 +2028,92 @@ export const Inventory = () => {
                 </div>
             )}
 
-            {/* Add / Edit Item Modal */}
+            {/* Add / Edit Item Modal (مبسّط وسريع) */}
             {isItemModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4 animate-fade-in">
-                    <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden animate-scale-up max-h-[92vh] flex flex-col">
-                        <div className="flex justify-between items-center p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 shrink-0">
-                            <h3 className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                                {itemForm.type === 'service' ? <Scissors size={18} className="text-blue-600" /> : <Package size={18} className="text-primary-600" />}
-                                {editingItem 
-                                    ? (language === 'ar' ? `تعديل الصنف: ${editingItem.nameAr}` : `Edit: ${editingItem.nameAr}`)
-                                    : (language === 'ar' ? 'إضافة صنف جديد (منتج أو خدمة)' : 'Add New Item')}
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-xs p-4 animate-fade-in">
+                    <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/80 w-full max-w-md overflow-hidden animate-scale-up max-h-[92vh] flex flex-col">
+                        <div className="flex justify-between items-center px-5 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+                            <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                                {itemForm.type === 'service' ? <Scissors size={18} className="text-primary-500" /> : <Package size={18} className="text-primary-500" />}
+                                {editingItem
+                                    ? (language === 'ar' ? `تعديل: ${editingItem.nameAr}` : `Edit: ${editingItem.nameAr}`)
+                                    : (language === 'ar' ? 'إضافة صنف جديد' : 'Add New Item')}
                             </h3>
                             <button
                                 type="button"
-                                onClick={() => setIsItemModalOpen(false)}
-                                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
+                                onClick={() => { setIsItemModalOpen(false); setShowAdvancedItemFields(false); }}
+                                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg cursor-pointer"
                             >
                                 <X size={18} />
                             </button>
                         </div>
 
                         <form onSubmit={handleSaveItem} className="p-5 overflow-y-auto space-y-4">
-                            {/* Type Switcher (Product vs Service) */}
+                            {/* 1. نوع الصنف (منتج / خدمة) */}
+                            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60">
+                                <button
+                                    type="button"
+                                    onClick={() => setItemForm(prev => ({ ...prev, type: 'product', trackStock: true }))}
+                                    className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                        itemForm.type === 'product'
+                                            ? 'bg-primary-600 text-white shadow-xs'
+                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                    }`}
+                                >
+                                    <Package size={15} />
+                                    <span>{language === 'ar' ? 'منتج (له مخزون)' : 'Product'}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setItemForm(prev => ({ ...prev, type: 'service', trackStock: false, quantity: 0 }))}
+                                    className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                                        itemForm.type === 'service'
+                                            ? 'bg-primary-600 text-white shadow-xs'
+                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                                    }`}
+                                >
+                                    <Scissors size={15} />
+                                    <span>{language === 'ar' ? 'خدمة صالون' : 'Service'}</span>
+                                </button>
+                            </div>
+
+                            {/* 2. اسم الصنف */}
                             <div>
                                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                                    {language === 'ar' ? 'نوع الصنف *' : 'Item Type *'}
+                                    {language === 'ar' ? 'اسم الصنف *' : 'Item Name *'}
                                 </label>
-                                <div className="grid grid-cols-2 gap-3">
-                                    <button
-                                        type="button"
-                                        onClick={() => setItemForm(prev => ({ ...prev, type: 'product', trackStock: true }))}
-                                        className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
-                                            itemForm.type === 'product'
-                                                ? 'bg-primary-50 dark:bg-primary-950/60 border-primary-500 text-primary-700 dark:text-primary-300 ring-2 ring-primary-500/20'
-                                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50'
-                                        }`}
-                                    >
-                                        <Package size={16} />
-                                        <span>{language === 'ar' ? 'منتج ملموس (له كمية)' : 'Product (Has Stock)'}</span>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setItemForm(prev => ({ ...prev, type: 'service', trackStock: false, quantity: 0 }))}
-                                        className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all ${
-                                            itemForm.type === 'service'
-                                                ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-500 text-blue-700 dark:text-blue-300 ring-2 ring-blue-500/20'
-                                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50'
-                                        }`}
-                                    >
-                                        <Scissors size={16} />
-                                        <span>{language === 'ar' ? 'خدمة صالون (بدون مخزون)' : 'Service (No Stock)'}</span>
-                                    </button>
-                                </div>
+                                <input
+                                    type="text"
+                                    required
+                                    autoFocus
+                                    placeholder={itemForm.type === 'service'
+                                        ? (language === 'ar' ? 'مثال: قص شعر وتدريج' : 'e.g. Classic Haircut')
+                                        : (language === 'ar' ? 'مثال: شامبو كرياتين 500 مل' : 'e.g. Keratin Shampoo')}
+                                    value={itemForm.nameAr}
+                                    onChange={(e) => setItemForm(prev => ({ ...prev, nameAr: e.target.value }))}
+                                    className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
+                                />
                             </div>
 
-                            {/* Names */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                        {language === 'ar' ? 'اسم الصنف بالعربية *' : 'Name (Arabic) *'}
-                                    </label>
-                                    <input
-                                        type="text"
-                                        required
-                                        placeholder={language === 'ar' ? 'مثال: شامبو كرياتين 500 مل' : 'Item name...'}
-                                        value={itemForm.nameAr}
-                                        onChange={(e) => setItemForm(prev => ({ ...prev, nameAr: e.target.value }))}
-                                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                        {language === 'ar' ? 'الاسم بالإنجليزية (اختياري)' : 'Name (English)'}
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="Keratin Shampoo..."
-                                        value={itemForm.nameEn}
-                                        onChange={(e) => setItemForm(prev => ({ ...prev, nameEn: e.target.value }))}
-                                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Category & Barcode */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                        {language === 'ar' ? 'التصنيف' : 'Category'}
-                                    </label>
-                                    <select
-                                        value={itemForm.categoryId}
-                                        onChange={(e) => setItemForm(prev => ({ ...prev, categoryId: e.target.value }))}
-                                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                    >
-                                        <option value="">{language === 'ar' ? '-- بدون تصنيف --' : '-- No Category --'}</option>
-                                        {state.categories.map(c => (
-                                            <option key={c.id} value={c.id}>
-                                                {language === 'ar' ? c.nameAr : c.nameEn}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 flex justify-between items-center">
-                                        <span>{language === 'ar' ? 'الباركود (Barcode)' : 'Barcode'}</span>
-                                        <button
-                                            type="button"
-                                            onClick={handleGenerateBarcode}
-                                            className="text-[11px] text-primary-600 hover:underline font-semibold"
-                                        >
-                                            {language === 'ar' ? 'توليد تلقائي' : 'Auto Generate'}
-                                        </button>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="20xxxxxxxxx"
-                                        value={itemForm.barcode}
-                                        onChange={(e) => setItemForm(prev => ({ ...prev, barcode: e.target.value }))}
-                                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Pricing & Stock Fields */}
+                            {/* 3. السعر التجاري (سعر الشراء) + سعر البيع */}
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
-                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        {language === 'ar' ? 'السعر التجاري (سعر الشراء)' : 'Commercial Cost (Buy)'}
+                                    </label>
+                                    <input
+                                        type="number"
+                                        step="0.5"
+                                        min="0"
+                                        placeholder="0"
+                                        value={itemForm.cost || ''}
+                                        onChange={(e) => setItemForm(prev => ({ ...prev, cost: parseFloat(e.target.value) || 0 }))}
+                                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono font-bold"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                                         {language === 'ar' ? 'سعر البيع (ج.م) *' : 'Sale Price (EGP) *'}
                                     </label>
                                     <input
@@ -2165,121 +2121,169 @@ export const Inventory = () => {
                                         step="0.5"
                                         min="0"
                                         required
+                                        placeholder="0"
                                         value={itemForm.price || ''}
                                         onChange={(e) => setItemForm(prev => ({ ...prev, price: parseFloat(e.target.value) || 0 }))}
-                                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono font-bold"
+                                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono font-bold"
                                     />
-                                </div>
-
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                        {itemForm.type === 'product'
-                                            ? (language === 'ar' ? 'سعر التكلفة / الشراء (ج.م)' : 'Cost Price (EGP)')
-                                            : (language === 'ar' ? 'المبلغ التجاري / تكلفة الخدمة (ج.م)' : 'Commercial Cost (EGP)')
-                                        }
-                                    </label>
-                                    <input
-                                        type="number"
-                                        step="0.5"
-                                        min="0"
-                                        placeholder={itemForm.type === 'service' ? (language === 'ar' ? 'اختياري لحساب صافي الأرباح بدقة' : 'Optional for profit') : '0'}
-                                        value={itemForm.cost || ''}
-                                        onChange={(e) => setItemForm(prev => ({ ...prev, cost: parseFloat(e.target.value) || 0 }))}
-                                        className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono"
-                                    />
-                                    {itemForm.type === 'service' && (
-                                        <p className="text-[10px] text-slate-400 mt-1">
-                                            {language === 'ar' ? 'المبلغ التجاري للخدمة يُخصم تلقائياً لحساب صافي الأرباح بدقة 100%' : 'Direct service cost used for 100% accurate net profit'}
-                                        </p>
-                                    )}
                                 </div>
                             </div>
 
-                            {/* Product-Specific Quantity & Alert Threshold */}
+                            {/* الكمية أسفلهما للمنتج */}
                             {itemForm.type === 'product' && (
-                                <div className="p-3.5 bg-slate-50 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                                    <div className="flex items-center justify-between">
-                                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                            {language === 'ar' ? 'تتبع المخزون والكميات' : 'Track Inventory Stock'}
-                                        </span>
-                                        <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-primary-600">
-                                            <input
-                                                type="checkbox"
-                                                checked={itemForm.trackStock}
-                                                onChange={(e) => setItemForm(prev => ({ ...prev, trackStock: e.target.checked }))}
-                                                className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500"
-                                            />
-                                            <span>{language === 'ar' ? 'تفعيل التتبع' : 'Enable Tracking'}</span>
-                                        </label>
-                                    </div>
-
-                                    {itemForm.trackStock && (
-                                        <>
-                                        <div className="grid grid-cols-2 gap-3 pt-1">
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                    {language === 'ar' ? 'الكمية الحالية في المخزن *' : 'Stock Quantity *'}
-                                                </label>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    required
-                                                    value={itemForm.quantity}
-                                                    onChange={(e) => setItemForm(prev => ({ ...prev, quantity: Math.max(0, parseInt(e.target.value) || 0) }))}
-                                                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono font-bold"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                    {language === 'ar' ? 'حد التنبيه عند نقص الكمية' : 'Alert Threshold'}
-                                                </label>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    value={itemForm.alertThreshold}
-                                                    onChange={(e) => setItemForm(prev => ({ ...prev, alertThreshold: Math.max(0, parseInt(e.target.value) || 0) }))}
-                                                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono"
-                                                />
-                                            </div>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 gap-3 pt-2">
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                    {language === 'ar' ? 'تاريخ انتهاء الصلاحية' : 'Expiry Date'}
-                                                </label>
-                                                <input
-                                                    type="date"
-                                                    value={itemForm.expiryDate || ''}
-                                                    onChange={(e) => setItemForm(prev => ({ ...prev, expiryDate: e.target.value }))}
-                                                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                                />
-                                            </div>
-                                            <div>
-                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                    {language === 'ar' ? 'رقم التشغيلة / الدفعة (Batch #)' : 'Batch / Lot #'}
-                                                </label>
-                                                <input
-                                                    type="text"
-                                                    value={itemForm.batchNumber || ''}
-                                                    onChange={(e) => setItemForm(prev => ({ ...prev, batchNumber: e.target.value }))}
-                                                    placeholder="مثال: BATCH-01"
-                                                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono"
-                                                />
-                                            </div>
-                                        </div>
-                                        </>
-                                    )}
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                        {language === 'ar' ? 'الكمية *' : 'Quantity *'}
+                                    </label>
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        required={itemForm.trackStock}
+                                        value={itemForm.quantity}
+                                        onChange={(e) => setItemForm(prev => ({ ...prev, quantity: Math.max(0, parseInt(e.target.value) || 0) }))}
+                                        className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono font-bold"
+                                    />
                                 </div>
                             )}
 
-                            {/* Action Buttons */}
-                            <div className="flex gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-700">
-                                <Button type="submit" variant="primary" className="flex-1 justify-center py-2.5 text-sm font-bold shadow-sm">
+                            {/* 4. خيارات إضافية مطوية افتراضياً لتبسيط الواجهة */}
+                            <div className="pt-1">
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAdvancedItemFields(prev => !prev)}
+                                    className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                                >
+                                    <span>
+                                        {showAdvancedItemFields
+                                            ? (language === 'ar' ? 'إخفاء التفاصيل الإضافية' : 'Hide Advanced Options')
+                                            : (language === 'ar' ? '+ تفاصيل إضافية (التصنيف، الباركود، الصلاحية...)' : '+ Advanced (Category, Barcode, Expiry...)')}
+                                    </span>
+                                    <span className="text-[11px] text-slate-400">{showAdvancedItemFields ? '▲' : '▼'}</span>
+                                </button>
+
+                                {showAdvancedItemFields && (
+                                    <div className="mt-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-3 animate-fade-in">
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                                    {language === 'ar' ? 'التصنيف' : 'Category'}
+                                                </label>
+                                                <select
+                                                    value={itemForm.categoryId}
+                                                    onChange={(e) => setItemForm(prev => ({ ...prev, categoryId: e.target.value }))}
+                                                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
+                                                >
+                                                    <option value="">{language === 'ar' ? 'بدون تصنيف' : 'No Category'}</option>
+                                                    {state.categories.map(c => (
+                                                        <option key={c.id} value={c.id}>
+                                                            {language === 'ar' ? c.nameAr : c.nameEn}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">
+                                                    {language === 'ar' ? 'الاسم بالإنجليزية' : 'English Name'}
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    placeholder="Optional..."
+                                                    value={itemForm.nameEn}
+                                                    onChange={(e) => setItemForm(prev => ({ ...prev, nameEn: e.target.value }))}
+                                                    className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <label className="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1 flex justify-between items-center">
+                                                <span>{language === 'ar' ? 'الباركود' : 'Barcode'}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleGenerateBarcode}
+                                                    className="text-[11px] text-primary-500 hover:underline font-semibold cursor-pointer"
+                                                >
+                                                    {language === 'ar' ? 'توليد تلقائي' : 'Auto Generate'}
+                                                </button>
+                                            </label>
+                                            <input
+                                                type="text"
+                                                placeholder="20xxxxxxxxx"
+                                                value={itemForm.barcode}
+                                                onChange={(e) => setItemForm(prev => ({ ...prev, barcode: e.target.value }))}
+                                                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono"
+                                            />
+                                        </div>
+
+                                        {itemForm.type === 'product' && (
+                                            <>
+                                                <div className="flex items-center justify-between pt-1 border-t border-slate-200 dark:border-slate-700/70">
+                                                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                                                        {language === 'ar' ? 'تتبع نقص المخزون' : 'Track Stock'}
+                                                    </span>
+                                                    <label className="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-primary-500">
+                                                        <input
+                                                            type="checkbox"
+                                                            checked={itemForm.trackStock}
+                                                            onChange={(e) => setItemForm(prev => ({ ...prev, trackStock: e.target.checked }))}
+                                                            className="w-4 h-4 rounded accent-primary-600"
+                                                        />
+                                                        <span>{language === 'ar' ? 'مفعّل' : 'Enabled'}</span>
+                                                    </label>
+                                                </div>
+
+                                                {itemForm.trackStock && (
+                                                    <div className="grid grid-cols-3 gap-2">
+                                                        <div>
+                                                            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                                                {language === 'ar' ? 'حد التنبيه' : 'Alert At'}
+                                                            </label>
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                value={itemForm.alertThreshold}
+                                                                onChange={(e) => setItemForm(prev => ({ ...prev, alertThreshold: Math.max(0, parseInt(e.target.value) || 0) }))}
+                                                                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                                                {language === 'ar' ? 'الصلاحية' : 'Expiry'}
+                                                            </label>
+                                                            <input
+                                                                type="date"
+                                                                value={itemForm.expiryDate || ''}
+                                                                onChange={(e) => setItemForm(prev => ({ ...prev, expiryDate: e.target.value }))}
+                                                                className="w-full px-2 py-1.5 text-[11px] rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
+                                                            />
+                                                        </div>
+                                                        <div>
+                                                            <label className="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                                                                {language === 'ar' ? 'رقم الدفعة' : 'Batch #'}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                value={itemForm.batchNumber || ''}
+                                                                onChange={(e) => setItemForm(prev => ({ ...prev, batchNumber: e.target.value }))}
+                                                                placeholder="BATCH-01"
+                                                                className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-mono"
+                                                            />
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* أزرار الحفظ والإلغاء */}
+                            <div className="flex gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                                <Button type="submit" variant="primary" className="flex-1 justify-center py-2.5 text-sm font-bold shadow-xs !bg-primary-600 hover:!bg-primary-700 !text-white !border-primary-600">
                                     <Check size={16} />
                                     {language === 'ar' ? 'حفظ الصنف' : 'Save Item'}
                                 </Button>
-                                <Button type="button" variant="secondary" onClick={() => setIsItemModalOpen(false)} className="py-2.5 text-sm">
+                                <Button type="button" variant="secondary" onClick={() => { setIsItemModalOpen(false); setShowAdvancedItemFields(false); }} className="py-2.5 text-sm">
                                     {t('cancel')}
                                 </Button>
                             </div>

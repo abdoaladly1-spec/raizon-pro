@@ -87,10 +87,14 @@ export const periodReservations = (reservations: Reservation[], p: Period): Rese
 export const periodStaffPayments = (payments: StaffPayment[], p: Period): StaffPayment[] =>
     (payments || []).filter(sp => inPeriod(sp.timestamp || sp.date, p));
 
-/** تكلفة العمالة الفعلية (الرواتب/العمولات/المكافآت) — السلف والعكسات ليست تكلفة */
+/** تكلفة العمالة الفعلية (الرواتب/العمولات/المكافآت) بعد طرح أي عكس عمولات ناتج عن المرتجعات */
 const COST_TYPES = ['salary', 'commission', 'bonus'];
-export const sumStaffCosts = (payments: StaffPayment[]): number =>
-    round2((payments || []).filter(sp => COST_TYPES.includes(sp.type)).reduce((s, sp) => s + (sp.amount || 0), 0));
+export const sumStaffCosts = (payments: StaffPayment[]): number => {
+    const list = payments || [];
+    const gross = list.filter(sp => COST_TYPES.includes(sp.type)).reduce((s, sp) => s + (Number(sp.amount) || 0), 0);
+    const reversals = list.filter(sp => sp.type === 'commission_reversal').reduce((s, sp) => s + (Number(sp.amount) || 0), 0);
+    return Math.max(0, round2(gross - reversals));
+};
 
 /** مجاميع موحدة */
 export const sumRevenue = (invoices: Invoice[]): number =>
@@ -102,12 +106,26 @@ export const sumReturns = (recs: ReturnRecord[]): number =>
 export const sumExpenses = (list: Expense[]): number =>
     round2((list || []).reduce((s, e) => s + (e.amount || 0), 0));
 
-/** الخصومات الممنوحة (لقطات subtotal×نسبة) — موجودة أصلاً داخل الإجماليات فلا تُطرح مرتين */
+/** الخصومات الممنوحة (يدعم الخصم النسبي والثابت) — موجودة أصلاً داخل الإجماليات فلا تُطرح مرتين */
 export const sumDiscounts = (invoices: Invoice[]): number =>
-    round2((invoices || []).reduce((s, i) => s + ((i.subtotal || 0) * (i.discountPercent || 0) / 100), 0));
+    round2((invoices || []).reduce((s, i) => {
+        if (typeof (i as any).discountAmount === 'number' && isFinite((i as any).discountAmount)) {
+            return s + Math.max(0, (i as any).discountAmount);
+        }
+        return s + ((i.subtotal || 0) * (i.discountPercent || 0) / 100);
+    }, 0));
 
 export const sumTax = (invoices: Invoice[]): number =>
-    round2((invoices || []).reduce((s, i) => s + ((i.total || 0) - (i.subtotal || 0) + ((i.subtotal || 0) * (i.discountPercent || 0) / 100)), 0));
+    round2((invoices || []).reduce((s, i) => {
+        if (typeof i.taxAmount === 'number' && isFinite(i.taxAmount)) {
+            return s + Math.max(0, i.taxAmount);
+        }
+        const disc = typeof (i as any).discountAmount === 'number'
+            ? (i as any).discountAmount
+            : ((i.subtotal || 0) * (i.discountPercent || 0) / 100);
+        const fee = Number((i as any).paymentFee || 0);
+        return s + Math.max(0, (i.total || 0) - fee - (i.subtotal || 0) + disc);
+    }, 0));
 
 /**
  * صافي الربح الموحّد لكل التطبيق:
@@ -751,9 +769,30 @@ export const calcBranchDrawerState = (params: {
     const cashExpenses = round2(
         shiftExpenses.filter(e => isCashExpense(e)).reduce((s, e) => s + Number(e.amount || 0), 0)
     );
+    const walletExpenses = round2(
+        shiftExpenses.filter(e => String((e as any).method || (e as any).paymentMethod || '').toLowerCase() === 'wallet').reduce((s, e) => s + Number(e.amount || 0), 0)
+    );
+    const cardExpenses = round2(
+        shiftExpenses.filter(e => ['card', 'visa', 'bank'].includes(String((e as any).method || (e as any).paymentMethod || '').toLowerCase())).reduce((s, e) => s + Number(e.amount || 0), 0)
+    );
+    const instapayExpenses = round2(
+        shiftExpenses.filter(e => String((e as any).method || (e as any).paymentMethod || '').toLowerCase() === 'instapay').reduce((s, e) => s + Number(e.amount || 0), 0)
+    );
     const totalExpenses = round2(shiftExpenses.reduce((s, e) => s + Number(e.amount || 0), 0));
 
     const cashRefunds = round2(cashReturnsFor(shiftReturns, () => true));
+    const sumReturnMethod = (methods: string[]) => round2(
+        shiftReturns.reduce((acc, r) => {
+            if (Array.isArray(r.refundParts) && r.refundParts.length > 0) {
+                return acc + r.refundParts.filter(p => methods.includes(String(p.method || '').toLowerCase())).reduce((s, p) => s + Number(p.amount || 0), 0);
+            }
+            const rm = String((r as any).refundMethod || '').toLowerCase();
+            return acc + (methods.includes(rm) ? Number(r.refundAmount || 0) : 0);
+        }, 0)
+    );
+    const walletRefunds = sumReturnMethod(['wallet']);
+    const cardRefunds = sumReturnMethod(['card', 'visa']);
+    const instapayRefunds = sumReturnMethod(['instapay']);
     const totalRefunds = round2(sumReturns(shiftReturns));
 
     const staffCashPayouts = round2(
@@ -762,9 +801,9 @@ export const calcBranchDrawerState = (params: {
             .reduce((s, sp) => s + Number(sp.amount || 0), 0)
     );
 
-    const cardTotal = round2(cardSales + customerPaymentsCard);
-    const instapayTotal = round2(instapaySales + customerPaymentsInstapay + instapayDeposits - instapayWithdrawals);
-    const walletTotal = round2(walletSales + customerPaymentsWallet + walletDeposits - walletWithdrawals);
+    const cardTotal = round2(cardSales + customerPaymentsCard - cardExpenses - cardRefunds);
+    const instapayTotal = round2(instapaySales + customerPaymentsInstapay + instapayDeposits - instapayWithdrawals - instapayExpenses - instapayRefunds);
+    const walletTotal = round2(walletSales + customerPaymentsWallet + walletDeposits - walletWithdrawals - walletExpenses - walletRefunds);
 
     const totalCashInflows = round2(openingBalance + cashSales + customerPaymentsCash + manualDeposits);
     const totalCashDeductions = round2(cashExpenses + withdrawals + cashRefunds + staffCashPayouts);

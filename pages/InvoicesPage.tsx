@@ -43,6 +43,7 @@ import { exportToCSV } from '../lib/exportUtils';
 import { InvoiceReceipt } from '../components/InvoiceReceipt';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { PrintActions, openInvoiceWhatsApp } from '../components/PrintActions';
+import { viewInvoicePdf } from '../lib/invoicePdf';
 import { AdminApprovalModal } from '../components/AdminApprovalModal';
 import { ReturnsPage } from './ReturnsPage';
 
@@ -131,17 +132,27 @@ export const InvoicesList = () => {
         return `${y}-${m}-${day}`;
     }, []);
 
-    // تصفية فواتير الفرع الحالي أولاً لحساب مؤشرات الـ KPIs بدقة
+    // تصفية فواتير الفرع: للمدير يحترم فلتر الفروع (كل الفروع أو فرع محدد)، وللكاشير يعزل فرعه فقط
     const branchInvoices = useMemo(() => {
+        if (!isNonAdmin) {
+            if (activeFilters.branchName) {
+                const targetLoc = state.locations.find(l => l.name === activeFilters.branchName);
+                return state.invoices.filter(i =>
+                    i.branchName === activeFilters.branchName ||
+                    (targetLoc && String(i.locationId || '') === String(targetLoc.id))
+                );
+            }
+            return state.invoices;
+        }
         return state.invoices.filter(i => {
             const belongsToActiveBranch =
                 String(i.locationId || '1') === activeLocationId ||
                 (activeBranch && i.branchName && i.branchName === activeBranch.name);
             if (!belongsToActiveBranch) return false;
-            if (isNonAdmin && assignedBranch && i.branchName && i.branchName !== assignedBranch) return false;
+            if (assignedBranch && i.branchName && i.branchName !== assignedBranch) return false;
             return true;
         });
-    }, [state.invoices, activeLocationId, activeBranch, isNonAdmin, assignedBranch]);
+    }, [state.invoices, state.locations, activeLocationId, activeBranch, isNonAdmin, assignedBranch, activeFilters.branchName]);
 
     // حساب ملخصات بطاقات الـ KPIs التفاعلية بدقة رياضية 100%
     const kpiSummary = useMemo(() => {
@@ -323,6 +334,22 @@ export const InvoicesList = () => {
         };
     };
 
+    // معاينة الفاتورة الفعلية كملف PDF مباشر
+    const handleViewInvoicePdf = async (invoice: Invoice, e?: React.MouseEvent) => {
+        if (e) e.stopPropagation();
+        addToast(language === 'ar' ? `جاري فتح معاينة الفاتورة #${invoice.id} كـ PDF...` : `Opening invoice #${invoice.id} PDF preview...`, 'info');
+        try {
+            await viewInvoicePdf(invoice, {
+                shopName: state.settings.shopName,
+                phone: state.settings.phone,
+                address: state.settings.address,
+                branchName: invoice.branchName || activeBranch?.name
+            });
+        } catch {
+            addToast(language === 'ar' ? 'حدث خطأ أثناء فتح ملف الـ PDF' : 'Error opening PDF preview', 'error');
+        }
+    };
+
     // معالج مشاركة الواتساب
     const handleWhatsAppShare = async (invoice: Invoice, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
@@ -350,176 +377,200 @@ export const InvoicesList = () => {
         }
     };
 
-    // عنصر عرض التفاصيل القابل للتوسيع (Expandable Details Panel)
+    // عنصر عرض التفاصيل (Invoice Details Panel)
     const renderInvoiceDetails = (invoice: Invoice) => {
         const p = paymentOf(invoice);
         const customer = getInvoiceCustomer(invoice);
         const items = invoice.items || [];
         const invTimestamp = invoice.timestamp || (invoice.date ? new Date(invoice.date).getTime() : 0);
+        const discAmt = typeof (invoice as any).discountAmount === 'number'
+            ? round2((invoice as any).discountAmount)
+            : round2(((invoice.subtotal || 0) * (invoice.discountPercent || 0)) / 100);
+        const taxAmt = typeof invoice.taxAmount === 'number'
+            ? round2(invoice.taxAmount)
+            : round2((Math.max(0, (invoice.subtotal || 0) - discAmt) * (invoice.taxPercent || 0)) / 100);
 
         return (
-            <div className="p-4 sm:p-5 bg-gradient-to-br from-slate-50 to-slate-100/60 dark:from-slate-900/90 dark:to-slate-950/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 space-y-4 animate-fade-in text-right">
-                {/* 1. Header with invoice summary & timestamps */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
-                    <div className="flex items-center gap-2">
-                        <span className="w-8 h-8 rounded-xl bg-primary-500/15 text-primary-600 dark:text-primary-400 flex items-center justify-center font-bold">
+            <div className="space-y-4 animate-fade-in text-right">
+                {/* 1. شريط الحالة والإجراءات المنفصلة: معاينة PDF | طباعة | واتساب */}
+                <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70">
+                    <div className="flex items-center gap-3">
+                        <span className="w-10 h-10 rounded-xl bg-primary-500/15 text-primary-600 dark:text-primary-400 border border-primary-500/20 flex items-center justify-center font-mono font-black text-sm shrink-0">
                             #{invoice.id}
                         </span>
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h4 className="text-sm font-black text-slate-800 dark:text-slate-100">
-                                    {language === 'ar' ? `تفاصيل الفاتورة #${invoice.id}` : `Invoice Details #${invoice.id}`}
-                                </h4>
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                                    invoice.status === 'void'
-                                        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
-                                        : invoice.status === 'refunded'
-                                        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30'
-                                        : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30'
+                            <div className="flex items-center gap-2 flex-wrap">
+                                <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                                    invoice.status === 'void' || invoice.status === 'refunded'
+                                        ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25'
+                                        : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25'
                                 }`}>
                                     {invoice.status === 'void' ? (language === 'ar' ? 'ملغاة' : 'Void') :
                                      invoice.status === 'refunded' ? (language === 'ar' ? 'مرتجعة' : 'Refunded') :
                                      (language === 'ar' ? 'مدفوعة ومكتملة' : 'Paid')}
                                 </span>
+                                <span className="text-xs font-mono font-black text-emerald-600 dark:text-emerald-400">
+                                    {round2(invoice.total).toLocaleString('en-US')} {t('egp')}
+                                </span>
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-1.5 font-mono">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 font-mono">
                                 <Clock size={12} />
                                 <span>{invoice.date}</span>
                                 {invTimestamp > 0 && (
-                                    <span>· {formatRelativeTime(invTimestamp, language)}</span>
+                                    <span className="font-sans">· {formatRelativeTime(invTimestamp, language)}</span>
                                 )}
                             </p>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-2 flex-wrap">
+                        {/* زر المعاينة المستقل — يعرض الفاتورة الفعلية كـ PDF */}
+                        <button
+                            type="button"
+                            onClick={(e) => handleViewInvoicePdf(invoice, e)}
+                            className="h-9 px-3.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-primary-500/10 text-slate-800 dark:text-slate-100 hover:text-primary-600 dark:hover:text-primary-400 font-bold text-xs border border-slate-200 dark:border-slate-700 hover:border-primary-500/40 flex items-center gap-1.5 shadow-2xs cursor-pointer transition-all active:scale-95"
+                            title={language === 'ar' ? 'معاينة الفاتورة الفعلية كملف PDF' : 'Preview actual invoice as PDF'}
+                        >
+                            <Eye size={14} className="text-primary-500" />
+                            <span>{language === 'ar' ? 'معاينة PDF' : 'Preview PDF'}</span>
+                        </button>
+
+                        {/* زر الطباعة المستقل */}
                         <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); openReprint(invoice); }}
-                            className="px-3 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
+                            className="h-9 px-3.5 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
+                            title={language === 'ar' ? 'طباعة الإيصال الحراري' : 'Print Receipt'}
                         >
-                            <Printer size={13} />
-                            <span>{language === 'ar' ? 'طباعة ومعاينة' : 'Print & Preview'}</span>
+                            <Printer size={14} />
+                            <span>{language === 'ar' ? 'طباعة' : 'Print'}</span>
                         </button>
+
+                        {/* زر إرسال واتساب */}
                         <button
                             type="button"
                             onClick={(e) => handleWhatsAppShare(invoice, e)}
-                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
+                            className="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm cursor-pointer transition-all active:scale-95"
                         >
-                            <MessageSquare size={13} />
-                            <span>{language === 'ar' ? 'إرسال PDF واتساب' : 'WhatsApp'}</span>
+                            <MessageSquare size={14} />
+                            <span>{language === 'ar' ? 'إرسال واتساب' : 'WhatsApp'}</span>
                         </button>
                     </div>
                 </div>
 
-                {/* 2. Three Info Columns: Customer Info, Staff & Branch Info, Payment Breakdown */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+                {/* 2. بطاقات المعلومات الثلاث المتوازنة */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     {/* Customer Info Card */}
-                    <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
-                        <div className="flex items-center justify-between text-xs font-bold text-slate-400 mb-1">
-                            <span className="flex items-center gap-1">
-                                <User size={13} className="text-primary-500" />
-                                <span>{language === 'ar' ? 'بيانات العميل' : 'Customer Info'}</span>
-                            </span>
-                            <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); setSelectedCustomer(customer); }}
-                                className="text-primary-600 dark:text-primary-400 hover:underline cursor-pointer text-[11px]"
-                            >
-                                {language === 'ar' ? 'الملف الكامل' : 'Profile'}
-                            </button>
-                        </div>
-                        <p className="text-sm font-extrabold text-slate-800 dark:text-slate-100">{invoice.customerName || 'عميل نقدي'}</p>
-                        {customer.phone && (
-                            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono">{customer.phone}</p>
-                        )}
-                        {customer.balance !== undefined && customer.balance > 0 && (
-                            <p className="text-xs text-rose-500 font-bold">
-                                {language === 'ar' ? `مديونية حالية: ${customer.balance} ج.م` : `Outstanding debt: ${customer.balance} EGP`}
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 flex flex-col justify-between space-y-2">
+                        <div>
+                            <div className="flex items-center justify-between text-xs font-bold text-slate-400 pb-2 mb-2 border-b border-slate-100 dark:border-slate-700/60">
+                                <span className="flex items-center gap-1.5">
+                                    <User size={13} className="text-primary-500" />
+                                    <span>{language === 'ar' ? 'بيانات العميل' : 'Customer Info'}</span>
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); setSelectedCustomer(customer); }}
+                                    className="text-primary-600 dark:text-primary-400 hover:underline cursor-pointer text-[11px] font-bold"
+                                >
+                                    {language === 'ar' ? 'الملف الكامل' : 'Profile'}
+                                </button>
+                            </div>
+                            <p className="text-sm font-black text-slate-900 dark:text-white truncate">
+                                {invoice.customerName || (language === 'ar' ? 'عميل نقدي' : 'Cash Client')}
                             </p>
+                            <p className="text-xs text-slate-400 font-mono mt-1">
+                                {customer.phone || (invoice as any).phone || (language === 'ar' ? 'بدون رقم هاتف مسجل' : 'No phone')}
+                            </p>
+                        </div>
+                        {customer.balance !== undefined && customer.balance > 0 && (
+                            <div className="text-[11px] text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 px-2.5 py-1 rounded-lg font-bold">
+                                {language === 'ar' ? `مديونية حالية: ${round2(customer.balance)} ج.م` : `Debt: ${round2(customer.balance)} EGP`}
+                            </div>
                         )}
                         {invoice.notes && (
-                            <p className="text-xs text-slate-400 italic bg-slate-50 dark:bg-slate-900/60 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                            <p className="text-xs text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-900/60 p-2 rounded-lg border border-slate-200/70 dark:border-slate-700/60">
                                 {invoice.notes}
                             </p>
                         )}
                     </div>
 
                     {/* Staff & Operational Info Card */}
-                    <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
-                        <span className="flex items-center gap-1 text-xs font-bold text-slate-400 mb-1">
-                            <Scissors size={13} className="text-rose-500" />
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 space-y-2">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-700/60">
+                            <Scissors size={13} className="text-primary-500" />
                             <span>{language === 'ar' ? 'الموظف والفرع' : 'Staff & Branch'}</span>
-                        </span>
-                        <div className="flex justify-between items-center text-xs">
-                            <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'المصفف / الموظف:' : 'Staff/Barber:'}</span>
-                            <span className="font-bold text-slate-800 dark:text-slate-200">{invoice.staffName || '-'}</span>
                         </div>
-                        <div className="flex justify-between items-center text-xs">
-                            <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'مسجل الفاتورة:' : 'Created By:'}</span>
-                            <span className="font-bold text-slate-800 dark:text-slate-200">{invoice.createdBy || '-'}</span>
-                        </div>
-                        <div className="flex justify-between items-center text-xs">
-                            <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'الفرع:' : 'Branch:'}</span>
-                            <span className="font-bold text-primary-600 dark:text-primary-400">{invoice.branchName || activeBranch?.name || 'الرئيسي'}</span>
-                        </div>
-                        {invoice.diningOption && (
-                            <div className="flex justify-between items-center text-xs">
-                                <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'نوع الطلب:' : 'Dining:'}</span>
-                                <span className="font-bold text-slate-700 dark:text-slate-300">{invoice.diningOption}</span>
+                        <div className="space-y-1.5 text-xs">
+                            <div className="flex justify-between items-center gap-2">
+                                <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'المصفف / الموظف' : 'Stylist'}</span>
+                                <span className="font-bold text-slate-900 dark:text-slate-100 truncate">{invoice.staffName || '-'}</span>
                             </div>
-                        )}
+                            <div className="flex justify-between items-center gap-2">
+                                <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'مسجل الفاتورة' : 'Cashier'}</span>
+                                <span className="font-bold text-slate-700 dark:text-slate-300 font-mono truncate">{invoice.createdBy || '-'}</span>
+                            </div>
+                            <div className="flex justify-between items-center gap-2">
+                                <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'الفرع' : 'Branch'}</span>
+                                <span className="font-bold text-primary-600 dark:text-primary-400 truncate">{invoice.branchName || activeBranch?.name || 'الرئيسي'}</span>
+                            </div>
+                        </div>
                     </div>
 
                     {/* Payment Breakdown Card */}
-                    <div className="p-3.5 rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 space-y-1.5">
-                        <span className="flex items-center gap-1 text-xs font-bold text-slate-400 mb-1">
+                    <div className="p-3.5 rounded-2xl bg-white dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/70 space-y-2">
+                        <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 pb-2 border-b border-slate-100 dark:border-slate-700/60">
                             <Wallet size={13} className="text-emerald-500" />
                             <span>{language === 'ar' ? 'تفصيل الدفع والسداد' : 'Payment Breakdown'}</span>
-                        </span>
-                        <div className="flex justify-between items-center text-xs">
-                            <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'طريقة الدفع:' : 'Method:'}</span>
-                            <span className="font-bold text-primary-600 dark:text-primary-400">{t(p.method)}</span>
                         </div>
-                        {p.parts.length > 0 && (
-                            <div className="text-xs bg-slate-50 dark:bg-slate-900/60 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 space-y-0.5">
-                                {p.parts.map((pt, idx) => (
-                                    <div key={idx} className="flex justify-between text-[11px] font-mono">
-                                        <span className="text-slate-500 dark:text-slate-400">{t(pt.method)}:</span>
-                                        <span className="font-bold text-slate-700 dark:text-slate-300">{round2(pt.amount)} {t('egp')}</span>
-                                    </div>
-                                ))}
+                        <div className="space-y-1.5 text-xs">
+                            <div className="flex justify-between items-center gap-2">
+                                <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'طريقة الدفع' : 'Method'}</span>
+                                <span className="font-bold text-primary-600 dark:text-primary-400">{t(p.method)}</span>
                             </div>
-                        )}
-                        {(invoice.received !== undefined && invoice.received > 0) && (
-                            <div className="flex justify-between items-center text-xs">
-                                <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'المستلم نقداً:' : 'Received:'}</span>
-                                <span className="font-mono font-bold text-slate-800 dark:text-slate-200">{invoice.received} {t('egp')}</span>
-                            </div>
-                        )}
-                        {(invoice.change !== undefined && invoice.change > 0) && (
-                            <div className="flex justify-between items-center text-xs">
-                                <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'الباقي للعميل:' : 'Change:'}</span>
-                                <span className="font-mono font-bold text-rose-600 dark:text-rose-400">{invoice.change} {t('egp')}</span>
-                            </div>
-                        )}
+                            {p.parts.length > 1 && (
+                                <div className="bg-slate-50 dark:bg-slate-900/60 p-2 rounded-xl border border-slate-200/70 dark:border-slate-700/60 space-y-1">
+                                    {p.parts.map((pt, idx) => (
+                                        <div key={idx} className="flex justify-between text-[11px] font-mono">
+                                            <span className="text-slate-500 dark:text-slate-400 font-sans">{t(pt.method)}</span>
+                                            <span className="font-bold text-slate-700 dark:text-slate-200">{round2(pt.amount)} {t('egp')}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            {(invoice.received !== undefined && invoice.received > 0) && (
+                                <div className="flex justify-between items-center gap-2">
+                                    <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'المستلم نقداً' : 'Received'}</span>
+                                    <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{round2(invoice.received)} {t('egp')}</span>
+                                </div>
+                            )}
+                            {(invoice.change !== undefined && invoice.change > 0) && (
+                                <div className="flex justify-between items-center gap-2">
+                                    <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'الباقي للعميل' : 'Change'}</span>
+                                    <span className="font-mono font-bold text-rose-600 dark:text-rose-400">{round2(invoice.change)} {t('egp')}</span>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
 
-                {/* 3. All items with quantities and prices table */}
-                <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-800/80">
-                    <div className="px-4 py-2 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
-                        <span className="text-xs font-black text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                {/* 3. جدول بنود الفاتورة والخدمات */}
+                <div className="rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700/70 bg-white dark:bg-slate-800/70">
+                    <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800 border-b border-slate-200/80 dark:border-slate-700/70 flex justify-between items-center">
+                        <span className="text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                             <Package size={14} className="text-primary-500" />
-                            <span>{language === 'ar' ? 'بنود الفاتورة والخدمات' : 'Invoice Items & Services'} ({items.length})</span>
+                            <span>{language === 'ar' ? 'بنود الفاتورة والخدمات' : 'Invoice Items & Services'}</span>
+                            <span className="px-1.5 py-0.5 rounded-full bg-primary-500/10 text-primary-600 dark:text-primary-400 font-mono text-[10px] font-bold">
+                                {items.length}
+                            </span>
                         </span>
                     </div>
 
                     <div className="overflow-x-auto">
                         <table className="w-full text-xs text-right">
-                            <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-400 font-bold border-b border-slate-100 dark:border-slate-700/60">
+                            <thead className="bg-slate-50/70 dark:bg-slate-900/50 text-slate-400 font-bold border-b border-slate-100 dark:border-slate-700/60">
                                 <tr>
-                                    <th className="px-4 py-2.5">#</th>
+                                    <th className="px-4 py-2.5 w-10">#</th>
                                     <th className="px-4 py-2.5">{language === 'ar' ? 'الصنف / الخدمة' : 'Item / Service'}</th>
                                     <th className="px-4 py-2.5 text-center">{language === 'ar' ? 'الكمية' : 'Qty'}</th>
                                     <th className="px-4 py-2.5">{language === 'ar' ? 'سعر الوحدة' : 'Price'}</th>
@@ -529,15 +580,15 @@ export const InvoicesList = () => {
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/50">
                                 {items.length === 0 ? (
                                     <tr>
-                                        <td colSpan={5} className="px-4 py-4 text-center text-slate-400">
+                                        <td colSpan={5} className="px-4 py-5 text-center text-slate-400">
                                             {language === 'ar' ? 'لا توجد بنود مسجلة' : 'No items'}
                                         </td>
                                     </tr>
                                 ) : (
                                     items.map((item, idx) => (
                                         <tr key={idx} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/30">
-                                            <td className="px-4 py-2 text-slate-400 font-mono">{idx + 1}</td>
-                                            <td className="px-4 py-2 font-bold text-slate-800 dark:text-slate-100">
+                                            <td className="px-4 py-2.5 text-slate-400 font-mono">{idx + 1}</td>
+                                            <td className="px-4 py-2.5 font-bold text-slate-900 dark:text-slate-100">
                                                 <div>{item.name}</div>
                                                 {item.modifiers && item.modifiers.length > 0 && (
                                                     <div className="text-[10px] text-slate-400 font-normal mt-0.5">
@@ -545,13 +596,13 @@ export const InvoicesList = () => {
                                                     </div>
                                                 )}
                                             </td>
-                                            <td className="px-4 py-2 text-center font-mono font-bold text-slate-700 dark:text-slate-300">
-                                                x{item.quantity}
+                                            <td className="px-4 py-2.5 text-center font-mono font-bold text-slate-700 dark:text-slate-300 tabular-nums">
+                                                ×{item.quantity}
                                             </td>
-                                            <td className="px-4 py-2 font-mono text-slate-600 dark:text-slate-300">
+                                            <td className="px-4 py-2.5 font-mono text-slate-600 dark:text-slate-300 tabular-nums">
                                                 {round2(item.price)} {t('egp')}
                                             </td>
-                                            <td className="px-4 py-2 text-left font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                                            <td className="px-4 py-2.5 text-left font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                                                 {round2(item.price * item.quantity)} {t('egp')}
                                             </td>
                                         </tr>
@@ -559,28 +610,28 @@ export const InvoicesList = () => {
                                 )}
                             </tbody>
                             <tfoot className="bg-slate-50 dark:bg-slate-900/60 font-bold border-t border-slate-200 dark:border-slate-700">
-                                {(invoice.discountAmount || invoice.discountPercent) ? (
+                                {discAmt > 0 && (
                                     <tr>
                                         <td colSpan={4} className="px-4 py-1.5 text-slate-500 text-left">
                                             {language === 'ar' ? 'الخصم:' : 'Discount:'}
                                         </td>
-                                        <td className="px-4 py-1.5 text-left text-rose-500 font-mono">
-                                            -{invoice.discountAmount || `${invoice.discountPercent}%`} {t('egp')}
+                                        <td className="px-4 py-1.5 text-left text-rose-500 font-mono tabular-nums">
+                                            -{discAmt} {t('egp')}
                                         </td>
                                     </tr>
-                                ) : null}
-                                {invoice.taxPercent ? (
+                                )}
+                                {taxAmt > 0 && (
                                     <tr>
                                         <td colSpan={4} className="px-4 py-1.5 text-slate-500 text-left">
-                                            {language === 'ar' ? `الضريبة (${invoice.taxPercent}%):` : `Tax (${invoice.taxPercent}%):`}
+                                            {language === 'ar' ? `الضريبة${invoice.taxPercent ? ` (${invoice.taxPercent}%)` : ''}:` : 'Tax:'}
                                         </td>
-                                        <td className="px-4 py-1.5 text-left text-slate-600 dark:text-slate-300 font-mono">
-                                            +{round2((invoice.subtotal * invoice.taxPercent) / 100)} {t('egp')}
+                                        <td className="px-4 py-1.5 text-left text-slate-600 dark:text-slate-300 font-mono tabular-nums">
+                                            +{taxAmt} {t('egp')}
                                         </td>
                                     </tr>
-                                ) : null}
+                                )}
                                 <tr>
-                                    <td colSpan={4} className="px-4 py-2 text-slate-800 dark:text-slate-100 text-sm text-left">
+                                    <td colSpan={4} className="px-4 py-2.5 text-slate-800 dark:text-slate-100 text-sm text-left">
                                         {language === 'ar' ? 'الإجمالي النهائي المطلوب:' : 'Final Total:'}
                                     </td>
                                     <td className="px-4 py-2 text-left text-base text-emerald-600 dark:text-emerald-400 font-mono font-black">
@@ -1130,12 +1181,21 @@ export const InvoicesList = () => {
                                                         <div className="flex items-center justify-center gap-1.5">
                                                             <button
                                                                 type="button"
-                                                                onClick={() => openReprint(invoice)}
-                                                                className="px-2.5 py-1.5 text-xs font-bold rounded-lg text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/30 transition-colors border border-primary-200 dark:border-primary-800/50 cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-                                                                title={language === 'ar' ? 'معاينة وطباعة الفاتورة' : 'Preview & Print'}
+                                                                onClick={(e) => handleViewInvoicePdf(invoice, e)}
+                                                                className="px-2.5 py-1.5 text-xs font-bold rounded-lg text-primary-600 dark:text-primary-400 hover:bg-primary-500/10 transition-colors border border-primary-500/25 cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                                                                title={language === 'ar' ? 'معاينة الفاتورة الفعلية كـ PDF' : 'Preview PDF'}
                                                             >
                                                                 <Eye size={13} className="shrink-0" />
                                                                 <span>{language === 'ar' ? 'معاينة' : 'Preview'}</span>
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => openReprint(invoice)}
+                                                                className="px-2.5 py-1.5 text-xs font-bold rounded-lg bg-primary-600 hover:bg-primary-500 text-white transition-colors cursor-pointer inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                                                                title={language === 'ar' ? 'طباعة الفاتورة' : 'Print Invoice'}
+                                                            >
+                                                                <Printer size={13} className="shrink-0" />
+                                                                <span>{language === 'ar' ? 'طباعة' : 'Print'}</span>
                                                             </button>
 
                                                             <div className="relative">
@@ -1274,7 +1334,7 @@ export const InvoicesList = () => {
                     onClose={() => setPrintInvoice(null)}
                     maxWidth="max-w-3xl"
                 >
-                    <div className="overflow-auto flex justify-center p-6" style={{ background: '#1e293b' }}>
+                    <div className="overflow-auto flex justify-center p-6 print:overflow-visible print:p-0 print:bg-white" style={{ background: '#1e293b' }}>
                         <InvoiceReceipt invoice={printInvoice} />
                     </div>
                     <div className="no-print flex flex-wrap gap-3 justify-end px-4 py-3 border-t border-slate-200 dark:border-slate-700">

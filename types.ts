@@ -185,7 +185,7 @@ export interface InvoiceItem {
 
 /** جزء من إجمالي الفاتورة مدفوع بطريقة معيّنة (الدفع المختلط) */
 export interface PaymentPart {
-  method: 'cash' | 'card' | 'wallet' | 'instapay';
+  method: 'cash' | 'card' | 'wallet' | 'instapay' | 'credit';
   amount: number;
 }
 

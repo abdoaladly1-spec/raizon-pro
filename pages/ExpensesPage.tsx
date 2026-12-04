@@ -40,8 +40,10 @@ export const ExpensesPage = () => {
         method: 'cash'
     } as any);
 
+    const [showExtraFields, setShowExtraFields] = useState(false);
+
     const handleAdd = () => {
-        if (!newExpense.title || !newExpense.amount || !newExpense.category) {
+        if (!newExpense.title?.trim() || !Number(newExpense.amount)) {
             addToast(t('fill_required_fields'), 'error');
             return;
         }
@@ -49,9 +51,9 @@ export const ExpensesPage = () => {
         const expense: Expense = {
             id: Date.now().toString(),
             locationId: state.settings.currentLocationId || '',
-            title: newExpense.title!,
+            title: newExpense.title.trim(),
             amount: Number(newExpense.amount),
-            category: newExpense.category!,
+            category: newExpense.category?.trim() || (language === 'ar' ? 'عام' : 'General'),
             date: newExpense.date || new Date().toISOString().split('T')[0],
             description: newExpense.description,
             // طريقة السداد: النقدية فقط تُخصم من درج النقدية عند الإغلاق
@@ -62,6 +64,7 @@ export const ExpensesPage = () => {
         addExpense(expense);
         addToast(t('expense_added'), 'success');
         setShowAddModal(false);
+        setShowExtraFields(false);
         setNewExpense({
             title: '',
             amount: 0,
@@ -303,23 +306,25 @@ export const ExpensesPage = () => {
 
     return (
         <div className="space-y-5 animate-fade-in pb-24">
-            {/* Header & Controls */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl p-5 rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-sm">
-                <div>
-                    <h2 className="text-xl md:text-2xl font-black text-slate-900 dark:text-slate-100 flex items-center gap-2.5">
-                        <span className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-rose-500/20">
-                            <TrendingUp size={20} />
-                        </span>
-                        <span>{t('expenses')}</span>
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        {language === 'ar'
-                            ? 'إدارة ومتابعة المصروفات اليومية وحركة النقدية بالدرج بدقة 100%'
-                            : 'Manage daily expenses and drawer cash flow with 100% mathematical precision'}
-                    </p>
+            {/* الهيدر الموحد */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+                        <TrendingUp size={22} />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                            {t('expenses')}
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                            {language === 'ar'
+                                ? 'متابعة المصروفات اليومية وحركة النقدية بالدرج'
+                                : 'Track daily expenses and drawer cash flow'}
+                        </p>
+                    </div>
                 </div>
 
-                <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+                <div className="flex items-center gap-2.5 flex-wrap">
                     <button
                         type="button"
                         onClick={() => {
@@ -334,17 +339,17 @@ export const ExpensesPage = () => {
                             ]);
                             exportToCSV(`مصروفات_${range}_${new Date().toISOString().slice(0, 10)}`, headers, rows);
                         }}
-                        className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer border border-slate-200 dark:border-slate-700 shadow-xs"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
                         title="تصدير إكسل Excel"
                     >
-                        <FileText size={15} className="text-emerald-600" />
+                        <FileText size={15} className="text-emerald-600 dark:text-emerald-400" />
                         <span>Excel</span>
                     </button>
 
-                    <button 
+                    <button
                         type="button"
                         onClick={() => setShowAddModal(true)}
-                        className="flex items-center gap-2 bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-500 hover:to-primary-600 text-white px-4 py-2.5 rounded-xl transition-all shadow-md shadow-primary-600/20 font-bold text-xs cursor-pointer active:scale-95"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
                     >
                         <Plus size={18} />
                         <span>{t('add_expense')}</span>
@@ -352,26 +357,25 @@ export const ExpensesPage = () => {
                 </div>
             </div>
 
-            {/* شريط فلتر المدة المتطور */}
-            <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-2xl p-3 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <Filter size={15} className="text-primary-500 shrink-0" />
-                    <span className="text-xs font-bold text-slate-500 dark:text-slate-400">الفترة الزمنية:</span>
-                    <span className="text-xs font-black text-primary-600 dark:text-primary-400 bg-primary-500/10 px-2.5 py-0.5 rounded-lg border border-primary-500/20">
-                        {rangeLabels.find(r => r.key === range)?.label}
+            {/* شريط الفترة الزمنية */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 rounded-2xl p-2.5">
+                <div className="flex items-center gap-2 px-1.5">
+                    <Filter size={15} className="text-slate-400 shrink-0" />
+                    <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                        {language === 'ar' ? 'الفترة الزمنية' : 'Time Period'}
                     </span>
                 </div>
 
-                <div className="inline-flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl border border-slate-200 dark:border-slate-700 gap-1 flex-wrap w-full md:w-auto">
+                <div className="inline-flex bg-slate-100 dark:bg-slate-900/70 p-1 rounded-xl border border-slate-200 dark:border-slate-700/70 gap-1 flex-wrap w-full md:w-auto">
                     {rangeLabels.map(item => (
                         <button
                             key={item.key}
                             type="button"
                             onClick={() => setRange(item.key)}
-                            className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
+                            className={`flex-1 md:flex-none px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer text-center ${
                                 range === item.key
-                                    ? 'bg-primary-600 text-white shadow-sm'
-                                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-700'
+                                    ? 'bg-primary-600 text-white shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                             }`}
                         >
                             {item.label}
@@ -380,16 +384,16 @@ export const ExpensesPage = () => {
                 </div>
             </div>
 
-            {/* حقول المدة المخصصة إذا اختار المستخدم مدة مخصصة */}
+            {/* حقول المدة المخصصة */}
             {range === 'custom' && (
-                <div className="flex items-center gap-3 p-3.5 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-2xl flex-wrap animate-fade-in shadow-xs">
+                <div className="flex items-center gap-3 p-3.5 bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 rounded-2xl flex-wrap animate-fade-in">
                     <div className="flex items-center gap-2">
                         <span className="text-xs font-bold text-slate-600 dark:text-slate-300">من تاريخ:</span>
                         <input
                             type="date"
                             value={customFrom}
                             onChange={e => setCustomFrom(e.target.value)}
-                            className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 outline-none focus:border-primary-500 font-mono"
+                            className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-slate-800 dark:text-slate-200 outline-none focus:border-primary-500 font-mono"
                         />
                     </div>
                     <div className="flex items-center gap-2">
@@ -398,255 +402,230 @@ export const ExpensesPage = () => {
                             type="date"
                             value={customTo}
                             onChange={e => setCustomTo(e.target.value)}
-                            className="px-3 py-1.5 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 outline-none focus:border-primary-500 font-mono"
+                            className="px-3 py-1.5 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 text-slate-800 dark:text-slate-200 outline-none focus:border-primary-500 font-mono"
                         />
                     </div>
                 </div>
             )}
 
-            {/* 4 Interactive KPI Cards with 1-Click Filtering */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {/* 4 بطاقات ملخص منظمة */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {/* 1. إجمالي المصروفات */}
-                <div 
+                <button
+                    type="button"
                     onClick={() => { setCategoryFilter(''); setMethodFilter('all'); }}
-                    className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group select-none ${
+                    className={`text-right p-4 rounded-2xl border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         !categoryFilter && methodFilter === 'all'
-                            ? 'bg-rose-500/10 border-rose-500/50 shadow-md shadow-rose-500/10 ring-2 ring-rose-500/30'
-                            : 'bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800/80 hover:border-rose-500/40 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {t('total_expenses')}
                         </span>
-                        <span className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
                             <DollarSign size={16} />
                         </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
-                        <span className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                        <span className="text-2xl font-extrabold font-mono tabular-nums text-rose-600 dark:text-rose-400">
                             {totalPeriodExpenses.toLocaleString('en-US')}
                         </span>
-                        <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
-                            {t('egp')}
-                        </span>
+                        <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                        <span>{periodExpenses.length} مصروف بالفترة</span>
-                        <span className="text-primary-500 font-bold">نقرة للكل</span>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {periodExpenses.length} {language === 'ar' ? 'مصروف بالفترة' : 'expenses'}
                     </div>
-                    {!categoryFilter && methodFilter === 'all' && (
-                        <div className="absolute top-2 start-2 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                    )}
-                </div>
+                </button>
 
                 {/* 2. مصروفات نقدية من الدرج */}
-                <div 
+                <button
+                    type="button"
                     onClick={() => setMethodFilter(prev => prev === 'cash' ? 'all' : 'cash')}
-                    className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group select-none ${
+                    className={`text-right p-4 rounded-2xl border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         methodFilter === 'cash'
-                            ? 'bg-rose-500/10 border-rose-500/50 shadow-md shadow-amber-500/10 ring-2 ring-rose-500/30'
-                            : 'bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800/80 hover:border-rose-500/40 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                             {t('cash_expenses_today')}
                         </span>
-                        <span className="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                             <Wallet size={16} />
                         </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
-                        <span className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                        <span className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
                             {periodCashExpenses.toLocaleString('en-US')}
                         </span>
-                        <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
-                            {t('egp')}
-                        </span>
+                        <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                        <span>تُخصم من نقدية الدرج</span>
-                        <span className="font-mono text-rose-600 dark:text-rose-400 font-bold">{methodFilter === 'cash' ? 'مفعل' : 'تصفية'}</span>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        {language === 'ar' ? 'تُخصم من نقدية الدرج' : 'Deducted from drawer'}
                     </div>
-                    {methodFilter === 'cash' && (
-                        <div className="absolute top-2 start-2 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
-                    )}
-                </div>
+                </button>
 
                 {/* 3. رصيد إلكتروني وبنكي */}
-                <div 
+                <button
+                    type="button"
                     onClick={() => setMethodFilter(prev => prev === 'card' ? 'all' : 'card')}
-                    className={`p-4 rounded-2xl border transition-all cursor-pointer relative overflow-hidden group select-none ${
+                    className={`text-right p-4 rounded-2xl border transition-colors cursor-pointer bg-white dark:bg-slate-800/80 ${
                         methodFilter === 'card'
-                            ? 'bg-sky-500/10 border-sky-500/50 shadow-md shadow-sky-500/10 ring-2 ring-sky-500/30'
-                            : 'bg-white/70 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800/80 hover:border-sky-500/40 hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
+                            ? 'border-primary-500/60 ring-1 ring-primary-500/20'
+                            : 'border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
                     }`}
                 >
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                            بنك & إنستا ومحافظ
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'بنك وإنستا ومحافظ' : 'Bank, InstaPay & Wallets'}
                         </span>
-                        <span className="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-lg bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">
                             <CreditCard size={16} />
                         </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
-                        <span className="text-2xl font-black font-mono text-slate-900 dark:text-white">
+                        <span className="text-2xl font-extrabold font-mono tabular-nums text-primary-600 dark:text-primary-400">
                             {round2(bankInstaBreakdown.total + walletBreakdown.total).toLocaleString('en-US')}
                         </span>
-                        <span className="text-xs font-bold text-sky-600 dark:text-sky-400">
-                            {t('egp')}
-                        </span>
+                        <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                        <span>إنستا: {bankInstaBreakdown.instapay} | بطاقة: {bankInstaBreakdown.card}</span>
-                        <span className="font-mono text-sky-500 font-bold">{methodFilter === 'card' ? 'مفعل' : 'تصفية'}</span>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        إنستا: {bankInstaBreakdown.instapay} | بطاقة: {bankInstaBreakdown.card}
                     </div>
-                    {methodFilter === 'card' && (
-                        <div className="absolute top-2 start-2 w-2 h-2 rounded-full bg-sky-500 animate-pulse" />
-                    )}
-                </div>
+                </button>
 
                 {/* 4. رصيد النقدية المتوقع بالدرج */}
-                <div className="p-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/5 dark:bg-emerald-950/20 relative overflow-hidden group select-none">
+                <div className="p-4 rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-800/80">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                            المبلغ المتوقع في الدرج
+                        <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                            {language === 'ar' ? 'المبلغ المتوقع في الدرج' : 'Expected Drawer Cash'}
                         </span>
-                        <span className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
                             <Banknote size={16} />
                         </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
-                        <span className="text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">
+                        <span className="text-2xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
                             {expectedDrawerCash.toLocaleString('en-US')}
                         </span>
-                        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                            {t('egp')}
-                        </span>
+                        <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                        <span>الافتتاحي: {drawerOpeningBalance.toLocaleString('en-US')} ج.م</span>
-                        <span className="text-emerald-500 font-bold">لحظي</span>
+                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        الافتتاحي: {drawerOpeningBalance.toLocaleString('en-US')} {t('egp')}
                     </div>
                 </div>
             </div>
 
-            {/* شريط الفلاتر السريعة للتصنيفات بالعدادات الحية */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs font-bold">
-                <button
-                    type="button"
-                    onClick={() => setCategoryFilter('')}
-                    className={`px-3.5 py-2 rounded-xl border flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap text-xs font-bold ${
-                        !categoryFilter
-                            ? 'bg-primary-600 text-white border-primary-600 shadow-sm shadow-primary-600/20'
-                            : 'bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-primary-500/40 hover:text-primary-600 dark:hover:text-primary-400'
-                    }`}
-                >
-                    <span>{language === 'ar' ? 'كل التصنيفات' : 'All Categories'}</span>
-                    <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-black ${
-                        !categoryFilter
-                            ? 'bg-white/20 text-white'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                    }`}>
-                        {periodExpenses.length}
-                    </span>
-                </button>
-                {Object.entries(categoryStats).map(([catName, count]) => {
-                    const isActive = categoryFilter === catName;
-                    return (
-                        <button
-                            key={catName}
-                            type="button"
-                            onClick={() => setCategoryFilter(isActive ? '' : catName)}
-                            className={`px-3.5 py-2 rounded-xl border flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap text-xs font-bold ${
-                                isActive
-                                    ? 'bg-primary-600 text-white border-primary-600 shadow-sm shadow-primary-600/20'
-                                    : 'bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-primary-500/40 hover:text-primary-600 dark:hover:text-primary-400'
-                            }`}
-                        >
-                            <Tag size={12} className={isActive ? 'text-white' : 'text-slate-400'} />
-                            <span>{catName}</span>
-                            <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] font-black ${
-                                isActive
-                                    ? 'bg-white/20 text-white'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
-                            }`}>
-                                {count}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
+            {/* شريط فلاتر التصنيفات (يظهر فقط عند وجود مصروفات مصنفة) */}
+            {Object.keys(categoryStats).length > 0 && (
+                <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none text-xs font-bold">
+                    <button
+                        type="button"
+                        onClick={() => setCategoryFilter('')}
+                        className={`px-3.5 py-1.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap text-xs font-bold ${
+                            !categoryFilter
+                                ? 'bg-primary-600 text-white border-primary-600'
+                                : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-500/40'
+                        }`}
+                    >
+                        <span>{language === 'ar' ? 'كل التصنيفات' : 'All Categories'}</span>
+                        <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] ${
+                            !categoryFilter
+                                ? 'bg-white/20 text-white'
+                                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                        }`}>
+                            {periodExpenses.length}
+                        </span>
+                    </button>
+                    {Object.entries(categoryStats).map(([catName, count]) => {
+                        const isActive = categoryFilter === catName;
+                        return (
+                            <button
+                                key={catName}
+                                type="button"
+                                onClick={() => setCategoryFilter(isActive ? '' : catName)}
+                                className={`px-3.5 py-1.5 rounded-xl border flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap text-xs font-bold ${
+                                    isActive
+                                        ? 'bg-primary-600 text-white border-primary-600'
+                                        : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-500/40'
+                                }`}
+                            >
+                                <Tag size={12} className={isActive ? 'text-white' : 'text-slate-400'} />
+                                <span>{catName}</span>
+                                <span className={`px-2 py-0.5 rounded-full font-mono text-[10px] ${
+                                    isActive
+                                        ? 'bg-white/20 text-white'
+                                        : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                                }`}>
+                                    {count}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
 
-            {/* Expenses List & Details Table */}
-            <div className="bg-slate-900/90 border border-slate-800/80 rounded-3xl shadow-xl backdrop-blur-md overflow-hidden">
-                {/* Search & Actions Bar */}
-                <div className="p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 border-b border-slate-800/80 bg-slate-950/40">
-                    <div className="flex flex-1 items-center gap-3">
-                        <div className="relative flex-1 max-w-md">
-                            <Search className="absolute left-3 rtl:left-auto rtl:right-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                            <input
-                                type="text"
-                                placeholder={language === 'ar' ? 'بحث في المصروفات، الوصف، الموظف...' : 'Search expenses, description, staff...'}
-                                value={searchFilter}
-                                onChange={(e) => setSearchFilter(e.target.value)}
-                                className="w-full pl-9 rtl:pl-3 rtl:pr-10 pr-3 py-2 text-xs font-semibold rounded-xl border border-slate-800 bg-slate-900/80 text-white placeholder:text-slate-500 outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500/30 transition-all"
-                            />
-                            {searchFilter && (
-                                <button
-                                    onClick={() => setSearchFilter('')}
-                                    className="absolute right-3 rtl:right-auto rtl:left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
-                                >
-                                    <X size={14} />
-                                </button>
-                            )}
-                        </div>
+            {/* جدول سجل المصروفات */}
+            <Card className="overflow-hidden">
+                {/* شريط البحث والفلترة */}
+                <div className="p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-700/70">
+                    <div className="relative flex-1 max-w-md">
+                        <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+                        <input
+                            type="text"
+                            placeholder={language === 'ar' ? 'بحث في المصروفات، الوصف، الموظف...' : 'Search expenses, description, staff...'}
+                            value={searchFilter}
+                            onChange={(e) => setSearchFilter(e.target.value)}
+                            className="w-full pr-10 pl-8 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition"
+                        />
+                        {searchFilter && (
+                            <button
+                                type="button"
+                                onClick={() => setSearchFilter('')}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+                            >
+                                <X size={14} />
+                            </button>
+                        )}
+                    </div>
 
-                        {/* Method Filter Tabs */}
-                        <div className="hidden sm:flex items-center gap-1 p-1 bg-slate-950/80 rounded-xl border border-slate-800 text-[11px] font-bold">
+                    <div className="flex flex-wrap items-center justify-between lg:justify-end gap-2.5">
+                        <div className="inline-flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-900/70 rounded-xl border border-slate-200 dark:border-slate-700/70 text-xs font-bold">
                             {[
                                 { key: 'all', label: language === 'ar' ? 'كل الطرق' : 'All' },
                                 { key: 'cash', label: language === 'ar' ? 'درج (كاش)' : 'Cash' },
-                                { key: 'card', label: language === 'ar' ? 'فيزا/بنكي' : 'Card' },
+                                { key: 'card', label: language === 'ar' ? 'انستا / تحويل بنكي' : 'InstaPay / Bank' },
                                 { key: 'wallet', label: language === 'ar' ? 'محافظ' : 'Wallet' },
                             ].map((m) => (
                                 <button
                                     key={m.key}
+                                    type="button"
                                     onClick={() => setMethodFilter(m.key as any)}
-                                    className={`px-2.5 py-1 rounded-lg transition-all cursor-pointer ${
+                                    className={`px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
                                         methodFilter === m.key
-                                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30 shadow-xs'
-                                            : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                                            ? 'bg-primary-600 text-white shadow-xs'
+                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                                     }`}
                                 >
                                     {m.label}
                                 </button>
                             ))}
                         </div>
-                    </div>
 
-                    <div className="flex items-center justify-between sm:justify-end gap-3 text-xs">
-                        <span className="font-mono font-bold text-slate-400 px-3 py-1 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                        <span className="font-mono text-xs font-bold text-slate-500 dark:text-slate-400 px-3 py-1.5 bg-slate-100 dark:bg-slate-900/60 rounded-xl border border-slate-200 dark:border-slate-700/70">
                             {displayedExpenses.length} {language === 'ar' ? 'مصروف' : 'items'}
                             {categoryFilter ? ` · ${categoryFilter}` : ''}
                         </span>
-                        <Button
-                            variant="primary"
-                            onClick={() => setShowAddModal(true)}
-                            className="bg-gradient-to-r from-rose-600 to-rose-600 hover:from-rose-500 hover:to-rose-500 text-white text-xs py-2 px-4 rounded-xl font-bold shadow-lg shadow-rose-900/20"
-                        >
-                            <Plus size={15} />
-                            <span>{language === 'ar' ? 'مصروف جديد' : 'New Expense'}</span>
-                        </Button>
                     </div>
                 </div>
 
                 {/* Table View (Desktop & Tablet) */}
                 <div className="hidden md:block overflow-x-auto">
                     <table className="w-full text-xs text-right">
-                        <thead className="bg-slate-950/60 border-b border-slate-800/80 text-slate-400 uppercase font-black text-[11px] tracking-wider">
+                        <thead className="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700/70 text-slate-500 dark:text-slate-400 uppercase font-bold text-[11px]">
                             <tr>
                                 <th className="px-5 py-3.5">{t('expense_title')}</th>
                                 <th className="px-4 py-3.5 text-center">{t('expense_category')}</th>
@@ -657,24 +636,24 @@ export const ExpensesPage = () => {
                                 <th className="px-4 py-3.5 text-center">{t('actions')}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-800/50">
+                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
                             {displayedExpenses.length === 0 ? (
                                 <tr>
-                                    <td colSpan={7} className="py-12">
+                                    <td colSpan={7} className="py-10">
                                         <EmptyState
                                             icon={TrendingUp}
                                             title={language === 'ar' ? 'لا توجد مصروفات مطابقة' : 'No matching expenses'}
                                             description={language === 'ar'
-                                                ? `لم يتم العثور على أي مصروفات تطابق معايير الفلترة المحددة (${rangeLabels.find(r => r.key === range)?.label}).`
+                                                ? `لم يتم العثور على أي مصروفات للفترة المحددة (${rangeLabels.find(r => r.key === range)?.label}).`
                                                 : 'No expenses match the selected filters.'}
                                             action={
-                                                <Button
-                                                    variant="primary"
+                                                <button
+                                                    type="button"
                                                     onClick={() => setShowAddModal(true)}
-                                                    className="text-xs py-2 px-5 font-bold bg-rose-600 hover:bg-rose-500 text-white rounded-xl"
+                                                    className="inline-flex items-center gap-1.5 text-xs py-2.5 px-5 font-bold bg-primary-600 hover:bg-primary-700 text-white rounded-xl transition-colors cursor-pointer"
                                                 >
                                                     <Plus size={15} /> {language === 'ar' ? 'تسجيل مصروف جديد' : 'Add Expense'}
-                                                </Button>
+                                                </button>
                                             }
                                         />
                                     </td>
@@ -704,8 +683,8 @@ export const ExpensesPage = () => {
                                                     isCash
                                                         ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                                                         : isCard
-                                                        ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                                                        : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                                                        ? 'bg-primary-500/10 text-primary-400 border border-primary-500/20'
+                                                        : 'bg-primary-500/10 text-primary-400 border border-primary-500/20'
                                                 }`}>
                                                     {isCash && <Wallet size={12} />}
                                                     {isCard && <CreditCard size={12} />}
@@ -774,7 +753,7 @@ export const ExpensesPage = () => {
                                     <div className="flex items-center justify-between pt-2 border-t border-slate-800/60 text-xs">
                                         <div className="flex items-center gap-1.5 text-slate-400 text-[11px]">
                                             <span className={`px-2 py-0.5 rounded font-bold ${
-                                                isCash ? 'bg-emerald-500/10 text-emerald-400' : 'bg-blue-500/10 text-blue-400'
+                                                isCash ? 'bg-emerald-500/10 text-emerald-400' : 'bg-primary-500/10 text-primary-400'
                                             }`}>
                                                 {t(expense.method || 'cash')}
                                             </span>
@@ -792,121 +771,171 @@ export const ExpensesPage = () => {
                         })
                     )}
                 </div>
-            </div>
+            </Card>
 
             {/* Add Expense Modal */}
             {showAddModal && (
                 <ModalShell
                     title={t('add_expense')}
-                    onClose={() => setShowAddModal(false)}
+                    onClose={() => { setShowAddModal(false); setShowExtraFields(false); }}
                     maxWidth="max-w-md"
                 >
                     <div className="space-y-4">
-                            {/* تصنيفات سريعة شائعة */}
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1.5">{language === 'ar' ? 'تصنيفات جاهزة سريعة:' : 'Quick Presets:'}</label>
-                                <div className="flex flex-wrap gap-1.5">
-                                    {QUICK_EXPENSE_PRESETS.map((preset, idx) => (
+                        {/* اختيارات سريعة منظمة في شبكة 3×2 */}
+                        <div>
+                            <label className="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-2">
+                                {language === 'ar' ? 'اختيار سريع' : 'Quick Presets'}
+                            </label>
+                            <div className="grid grid-cols-3 gap-1.5">
+                                {QUICK_EXPENSE_PRESETS.map((preset, idx) => {
+                                    const active = newExpense.title === preset.title;
+                                    return (
                                         <button
                                             key={idx}
                                             type="button"
                                             onClick={() => setNewExpense((prev: any) => ({ ...prev, title: preset.title, category: preset.category }))}
-                                            className="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-primary-50 dark:bg-slate-800/80 dark:hover:bg-primary-950/40 text-slate-700 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 border border-slate-200 dark:border-slate-700/80 transition-all cursor-pointer shadow-2xs active:scale-95"
+                                            className={`px-2.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer truncate ${
+                                                active
+                                                    ? 'bg-primary-600 text-white border-primary-600'
+                                                    : 'bg-slate-100 hover:bg-primary-50 dark:bg-slate-800/80 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                            }`}
                                         >
                                             {preset.title}
                                         </button>
-                                    ))}
-                                </div>
+                                    );
+                                })}
                             </div>
+                        </div>
 
-                            <Input 
-                                label={t('expense_title')} 
-                                value={newExpense.title} 
-                                onChange={(e: any) => setNewExpense({...newExpense, title: e.target.value})} 
+                        {/* عنوان المصروف */}
+                        <Input
+                            label={`${t('expense_title')} *`}
+                            value={newExpense.title}
+                            onChange={(e: any) => setNewExpense({ ...newExpense, title: e.target.value })}
+                            placeholder={language === 'ar' ? 'مثال: فاتورة كهرباء، مستلزمات...' : 'e.g. Electricity bill...'}
+                        />
+
+                        {/* قيمة المصروف + أزرار المبالغ السريعة في صف واحد متناسق */}
+                        <div>
+                            <Input
+                                label={`${t('expense_amount')} (${t('egp')}) *`}
+                                type="number"
+                                value={newExpense.amount || ''}
+                                onChange={(e: any) => setNewExpense({ ...newExpense, amount: e.target.value })}
+                                placeholder="0"
                             />
-                            <div className="grid grid-cols-2 gap-4">
-                                <div>
-                                    <Input 
-                                        label={t('expense_amount')} 
-                                        type="number"
-                                        value={newExpense.amount} 
-                                        onChange={(e: any) => setNewExpense({...newExpense, amount: e.target.value})} 
-                                    />
-                                    {/* مبالغ نقدية سريعة */}
-                                    <div className="flex items-center gap-1 mt-1.5 flex-wrap">
-                                        {QUICK_AMOUNTS.map((amt) => (
-                                            <button
-                                                key={amt}
-                                                type="button"
-                                                onClick={() => setNewExpense((prev: any) => ({ ...prev, amount: (Number(prev.amount) || 0) + amt }))}
-                                                className="px-2 py-0.5 rounded-md bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[10px] font-mono font-bold border border-emerald-500/20 transition-all cursor-pointer"
-                                                title={`+${amt}`}
-                                            >
-                                                +{amt}
-                                            </button>
-                                        ))}
-                                        {Number(newExpense.amount) > 0 && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setNewExpense((prev: any) => ({ ...prev, amount: 0 }))}
-                                                className="px-1.5 py-0.5 rounded-md text-[10px] text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer"
-                                                title={language === 'ar' ? 'تصفير' : 'Clear'}
-                                            ><X size={12} /></button>
-                                        )}
+                            <div className="grid grid-cols-6 gap-1.5 mt-2">
+                                {QUICK_AMOUNTS.map((amt) => (
+                                    <button
+                                        key={amt}
+                                        type="button"
+                                        onClick={() => setNewExpense((prev: any) => ({ ...prev, amount: (Number(prev.amount) || 0) + amt }))}
+                                        className="py-1.5 rounded-lg bg-primary-500/10 hover:bg-primary-600 text-primary-600 dark:text-primary-400 hover:text-white text-xs font-mono font-bold border border-primary-500/20 transition-colors cursor-pointer"
+                                    >
+                                        +{amt}
+                                    </button>
+                                ))}
+                                <button
+                                    type="button"
+                                    onClick={() => setNewExpense((prev: any) => ({ ...prev, amount: 0 }))}
+                                    disabled={!Number(newExpense.amount)}
+                                    className="py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500/15 text-slate-500 hover:text-rose-500 text-xs font-bold border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                                    title={language === 'ar' ? 'تصفير' : 'Clear'}
+                                >
+                                    {language === 'ar' ? 'تصفير' : '0'}
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* طريقة الدفع كأزرار سريعة */}
+                        <div>
+                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                {t('paid_by')}
+                            </label>
+                            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700">
+                                {[
+                                    { key: 'cash', label: language === 'ar' ? 'نقدي (الدرج)' : 'Cash' },
+                                    { key: 'card', label: language === 'ar' ? 'انستا / تحويل بنكي' : 'InstaPay / Bank' },
+                                    { key: 'wallet', label: language === 'ar' ? 'محفظة' : 'Wallet' },
+                                ].map((m) => (
+                                    <button
+                                        key={m.key}
+                                        type="button"
+                                        onClick={() => setNewExpense({ ...newExpense, method: m.key })}
+                                        className={`py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                                            newExpense.method === m.key
+                                                ? 'bg-primary-600 text-white shadow-xs'
+                                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        {m.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* تفاصيل إضافية قابلة للطي */}
+                        <div className="border-t border-slate-200 dark:border-slate-700/70 pt-3">
+                            <button
+                                type="button"
+                                onClick={() => setShowExtraFields(p => !p)}
+                                className="text-xs font-bold text-primary-600 dark:text-primary-400 hover:underline flex items-center gap-1 cursor-pointer"
+                            >
+                                <span>
+                                    {showExtraFields
+                                        ? (language === 'ar' ? '− إخفاء التفاصيل الإضافية' : '− Hide extra details')
+                                        : (language === 'ar' ? '+ تفاصيل إضافية (التصنيف، التاريخ، ملاحظات)' : '+ Extra details (category, date, notes)')}
+                                </span>
+                            </button>
+
+                            {showExtraFields && (
+                                <div className="space-y-3 mt-3 animate-fade-in">
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <Input
+                                            label={t('expense_category')}
+                                            value={newExpense.category}
+                                            onChange={(e: any) => setNewExpense({ ...newExpense, category: e.target.value })}
+                                            placeholder={language === 'ar' ? 'عام' : 'General'}
+                                        />
+                                        <Input
+                                            label={t('date')}
+                                            type="date"
+                                            value={newExpense.date}
+                                            onChange={(e: any) => setNewExpense({ ...newExpense, date: e.target.value })}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                            {t('expense_description')}
+                                        </label>
+                                        <textarea
+                                            className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-primary-500 outline-none transition resize-none h-16 text-sm"
+                                            value={newExpense.description}
+                                            onChange={(e) => setNewExpense({ ...newExpense, description: e.target.value })}
+                                            placeholder={language === 'ar' ? 'ملاحظات إضافية اختيارية...' : 'Optional notes...'}
+                                        ></textarea>
                                     </div>
                                 </div>
-                                <Input 
-                                    label={t('expense_category')} 
-                                    value={newExpense.category} 
-                                    onChange={(e: any) => setNewExpense({...newExpense, category: e.target.value})} 
-                                    placeholder={t('ph_expense_name')}
-                                />
-                            </div>
-                            <Input 
-                                label={t('date')} 
-                                type="date"
-                                value={newExpense.date} 
-                                onChange={(e: any) => setNewExpense({...newExpense, date: e.target.value})} 
-                            />
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('paid_by')}</label>
-                                <select
-                                    className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                                    value={newExpense.method}
-                                    onChange={(e) => setNewExpense({...newExpense, method: e.target.value})}
-                                >
-                                    <option value="cash">{t('cash')} ({t('from_drawer')})</option>
-                                    <option value="card">{t('card')}</option>
-                                    <option value="wallet">{t('wallet')}</option>
-                                </select>
-                                <p className="text-[11px] text-slate-400 mt-1">{t('expense_method_hint')}</p>
-                            </div>
-                            <div>
-                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">{t('expense_description')}</label>
-                                <textarea 
-                                    className="w-full px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-primary-500 outline-none transition-all resize-none h-24"
-                                    value={newExpense.description}
-                                    onChange={(e) => setNewExpense({...newExpense, description: e.target.value})}
-                                ></textarea>
-                            </div>
+                            )}
                         </div>
+                    </div>
 
-                        <div className="flex gap-3 mt-6">
-                            <Button 
-                                variant="secondary"
-                                onClick={() => setShowAddModal(false)}
-                                className="flex-1 justify-center"
-                            >
-                                {t('cancel')}
-                            </Button>
-                            <Button 
-                                variant="success"
-                                onClick={handleAdd}
-                                className="flex-1 justify-center"
-                            >
-                                {t('save')}
-                            </Button>
-                        </div>
+                    <div className="flex gap-2.5 mt-5 pt-3 border-t border-slate-200 dark:border-slate-700/70">
+                        <button
+                            type="button"
+                            onClick={handleAdd}
+                            className="flex-1 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold transition-colors cursor-pointer"
+                        >
+                            {t('save')}
+                        </button>
+                        <Button
+                            variant="secondary"
+                            onClick={() => { setShowAddModal(false); setShowExtraFields(false); }}
+                            className="px-5 justify-center"
+                        >
+                            {t('cancel')}
+                        </Button>
+                    </div>
                 </ModalShell>
             )}
 

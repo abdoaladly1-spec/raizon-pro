@@ -242,7 +242,7 @@ export const NotesPage: React.FC = () => {
                     </div>
                     <div class="footer">
                         <span>المسؤول: ${escapeHtml(selectedNote.createdBy)}</span>
-                        <span>${escapeHtml(state.settings?.shopName || 'RaiZon Pro')}</span>
+                        <span>${escapeHtml(state.settings?.shopName || 'فلير وان')}</span>
                     </div>
                 </body>
                 </html>
@@ -301,101 +301,95 @@ export const NotesPage: React.FC = () => {
     };
 
     return (
-        <div className="flex h-[calc(100vh-140px)] gap-5 animate-fade-in text-right font-sans" dir="rtl">
-            {/* =========================================================================
-                1. القائمة الجانبية للملاحظات (Apple Notes Sidebar Style)
-               ========================================================================= */}
-            <div className="w-80 md:w-88 flex flex-col gap-3 shrink-0">
+        <div className="flex flex-col lg:flex-row h-[calc(100vh-140px)] min-h-[520px] gap-4 animate-fade-in text-right font-sans" dir="rtl">
+            {/* 1. القائمة الجانبية للملاحظات (بارتفاع كامل متطابق مع المحرر) */}
+            <div className="w-full lg:w-80 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-800/80 overflow-hidden shrink-0">
                 {/* رأس الشريط الجانبي */}
-                <div className="flex justify-between items-center bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-3.5 rounded-2xl shadow-xs">
-                    <div className="flex items-center gap-2">
-                        <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-500/25 flex items-center justify-center text-rose-500 shadow-xs">
+                <div className="flex justify-between items-center p-3.5 border-b border-slate-200 dark:border-slate-700/70">
+                    <div className="flex items-center gap-2.5">
+                        <div className="w-9 h-9 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 flex items-center justify-center text-primary-600 dark:text-primary-400">
                             <FileText size={18} />
                         </div>
                         <div>
                             <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">الملاحظات</h2>
-                            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
-                                {filteredNotes.length} ملاحظة مسجلة
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                                {filteredNotes.length} ملاحظة
                             </span>
                         </div>
                     </div>
-                    <button 
-                        onClick={handleCreateNew} 
-                        className="px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-slate-950 font-bold text-xs rounded-xl transition-all shadow-sm flex items-center gap-1.5 cursor-pointer active:scale-95"
+                    <button
+                        type="button"
+                        onClick={handleCreateNew}
+                        className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs rounded-xl transition-colors shadow-xs flex items-center gap-1 cursor-pointer"
                         title="إنشاء ملاحظة جديدة"
                     >
-                        <Plus size={16} />
+                        <Plus size={15} />
                         <span>جديدة</span>
                     </button>
                 </div>
 
                 {/* حقل البحث والترقيم التلقائي */}
-                <div className="space-y-2">
+                <div className="p-3 border-b border-slate-100 dark:border-slate-700/60 space-y-2.5">
                     <div className="relative">
-                        <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
-                            <Search size={16} />
-                        </div>
-                        <input 
-                            type="text" 
-                            placeholder="بحث في الملاحظات والمحتوى..." 
+                        <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                        <input
+                            type="text"
+                            placeholder="بحث في الملاحظات..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="w-full pr-9 pl-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all shadow-xs"
+                            className="w-full pr-9 pl-8 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition"
                         />
                         {search && (
                             <button
                                 type="button"
                                 onClick={() => setSearch('')}
-                                className="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 hover:text-slate-200 cursor-pointer"
+                                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
                             >
                                 <X size={14} />
                             </button>
                         )}
                     </div>
 
-                    <div className="flex items-center justify-between px-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        <label className="flex items-center gap-1.5 cursor-pointer">
-                            <input 
-                                type="checkbox" 
-                                checked={autoNumbering} 
-                                onChange={(e) => setAutoNumbering(e.target.checked)} 
-                                className="w-3.5 h-3.5 rounded text-rose-500 focus:ring-rose-500" 
-                            />
-                            <span>ترقيم تلقائي للملاحظات الجديدة</span>
-                        </label>
-                        <span className="font-mono text-[10px]">Apple Ruled</span>
-                    </div>
+                    <label className="flex items-center gap-2 px-0.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={autoNumbering}
+                            onChange={(e) => setAutoNumbering(e.target.checked)}
+                            className="w-3.5 h-3.5 rounded accent-primary-600 cursor-pointer"
+                        />
+                        <span>ترقيم تلقائي للملاحظات الجديدة</span>
+                    </label>
                 </div>
 
-                {/* قائمة كروت الملاحظات */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pl-1">
+                {/* قائمة الملاحظات */}
+                <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 space-y-2">
                     {filteredNotes.map(note => {
                         const isSelected = selectedNoteId === note.id;
                         return (
-                            <div 
-                                key={note.id} 
+                            <div
+                                key={note.id}
                                 onClick={() => setSelectedNoteId(note.id)}
-                                className={`p-3.5 rounded-2xl border cursor-pointer transition-all group relative text-right
-                                    ${isSelected 
-                                        ? 'bg-rose-50/70 border-rose-300 dark:bg-rose-950/30 dark:border-rose-700/60 shadow-xs' 
-                                        : 'bg-white dark:bg-slate-900/80 border-slate-200/90 dark:border-slate-800 hover:border-rose-400/50 hover:bg-slate-50 dark:hover:bg-slate-800/60'}`}
+                                className={`p-3 rounded-xl border cursor-pointer transition-colors group relative text-right ${
+                                    isSelected
+                                        ? 'bg-primary-50/80 border-primary-500/40 dark:bg-primary-950/35 dark:border-primary-500/40'
+                                        : 'bg-slate-50/60 dark:bg-slate-900/50 border-slate-200/70 dark:border-slate-700/60 hover:border-primary-400/40 hover:bg-slate-100/70 dark:hover:bg-slate-800/80'
+                                }`}
                             >
                                 <div className="flex items-start justify-between gap-2">
-                                    <h3 className={`font-bold text-xs truncate flex-1 ${isSelected ? 'text-rose-800 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`}>
+                                    <h3 className={`font-bold text-xs truncate flex-1 ${isSelected ? 'text-primary-700 dark:text-primary-300' : 'text-slate-900 dark:text-white'}`}>
                                         {note.title || 'ملاحظة بدون عنوان'}
                                     </h3>
-                                    
-                                    {/* زر الحذف على الكارت مع فتح نافذة التأكيد */}
-                                    <button 
+
+                                    <button
                                         type="button"
                                         onClick={(e) => {
                                             e.stopPropagation();
                                             handleOpenDeleteModal(note);
                                         }}
-                                        className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer opacity-80 group-hover:opacity-100"
+                                        className="p-1 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer opacity-70 group-hover:opacity-100"
                                         title="حذف الملاحظة"
                                     >
-                                        <Trash2 size={15} />
+                                        <Trash2 size={14} />
                                     </button>
                                 </div>
 
@@ -403,7 +397,7 @@ export const NotesPage: React.FC = () => {
                                     {getSnippet(note.content)}
                                 </p>
 
-                                <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800/80 font-mono">
+                                <div className="flex items-center justify-between text-[10px] text-slate-400 mt-2 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60 font-mono">
                                     <span>{formatDate(new Date(note.updatedAt))}</span>
                                     <span>{formatTime(new Date(note.updatedAt), { hour: '2-digit', minute: '2-digit' })}</span>
                                 </div>
@@ -412,170 +406,104 @@ export const NotesPage: React.FC = () => {
                     })}
 
                     {filteredNotes.length === 0 && (
-                        <div className="text-center py-12 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 bg-white/40 dark:bg-slate-900/40 text-slate-400">
-                            <FileText size={40} className="mx-auto mb-2 opacity-30 text-rose-500" />
-                            <p className="text-xs font-semibold">لا توجد ملاحظات مطابقة</p>
-                            <button
-                                type="button"
-                                onClick={handleCreateNew}
-                                className="mt-3 text-xs text-rose-600 dark:text-rose-400 font-bold hover:underline"
-                            >
-                                + إنشاء ملاحظة جديدة الآن
-                            </button>
+                        <div className="h-full flex flex-col items-center justify-center text-center py-10 px-4 text-slate-400">
+                            <FileText size={32} className="mb-2 opacity-30" />
+                            <p className="text-xs font-medium">
+                                {search.trim() ? 'لا توجد ملاحظات مطابقة للبحث' : 'لا توجد ملاحظات محفوظة بعد'}
+                            </p>
                         </div>
                     )}
                 </div>
             </div>
 
-            {/* =========================================================================
-                2. مساحة المحرر المسطر كدفتر الآيفون (Apple Notes Ruled View)
-               ========================================================================= */}
-            <div className="flex-1 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm bg-white dark:bg-slate-900">
+            {/* 2. مساحة المحرر */}
+            <div className="flex-1 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-700/70 overflow-hidden bg-white dark:bg-slate-800/80">
                 {selectedNote ? (
                     <>
-                        {/* شريط أدوات التنسيق (Apple Toolbar) */}
-                        <div className="p-2.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 items-center justify-between bg-slate-50 dark:bg-slate-900/90 text-xs">
+                        {/* شريط أدوات التنسيق */}
+                        <div className="p-2.5 border-b border-slate-200 dark:border-slate-700/70 flex flex-wrap gap-2 items-center justify-between bg-slate-50 dark:bg-slate-900/60 text-xs">
                             <div className="flex flex-wrap items-center gap-1.5">
-                                {/* تنسيقات الخطوط */}
-                                <div className="flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 rounded-xl shadow-2xs">
-                                    <button 
-                                        type="button" 
-                                        onClick={() => execCmd('bold')} 
-                                        className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-serif font-black" 
-                                        title="عريض (Bold)"
-                                    >
-                                        B
-                                    </button>
-                                    <button 
-                                        type="button" 
-                                        onClick={() => execCmd('italic')} 
-                                        className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-serif italic font-bold" 
-                                        title="مائل (Italic)"
-                                    >
-                                        I
-                                    </button>
-                                    <button 
-                                        type="button" 
-                                        onClick={() => execCmd('underline')} 
-                                        className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 underline font-bold" 
-                                        title="تحته خط (Underline)"
-                                    >
-                                        U
-                                    </button>
+                                <div className="flex items-center gap-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 rounded-xl">
+                                    <button type="button" onClick={() => execCmd('bold')} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-serif font-black cursor-pointer" title="عريض (Bold)">B</button>
+                                    <button type="button" onClick={() => execCmd('italic')} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-serif italic font-bold cursor-pointer" title="مائل (Italic)">I</button>
+                                    <button type="button" onClick={() => execCmd('underline')} className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 underline font-bold cursor-pointer" title="تحته خط (Underline)">U</button>
                                 </div>
 
-                                {/* المحاذاة */}
-                                <div className="flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 rounded-xl shadow-2xs">
-                                    <button 
-                                        type="button" 
-                                        onClick={() => execCmd('justifyRight')} 
-                                        className="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold" 
-                                        title="محاذاة لليمين"
-                                    >
-                                        يمين
-                                    </button>
-                                    <button 
-                                        type="button" 
-                                        onClick={() => execCmd('justifyCenter')} 
-                                        className="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold" 
-                                        title="توسيط"
-                                    >
-                                        وسط
-                                    </button>
-                                    <button 
-                                        type="button" 
-                                        onClick={() => execCmd('justifyLeft')} 
-                                        className="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold" 
-                                        title="محاذاة لليسار"
-                                    >
-                                        يسار
-                                    </button>
+                                <div className="flex items-center gap-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 rounded-xl">
+                                    <button type="button" onClick={() => execCmd('justifyRight')} className="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="محاذاة لليمين">يمين</button>
+                                    <button type="button" onClick={() => execCmd('justifyCenter')} className="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="توسيط">وسط</button>
+                                    <button type="button" onClick={() => execCmd('justifyLeft')} className="px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="محاذاة لليسار">يسار</button>
                                 </div>
 
-                                {/* القوائم النقطية */}
-                                <div className="flex items-center gap-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 rounded-xl shadow-2xs">
-                                    <button 
-                                        type="button" 
-                                        onClick={() => execCmd('insertUnorderedList')} 
-                                        className="px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold" 
-                                        title="قائمة نقطية"
-                                    >
-                                        • قائمة
-                                    </button>
-                                    <button 
-                                        type="button" 
-                                        onClick={() => execCmd('insertOrderedList')} 
-                                        className="px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold" 
-                                        title="قائمة رقمية"
-                                    >
-                                        1. أرقام
-                                    </button>
+                                <div className="flex items-center gap-0.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 rounded-xl">
+                                    <button type="button" onClick={() => execCmd('insertUnorderedList')} className="px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="قائمة نقطية">• قائمة</button>
+                                    <button type="button" onClick={() => execCmd('insertOrderedList')} className="px-2.5 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold cursor-pointer" title="قائمة رقمية">1. أرقام</button>
                                 </div>
 
-                                {/* لون النص وإدراج صورة */}
-                                <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-xl shadow-2xs">
-                                    <input 
-                                        type="color" 
-                                        value={textColor} 
-                                        onChange={(e) => { setTextColor(e.target.value); execCmd('foreColor', e.target.value); }} 
-                                        className="w-5 h-5 p-0 border-0 rounded-full cursor-pointer overflow-hidden" 
-                                        title="لون الخط" 
+                                <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2 py-1 rounded-xl">
+                                    <input
+                                        type="color"
+                                        value={textColor}
+                                        onChange={(e) => { setTextColor(e.target.value); execCmd('foreColor', e.target.value); }}
+                                        className="w-5 h-5 p-0 border-0 rounded-full cursor-pointer overflow-hidden"
+                                        title="لون الخط"
                                     />
-                                    <label className="cursor-pointer text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-rose-500" title="إدراج صورة في الملاحظة">
+                                    <label className="cursor-pointer text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:text-primary-500" title="إدراج صورة في الملاحظة">
                                         <input type="file" accept="image/*" className="hidden" onChange={handleImageUpload} />
                                         <span>+ صورة</span>
                                     </label>
                                 </div>
 
-                                {/* زر تبديل التسطير المسطر / عادي */}
                                 <button
                                     type="button"
                                     onClick={() => setIsLinedPaper(!isLinedPaper)}
-                                    className={`px-3 py-1 rounded-xl border text-xs font-bold transition-all cursor-pointer flex items-center gap-1
-                                        ${isLinedPaper 
-                                            ? 'bg-rose-500 text-slate-950 border-rose-400 shadow-2xs' 
-                                            : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700'}`}
+                                    className={`px-3 py-1 rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
+                                        isLinedPaper
+                                            ? 'bg-primary-600 text-white border-primary-600'
+                                            : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                                    }`}
                                     title="تبديل نمط الورق (مسطر / عادي)"
                                 >
-                                    <span>{isLinedPaper ? 'مسطر' : 'عادي'}</span>
+                                    {isLinedPaper ? 'مسطر' : 'عادي'}
                                 </button>
                             </div>
 
-                            {/* أزرار الإجراءات في الجانب الآخر (طباعة، تصدير، حذف، حفظ) */}
                             <div className="flex items-center gap-1.5">
                                 <span className="text-[11px] font-mono text-slate-400 ml-2 hidden sm:inline">
                                     {saveStatus === 'saving' ? 'جاري الحفظ...' : saveStatus === 'unsaved' ? 'تعديلات غير محفوظة' : 'تم الحفظ تلقائياً'}
                                 </span>
 
-                                <button 
-                                    onClick={handlePrint} 
-                                    className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all cursor-pointer shadow-2xs" 
-                                    title="طباعة حرارية 80mm أو A4"
+                                <button
+                                    type="button"
+                                    onClick={handlePrint}
+                                    className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                                    title="طباعة"
                                 >
                                     <Printer size={15} />
                                 </button>
 
-                                <button 
-                                    onClick={() => handleExport('doc')} 
-                                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-blue-500 font-bold text-xs transition-all cursor-pointer shadow-2xs" 
+                                <button
+                                    type="button"
+                                    onClick={() => handleExport('doc')}
+                                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-primary-600 dark:text-primary-400 font-bold text-xs transition-colors cursor-pointer"
                                     title="تصدير كملف Word DOC"
                                 >
                                     Word
                                 </button>
 
-                                <button 
-                                    onClick={() => handleExport('txt')} 
-                                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs transition-all cursor-pointer shadow-2xs" 
+                                <button
+                                    type="button"
+                                    onClick={() => handleExport('txt')}
+                                    className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-bold text-xs transition-colors cursor-pointer"
                                     title="تصدير كملف نصي TXT"
                                 >
                                     TXT
                                 </button>
 
-                                {/* زر الحذف من داخل المحرر */}
-                                <button 
+                                <button
                                     type="button"
-                                    onClick={() => handleOpenDeleteModal(selectedNote)} 
-                                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-500 font-bold transition-all cursor-pointer shadow-2xs" 
+                                    onClick={() => handleOpenDeleteModal(selectedNote)}
+                                    className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-500 transition-colors cursor-pointer"
                                     title="حذف هذه الملاحظة"
                                 >
                                     <Trash2 size={15} />
@@ -583,51 +511,47 @@ export const NotesPage: React.FC = () => {
                             </div>
                         </div>
 
-                        {/* =================================================================
-                            جسم ورقة الملاحظة المسطرة بتصميم دفاتر الآيفون Apple Notes
-                           ================================================================= */}
-                        <div className={`flex-1 relative overflow-hidden flex flex-col transition-colors
-                            ${isLinedPaper 
-                                ? 'bg-[#FCF9F2] dark:bg-[#1C1C1E]' 
-                                : 'bg-white dark:bg-slate-900'}`}
-                        >
-                            {/* ترويسة الملاحظة (العنوان والتاريخ) */}
-                            <div className="pt-6 pb-2 px-8 border-b border-rose-200/60 dark:border-rose-900/30">
-                                <input 
-                                    type="text" 
-                                    value={noteTitle} 
+                        {/* جسم ورقة الملاحظة */}
+                        <div className={`flex-1 relative overflow-hidden flex flex-col transition-colors ${
+                            isLinedPaper
+                                ? 'bg-[#FCF9F2] dark:bg-slate-900'
+                                : 'bg-white dark:bg-slate-900'
+                        }`}>
+                            <div className="pt-5 pb-3 px-6 sm:px-8 border-b border-slate-200/80 dark:border-slate-800">
+                                <input
+                                    type="text"
+                                    value={noteTitle}
                                     onChange={(e) => setNoteTitle(e.target.value)}
-                                    className="bg-transparent font-black text-xl md:text-2xl text-slate-900 dark:text-rose-100 outline-none w-full placeholder-slate-400/80 mb-1"
+                                    className="bg-transparent font-black text-xl text-slate-900 dark:text-white outline-none w-full placeholder:text-slate-400 mb-1"
                                     placeholder="عنوان الملاحظة..."
                                 />
-                                
-                                <div className="flex items-center gap-3 text-xs text-rose-700 dark:text-rose-400/80 font-medium font-mono">
+
+                                <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 font-mono">
                                     <span>{formatDateTime(selectedNote.updatedAt)}</span>
                                     <span>•</span>
                                     <span>المسؤول: {selectedNote.createdBy}</span>
                                 </div>
                             </div>
 
-                            {/* مساحة الكتابة المسطرة المتطابقة مع سطور تطبيق الآيفون */}
-                            <div 
-                                className="flex-1 px-8 py-4 overflow-y-auto custom-scrollbar relative"
+                            <div
+                                className="flex-1 px-6 sm:px-8 py-4 overflow-y-auto custom-scrollbar relative"
                                 style={{
                                     ...(isLinedPaper ? {
-                                        backgroundImage: 'repeating-linear-gradient(to bottom, transparent, transparent 31px, rgba(190, 170, 140, 0.32) 31px, rgba(190, 170, 140, 0.32) 32px)',
+                                        backgroundImage: 'repeating-linear-gradient(to bottom, transparent, transparent 31px, rgba(148, 163, 184, 0.2) 31px, rgba(148, 163, 184, 0.2) 32px)',
                                         backgroundSize: '100% 32px',
                                         backgroundAttachment: 'local',
                                     } : {})
                                 }}
                             >
-                                <div 
+                                <div
                                     ref={editorRef}
                                     contentEditable
-                                    className="outline-none min-h-[500px] text-slate-900 dark:text-slate-100 font-medium [&>div]:m-0 [&>p]:m-0"
-                                    style={{ 
-                                        fontFamily: fontFamily, 
+                                    className="outline-none min-h-[420px] text-slate-900 dark:text-slate-100 font-medium [&>div]:m-0 [&>p]:m-0"
+                                    style={{
+                                        fontFamily: fontFamily,
                                         fontSize: fontSize,
                                         color: textColor !== '#000000' ? textColor : undefined,
-                                        lineHeight: '32px', // تطابق تام لارتفاع السطر مع السطور المسطرة 32px
+                                        lineHeight: '32px',
                                         marginTop: isLinedPaper ? '-7px' : '0px',
                                     }}
                                     onInput={(e) => setEditorContent(e.currentTarget.innerHTML)}
@@ -635,35 +559,35 @@ export const NotesPage: React.FC = () => {
                                 ></div>
                             </div>
 
-                            {/* تذييل الملاحظة */}
-                            <div className="py-2.5 px-8 border-t border-rose-200/50 dark:border-slate-800 text-[11px] text-slate-400 flex justify-between items-center bg-[#F9F5EC] dark:bg-[#18181A] select-none font-mono">
-                                <div>
-                                    <span>آخر تعديل: {formatTime(new Date(selectedNote.updatedAt))}</span>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <span>{selectedNote.title}</span>
+                            <div className="py-2.5 px-6 sm:px-8 border-t border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-400 flex justify-between items-center bg-slate-50/80 dark:bg-slate-900/90 select-none font-mono">
+                                <span>آخر تعديل: {formatTime(new Date(selectedNote.updatedAt))}</span>
+                                <div className="flex items-center gap-2">
+                                    <span className="truncate max-w-[180px]">{selectedNote.title}</span>
                                     <span>•</span>
-                                    <span>{state.settings?.shopName || 'RaiZon Pro'}</span>
+                                    <span>{state.settings?.shopName || 'فلير وان'}</span>
                                 </div>
                             </div>
                         </div>
                     </>
                 ) : (
                     /* شاشة البدء عند عدم اختيار أي ملاحظة */
-                    <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center bg-slate-50/50 dark:bg-slate-900/50">
-                        <div className="w-20 h-20 rounded-3xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center mb-4 shadow-sm">
-                            <FileText size={36} />
+                    <div className="flex-1 flex flex-col items-center justify-center text-slate-400 p-8 text-center">
+                        <div className="w-16 h-16 rounded-2xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center mb-4">
+                            <FileText size={30} />
                         </div>
-                        <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-1">اختر ملاحظة أو أنشئ ملاحظة جديدة</h3>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mb-6 leading-relaxed">
-                            مساحة ملاحظات مسطرة احترافية لتدوين الاتفاقات والمذكرات الداخلية والتقارير الفورية.
+                        <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5">
+                            اختر ملاحظة أو أنشئ ملاحظة جديدة
+                        </h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mb-5 leading-relaxed">
+                            مساحة ملاحظات لتدوين الاتفاقات والمذكرات الداخلية والملحوظات اليومية مع حفظ تلقائي.
                         </p>
-                        <button 
-                            onClick={handleCreateNew} 
-                            className="px-6 py-2.5 bg-rose-500 hover:bg-rose-600 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center gap-2 active:scale-95"
+                        <button
+                            type="button"
+                            onClick={handleCreateNew}
+                            className="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs rounded-xl shadow-sm transition-colors cursor-pointer inline-flex items-center gap-1.5"
                         >
                             <Plus size={16} />
-                            <span>إنشاء ملاحظة جديدة الآن</span>
+                            <span>إنشاء ملاحظة جديدة</span>
                         </button>
                     </div>
                 )}

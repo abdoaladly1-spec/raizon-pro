@@ -294,8 +294,7 @@ export const Dashboard = ({ onNavigate, showStats }: { onNavigate: (tab: any) =>
     const totalExpenses = useMemo(() => sumExpenses(periodFilteredExpenses), [periodFilteredExpenses]);
     const periodCashExpenses = useMemo(() => {
         return round2(periodFilteredExpenses.reduce((acc, curr) => {
-            const pm = ((curr as any).paymentMethod || 'cash').toLowerCase();
-            return pm === 'cash' ? acc + (curr.amount || 0) : acc;
+            return isCashExpense(curr) ? acc + (curr.amount || 0) : acc;
         }, 0));
     }, [periodFilteredExpenses]);
     const totalReturns = useMemo(() => sumReturns(periodFilteredReturns), [periodFilteredReturns]);

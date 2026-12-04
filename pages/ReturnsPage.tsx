@@ -46,7 +46,7 @@ export const ReturnsPage = () => {
     const [query, setQuery] = useState('');
     const [selectedUid, setSelectedUid] = useState('');
     const [quantities, setQuantities] = useState<Record<string, number>>({});
-    const [parts, setParts] = useState<Record<PaymentPart['method'], number>>({ cash: 0, card: 0, wallet: 0, instapay: 0 });
+    const [parts, setParts] = useState<Record<PaymentPart['method'], number>>({ cash: 0, card: 0, wallet: 0, instapay: 0, credit: 0 });
     const [confirmed, setConfirmed] = useState(false);
     const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
     const [reason, setReason] = useState('');
@@ -57,7 +57,6 @@ export const ReturnsPage = () => {
     const [statusFilter, setStatusFilter] = useState<'all' | ReturnRecord['status']>('all');
     const [expanded, setExpanded] = useState('');
     const [sortMode, setSortMode] = useState<SortMode>('newest');
-    const [showSortModal, setShowSortModal] = useState(false);
     const [logQuery, setLogQuery] = useState('');
 
     const activeLocationId = String(state.settings.currentLocationId || state.locations[0]?.id || '1');
@@ -92,7 +91,7 @@ export const ReturnsPage = () => {
     useEffect(() => {
         if (!invoice) return;
         const refund = refundPreview;
-        const next: Record<PaymentPart['method'], number> = { cash: 0, card: 0, wallet: 0, instapay: 0 };
+        const next: Record<PaymentPart['method'], number> = { cash: 0, card: 0, wallet: 0, instapay: 0, credit: 0 };
         let left = refund;
         for (const m of METHODS) {
             const allowed = Math.max(0, round2(paidForMethod(invoice, m) - refundedForMethod(invoice, state.returns, m)));
@@ -146,6 +145,14 @@ export const ReturnsPage = () => {
         () => round2(todayReturnsAll.filter(r => r.status === 'approved').reduce((a, r) => a + round2(r.refundAmount), 0)),
         [todayReturnsAll]
     );
+    const totalApprovedReturns = useMemo(
+        () => (state.returns || []).filter(r => !r.deleted && r.status === 'approved' && String(r.locationId || '1') === activeLocationId),
+        [state.returns, activeLocationId]
+    );
+    const totalApprovedAmount = useMemo(
+        () => round2(totalApprovedReturns.reduce((a, r) => a + round2(r.refundAmount), 0)),
+        [totalApprovedReturns]
+    );
 
     const logRows = useMemo(() => {
         const q = logQuery.trim().toLowerCase();
@@ -181,7 +188,7 @@ export const ReturnsPage = () => {
         setQuery('');
         setSelectedUid('');
         setQuantities({});
-        setParts({ cash: 0, card: 0, wallet: 0, instapay: 0 });
+        setParts({ cash: 0, card: 0, wallet: 0, instapay: 0, credit: 0 });
         setConfirmed(false);
         setReason('');
     };
@@ -335,44 +342,68 @@ export const ReturnsPage = () => {
     const selectedCustPhone = invoice ? (customerPhones.get(invoice.customerId)?.phone || '') : '';
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div>
-                    <h2 className="text-2xl font-black text-slate-800 dark:text-slate-100 flex items-center gap-2.5">
-                        <span className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 to-rose-500 text-white flex items-center justify-center shadow-md">
-                            <RefreshCw size={20} />
-                        </span>
-                        <span>{t('returns_title')}</span>
-                    </h2>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 font-medium">{t('returns_subtitle')}</p>
-                </div>
-                <div className="grid grid-cols-2 gap-3 sm:w-auto w-full">
-                    <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80 border-t-4 border-t-rose-500 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                            <span>{t('returns_today_total')}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-black border border-rose-200 dark:border-rose-800/40">اليوم</span>
-                        </div>
-                        <div className="text-xl font-extrabold text-rose-500 font-mono tracking-tight">
-                            {formatNumber(todayReturnsTotal)} <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
-                        </div>
+        <div className="space-y-5">
+            {/* الهيدر الموحد + زر إضافة مرتجع */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                    <div className="w-11 h-11 rounded-xl bg-primary-600/10 dark:bg-primary-500/15 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shrink-0">
+                        <RefreshCw size={22} />
                     </div>
-                    <div className="relative overflow-hidden rounded-2xl bg-white dark:bg-slate-800/90 p-4 border border-slate-200 dark:border-slate-700/80 border-t-4 border-t-amber-500 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all">
-                        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 font-bold mb-1">
-                            <span>{t('returns_today_count')}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 font-black border border-rose-200 dark:border-rose-800/40">عمليات</span>
-                        </div>
-                        <div className="text-xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tracking-tight">
-                            {todayReturnsAll.length} <span className="text-xs font-bold text-slate-400">مرتجع</span>
-                        </div>
+                    <div>
+                        <h2 className="text-xl font-black text-slate-900 dark:text-white tracking-tight">
+                            {t('returns_title')}
+                        </h2>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                            {t('returns_subtitle')}
+                        </p>
                     </div>
                 </div>
+
+                <button
+                    type="button"
+                    onClick={() => { resetAll(); setAddOpen(true); }}
+                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer shrink-0"
+                >
+                    <Plus size={18} />
+                    <span>{t('add_return')}</span>
+                </button>
             </div>
 
-            {/* زر إضافة مرتجع (منتصف الصفحة) */}
-            <div className="flex justify-center">
-                <Button variant="primary" onClick={() => { resetAll(); setAddOpen(true); }} className="px-6 py-3 text-base shadow-lg">
-                    <Plus size={20} className="ml-2" /> {t('add_return')}
-                </Button>
+            {/* بطاقات الملخص المنظمة */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded-2xl bg-white dark:bg-slate-800/80 p-4 border border-slate-200 dark:border-slate-700/70">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                        {t('returns_today_total')}
+                    </div>
+                    <div className="text-2xl font-extrabold text-rose-600 dark:text-rose-400 font-mono tabular-nums tracking-tight">
+                        {formatNumber(todayReturnsTotal)}{' '}
+                        <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
+                    </div>
+                </div>
+
+                <div className="rounded-2xl bg-white dark:bg-slate-800/80 p-4 border border-slate-200 dark:border-slate-700/70">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                        {t('returns_today_count')}
+                    </div>
+                    <div className="text-2xl font-extrabold text-slate-900 dark:text-white font-mono tabular-nums tracking-tight">
+                        {todayReturnsAll.length}{' '}
+                        <span className="text-xs font-semibold text-slate-400">{language === 'ar' ? 'مرتجع' : 'returns'}</span>
+                    </div>
+                </div>
+
+                <div className="rounded-2xl bg-white dark:bg-slate-800/80 p-4 border border-slate-200 dark:border-slate-700/70">
+                    <div className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+                        {language === 'ar' ? 'إجمالي المرتجعات المعتمدة' : 'Total Approved Returns'}
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                        <span className="text-2xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tabular-nums tracking-tight">
+                            {formatNumber(totalApprovedAmount)}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-400">
+                            {t('egp')} ({totalApprovedReturns.length})
+                        </span>
+                    </div>
+                </div>
             </div>
 
             {/* --- نافذة إضافة مرتجع --- */}
@@ -382,6 +413,21 @@ export const ReturnsPage = () => {
                     onClose={requestClose}
                     maxWidth="max-w-4xl"
                 >
+                    {/* مؤشر الخطوات */}
+                    <div className="flex items-center gap-2 text-xs font-bold mb-4 pb-3 border-b border-slate-200 dark:border-slate-700/70">
+                        <span className={`px-2.5 py-1 rounded-lg ${!selectedUid ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300'}`}>
+                            1. {language === 'ar' ? 'اختيار الفاتورة' : 'Select Invoice'}
+                        </span>
+                        <span className="text-slate-400">›</span>
+                        <span className={`px-2.5 py-1 rounded-lg ${selectedUid && !confirmed ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300'}`}>
+                            2. {language === 'ar' ? 'الأصناف والسبب' : 'Items & Reason'}
+                        </span>
+                        <span className="text-slate-400">›</span>
+                        <span className={`px-2.5 py-1 rounded-lg ${confirmed ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300'}`}>
+                            3. {language === 'ar' ? 'تأكيد وحفظ' : 'Confirm & Save'}
+                        </span>
+                    </div>
+
                     {!selectedUid ? (
                             /* --- مرحلة 1: اختيار فاتورة --- */
                             <div className="space-y-3 overflow-auto flex-1">
@@ -393,7 +439,7 @@ export const ReturnsPage = () => {
                                         value={query}
                                         onChange={e => setQuery(e.target.value)}
                                         autoFocus
-                                        className="pl-10 pr-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all shadow-sm"
+                                        className="pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm"
                                     />
                                 </div>
                                 {listInvoices.length === 0 ? (
@@ -408,18 +454,18 @@ export const ReturnsPage = () => {
                                                 <button
                                                     key={i.uid || i.id}
                                                     onClick={() => { setSelectedUid(i.uid || String(i.id)); setQuantities({}); setConfirmed(false); setQuery(''); }}
-                                                    className="w-full text-left px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-700/60 flex justify-between items-center gap-3"
+                                                    className="w-full text-right px-4 py-3 hover:bg-primary-50/50 dark:hover:bg-slate-700/60 flex justify-between items-center gap-3 transition-colors cursor-pointer"
                                                 >
                                                     <div>
-                                                        <div className="font-semibold text-sm">{t('return_invoice_no')}#{i.id} · {i.customerName}</div>
-                                                        <div className="text-xs text-slate-400">
+                                                        <div className="font-bold text-sm text-slate-900 dark:text-slate-100">{t('return_invoice_no')}#{i.id} · {i.customerName}</div>
+                                                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                                             {i.date}
                                                             {c?.phone ? ` · ${c.phone}` : ''}
                                                             {i.customerId ? ` · #${i.customerId}` : ''}
                                                         </div>
                                                     </div>
                                                     <div className="text-left whitespace-nowrap">
-                                                        <div className="font-bold text-sm">{round2(i.total)} {t('egp')}</div>
+                                                        <div className="font-bold font-mono text-sm text-slate-900 dark:text-white">{round2(i.total)} {t('egp')}</div>
                                                     </div>
                                                 </button>
                                             );
@@ -431,35 +477,46 @@ export const ReturnsPage = () => {
                             /* --- مرحلة 2/3: الفاتورة كاملة + اختيار البنود ثم حفظ/تجاهل --- */
                             invoice ? (
                                 <div className="space-y-4 overflow-auto flex-1">
-                                    <div className="flex flex-wrap justify-between gap-3 text-sm">
+                                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/70">
                                         <div>
-                                            <div className="font-bold">{t('return_invoice_no')}#{invoice.id}</div>
-                                            <div className="text-slate-500 dark:text-slate-400">
+                                            <div className="flex items-center gap-2">
+                                                <span className="font-bold text-slate-900 dark:text-white">{t('return_invoice_no')}#{invoice.id}</span>
+                                                {!confirmed && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => { setSelectedUid(''); setQuantities({}); setReason(''); }}
+                                                        className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline cursor-pointer"
+                                                    >
+                                                        ({language === 'ar' ? 'تغيير الفاتورة' : 'Change'})
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                                                 {invoice.customerName}
                                                 {selectedCustPhone ? ` · ${selectedCustPhone}` : ''} · {invoice.date}
                                             </div>
                                         </div>
                                         <div className="text-left">
-                                            <div className="text-slate-500 dark:text-slate-400">{t('return_remaining_amount')}</div>
-                                            <div className="font-bold text-emerald-600">{round2(remaining.amount)} {t('egp')}</div>
-                                            <div className="text-xs text-slate-400">{t('return_already')}: {round2(remaining.returnedAmount)} {t('egp')}</div>
+                                            <div className="text-xs text-slate-500 dark:text-slate-400">{t('return_remaining_amount')}</div>
+                                            <div className="font-extrabold font-mono text-emerald-600 dark:text-emerald-400">{round2(remaining.amount)} {t('egp')}</div>
+                                            <div className="text-[11px] text-slate-400">{t('return_already')}: {round2(remaining.returnedAmount)} {t('egp')}</div>
                                         </div>
                                     </div>
 
-                                    <div className="overflow-x-auto">
+                                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
                                         <table className="w-full text-sm">
-                                            <thead className="text-xs uppercase bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200">
+                                            <thead className="text-xs uppercase bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-200">
                                                 <tr>
-                                                    <th className="px-3 py-2 w-12"></th>
-                                                    <th className="px-3 py-2 text-left rtl:text-right">{t('items')}</th>
-                                                    <th className="px-3 py-2">{t('price')}</th>
-                                                    <th className="px-3 py-2">{t('quantity')}</th>
-                                                    <th className="px-3 py-2">{t('return_already')}</th>
-                                                    <th className="px-3 py-2">{t('return_qty')}</th>
-                                                    <th className="px-3 py-2">{t('return_refund_amount')}</th>
+                                                    <th className="px-3 py-2.5 w-12"></th>
+                                                    <th className="px-3 py-2.5 text-left rtl:text-right">{t('items')}</th>
+                                                    <th className="px-3 py-2.5">{t('price')}</th>
+                                                    <th className="px-3 py-2.5">{t('quantity')}</th>
+                                                    <th className="px-3 py-2.5">{t('return_already')}</th>
+                                                    <th className="px-3 py-2.5">{t('return_qty')}</th>
+                                                    <th className="px-3 py-2.5">{t('return_refund_amount')}</th>
                                                 </tr>
                                             </thead>
-                                            <tbody>
+                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
                                                 {remaining.items.map(li => {
                                                     const line = (invoice.items || []).find(x => x.itemId === li.itemId);
                                                     const sold = Number(line?.quantity) || 0;
@@ -467,15 +524,15 @@ export const ReturnsPage = () => {
                                                     const checked = chosen > 0;
                                                     const amountForQty = validation.items.find(x => x.itemId === li.itemId);
                                                     return (
-                                                        <tr key={li.itemId} className="border-b border-slate-100 dark:border-slate-700">
-                                                            <td className="px-3 py-2">
+                                                        <tr key={li.itemId}>
+                                                            <td className="px-3 py-2.5">
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => toggleItem(li)}
                                                                     disabled={li.quantity <= 0 || confirmed}
                                                                     aria-pressed={checked}
                                                                     title={t('return_qty')}
-                                                                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition disabled:opacity-30 ring-1 ${
+                                                                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition disabled:opacity-30 ring-1 cursor-pointer ${
                                                                         checked
                                                                             ? 'bg-primary-600 text-white ring-primary-600'
                                                                             : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 ring-slate-300 dark:ring-slate-600 hover:bg-slate-200 dark:hover:bg-slate-600'
@@ -484,11 +541,11 @@ export const ReturnsPage = () => {
                                                                     <ShoppingCart size={16} />
                                                                 </button>
                                                             </td>
-                                                            <td className="px-3 py-2 font-medium">{li.name}</td>
-                                                            <td className="px-3 py-2">{round2(li.price || Number(line?.price) || 0)}</td>
-                                                            <td className="px-3 py-2">{sold}</td>
-                                                            <td className="px-3 py-2 text-slate-500">{li.returnedQuantity}</td>
-                                                            <td className="px-3 py-2">
+                                                            <td className="px-3 py-2.5 font-medium">{li.name}</td>
+                                                            <td className="px-3 py-2.5 font-mono">{round2(li.price || Number(line?.price) || 0)}</td>
+                                                            <td className="px-3 py-2.5 font-mono">{sold}</td>
+                                                            <td className="px-3 py-2.5 font-mono text-slate-500">{li.returnedQuantity}</td>
+                                                            <td className="px-3 py-2.5">
                                                                 <div className="flex items-center gap-2">
                                                                     <input
                                                                         type="number"
@@ -507,13 +564,13 @@ export const ReturnsPage = () => {
                                                                             });
                                                                         }}
                                                                         disabled={li.quantity <= 0 || confirmed}
-                                                                        className="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 outline-none disabled:opacity-40"
+                                                                        className="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-40 font-mono"
                                                                     />
                                                                     <span className="text-xs text-slate-400">/ {li.quantity}</span>
                                                                 </div>
                                                                 {li.quantity <= 0 && <div className="text-xs text-emerald-600 mt-1">{t('return_full')}</div>}
                                                             </td>
-                                                            <td className="px-3 py-2 font-bold text-primary-600">
+                                                            <td className="px-3 py-2.5 font-bold font-mono text-rose-600 dark:text-rose-400">
                                                                 {amountForQty ? `${round2(amountForQty.refundAmount)} ${t('egp')}` : '-'}
                                                             </td>
                                                         </tr>
@@ -526,19 +583,18 @@ export const ReturnsPage = () => {
                                     {!confirmed ? (
                                         /* --- مرحلة 2: سبب + زر تأكيد --- */
                                         <>
-                                            {/* السبب (إجباري) + شريط الاقتراحات */}
                                             <div className="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-2">
-                                                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">
-                                                    {t('return_reason')} <span className="text-red-500">*</span>
+                                                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300">
+                                                    {t('return_reason')} <span className="text-rose-500">*</span>
                                                 </label>
                                                 {suggestions.length > 0 && (
                                                     <div className="flex flex-wrap gap-2">
                                                         {suggestions.map(s => (
-                                                            <span key={s.reason} className="inline-flex items-center gap-1 pl-1 pr-2 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-xs">
+                                                            <span key={s.reason} className="inline-flex items-center gap-1 pl-1 pr-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-xs">
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setReason(s.reason)}
-                                                                    className="hover:underline"
+                                                                    className="hover:underline cursor-pointer"
                                                                     title={t('return_suggestions')}
                                                                 >
                                                                     {s.reason}
@@ -548,7 +604,7 @@ export const ReturnsPage = () => {
                                                                     type="button"
                                                                     onClick={() => setSuggestionToDelete(s.reason)}
                                                                     aria-label={t('delete_suggestion')}
-                                                                    className="w-4 h-4 rounded-full bg-[#EF4444] text-white flex items-center justify-center hover:bg-[#DC2626]"
+                                                                    className="w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
                                                                 >
                                                                     <X size={10} />
                                                                 </button>
@@ -561,56 +617,74 @@ export const ReturnsPage = () => {
                                                     value={reason}
                                                     onChange={e => setReason(e.target.value)}
                                                     placeholder={t('return_reason_hint')}
-                                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-primary-500"
+                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                                                 />
                                             </div>
                                             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-700 pt-3">
                                                 <div className="text-sm space-y-1">
-                                                    <div>{t('return_refund_amount')}: <b className="text-primary-600">{round2(refundPreview)} {t('egp')}</b></div>
+                                                    <div>
+                                                        {t('return_refund_amount')}:{' '}
+                                                        <b className="font-mono text-rose-600 dark:text-rose-400">{round2(refundPreview)} {t('egp')}</b>
+                                                    </div>
                                                     {!validation.ok && refundPreview > 0 && validation.error && (
-                                                        <div className="text-xs text-red-500 flex items-center gap-1">
+                                                        <div className="text-xs text-rose-500 flex items-center gap-1">
                                                             <AlertCircle size={14} /> {t(validation.error) || t('return_error')}
                                                         </div>
                                                     )}
                                                 </div>
-                                                <Button variant="success" onClick={handleConfirm} disabled={!validation.ok || !reason.trim()}>
-                                                    <Check size={16} className="mr-1" /> {t('confirm')}
-                                                </Button>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleConfirm}
+                                                    disabled={!validation.ok || !reason.trim()}
+                                                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-40 text-white text-sm font-bold transition-colors cursor-pointer"
+                                                >
+                                                    <Check size={16} /> {t('confirm')}
+                                                </button>
                                             </div>
                                         </>
                                     ) : (
                                         /* --- مرحلة 3: مراجعة + حفظ/تجاهل --- */
                                         <>
-                                            <div className="p-4 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl text-sm space-y-2">
-                                                <div className="font-bold flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
-                                                    <Check size={16} /> {t('confirm')}
+                                            <div className="p-4 bg-primary-50/70 dark:bg-primary-950/25 border border-primary-200 dark:border-primary-800/50 rounded-xl text-sm space-y-2">
+                                                <div className="font-bold flex items-center gap-1.5 text-primary-700 dark:text-primary-300">
+                                                    <Check size={16} /> {language === 'ar' ? 'مراجعة نهائية قبل الحفظ' : 'Final Review'}
                                                 </div>
                                                 <div className="space-y-1">
                                                     {validation.items.map(it => (
-                                                        <div key={it.itemId} className="flex justify-between text-slate-600 dark:text-slate-300">
+                                                        <div key={it.itemId} className="flex justify-between text-slate-700 dark:text-slate-300">
                                                             <span>{it.name} × {it.quantity}</span>
-                                                            <span className="font-bold">{round2(it.refundAmount)} {t('egp')}</span>
+                                                            <span className="font-bold font-mono">{round2(it.refundAmount)} {t('egp')}</span>
                                                         </div>
                                                     ))}
                                                 </div>
-                                                <div className="flex justify-between border-t border-emerald-200 dark:border-emerald-800 pt-2 font-bold">
+                                                <div className="flex justify-between border-t border-primary-200 dark:border-primary-800/50 pt-2 font-bold">
                                                     <span>{t('return_refund_amount')}</span>
-                                                    <span className="text-primary-600">{round2(validation.refundAmount)} {t('egp')}</span>
+                                                    <span className="font-mono text-rose-600 dark:text-rose-400">{round2(validation.refundAmount)} {t('egp')}</span>
                                                 </div>
                                                 <div className="flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
                                                     {refundParts.map(p => (
-                                                        <span key={p.method}>{t(p.method)}: <b>{round2(p.amount)}</b> {t('egp')}</span>
+                                                        <span key={p.method}>{t(p.method)}: <b className="font-mono">{round2(p.amount)}</b> {t('egp')}</span>
                                                     ))}
                                                     <span>· {validation.type === 'full' ? t('return_full') : t('return_partial')}</span>
                                                 </div>
                                             </div>
-                                            <div className="flex items-center justify-between border-t border-slate-200 dark:border-slate-700 pt-3">
-                                                <Button variant="success" onClick={handleSave} disabled={!validation.ok}>
-                                                    <Check size={16} className="mr-1" /> {t('save')}
-                                                </Button>
-                                                <Button variant="secondary" onClick={() => setShowDiscardConfirm(true)}>
-                                                    <X size={16} className="mr-1" /> {t('discard')}
-                                                </Button>
+                                            <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-700 pt-3">
+                                                <button
+                                                    type="button"
+                                                    onClick={handleSave}
+                                                    disabled={!validation.ok}
+                                                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-40 text-white text-sm font-bold transition-colors cursor-pointer"
+                                                >
+                                                    <Check size={16} /> {t('save')}
+                                                </button>
+                                                <div className="flex items-center gap-2">
+                                                    <Button variant="secondary" onClick={() => setConfirmed(false)}>
+                                                        {language === 'ar' ? 'تعديل' : 'Edit'}
+                                                    </Button>
+                                                    <Button variant="secondary" onClick={() => setShowDiscardConfirm(true)}>
+                                                        <X size={16} className="ml-1" /> {t('discard')}
+                                                    </Button>
+                                                </div>
                                             </div>
                                         </>
                                     )}
@@ -664,67 +738,52 @@ export const ReturnsPage = () => {
 
             {/* --- سجل المرتجعات --- */}
             <Card className="p-5 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="font-semibold">{t('returns_title')}</div>
-                    <div className="flex gap-2 flex-wrap items-center">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
-                            <input
-                                type="text"
-                                placeholder={t('return_search_hint')}
-                                value={logQuery}
-                                onChange={e => setLogQuery(e.target.value)}
-                                className="pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-sm outline-none focus:ring-2 focus:ring-primary-500 w-56"
-                            />
-                        </div>
-                        <button
-                            onClick={() => setShowSortModal(true)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition"
-                        >
-                            <Filter size={15} /> {t('filter_sort')}
-                        </button>
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div className="relative flex-1 max-w-md">
+                        <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+                        <input
+                            type="text"
+                            placeholder={language === 'ar' ? 'بحث برقم الفاتورة، العميل، التاريخ، أو السبب...' : t('return_search_hint')}
+                            value={logQuery}
+                            onChange={e => setLogQuery(e.target.value)}
+                            className="w-full pr-10 pl-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition"
+                        />
                     </div>
-                    <div className="flex gap-1 flex-wrap">
-                        {(['all', 'approved', 'cancelled'] as const).map(f => (
-                            <button
-                                key={f}
-                                onClick={() => setStatusFilter(f)}
-                                className={`px-3 py-1 rounded-full text-xs border transition ${
-                                    statusFilter === f
-                                        ? 'bg-primary-600 text-white border-primary-600'
-                                        : 'border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300'
-                                }`}
-                            >
-                                {f === 'all' ? t('filter_all') : t(`return_status_${f}`)}
-                            </button>
-                        ))}
-                    </div>
-                </div>
 
-                {/* نافذة الترتيب */}
-                {showSortModal && (
-                    <ModalShell
-                        title={t('filter_sort')}
-                        onClose={() => setShowSortModal(false)}
-                        maxWidth="max-w-sm"
-                    >
-                        <div className="space-y-2">
-                            {SORT_KEYS.map(k => (
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="inline-flex items-center p-1 rounded-xl bg-slate-100 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700/70">
+                            {(['all', 'approved', 'cancelled'] as const).map(f => (
                                 <button
-                                    key={k}
-                                    onClick={() => { setSortMode(k); setShowSortModal(false); }}
-                                    className={`w-full text-right px-4 py-3 rounded-xl border transition text-sm ${
-                                        sortMode === k
-                                            ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300 font-bold'
-                                            : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/60'
+                                    key={f}
+                                    type="button"
+                                    onClick={() => setStatusFilter(f)}
+                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                                        statusFilter === f
+                                            ? 'bg-primary-600 text-white shadow-xs'
+                                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                                     }`}
                                 >
-                                    {t(`sort_${k}`)}
+                                    {f === 'all' ? t('filter_all') : t(`return_status_${f}`)}
                                 </button>
                             ))}
                         </div>
-                    </ModalShell>
-                )}
+
+                        <div className="relative">
+                            <select
+                                value={sortMode}
+                                onChange={e => setSortMode(e.target.value as SortMode)}
+                                aria-label={t('filter_sort')}
+                                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary-500 cursor-pointer"
+                            >
+                                {SORT_KEYS.map(k => (
+                                    <option key={k} value={k}>
+                                        {t(`sort_${k}`)}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+                </div>
 
                 {logRows.length === 0 ? (
                     <EmptyState
@@ -733,7 +792,7 @@ export const ReturnsPage = () => {
                         description={language === 'ar' ? 'لم يتم تسجيل أي عمليات استرجاع أو استبدال فواتير حتى الآن.' : 'No return or refund operations have been recorded yet.'}
                     />
                 ) : (
-                    <div className="overflow-x-auto">
+                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/70">
                         <table className="w-full text-sm">
                             <thead className="text-xs font-bold uppercase bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-200 border-b border-slate-200 dark:border-slate-600">
                                 <tr>
@@ -751,7 +810,7 @@ export const ReturnsPage = () => {
                                 {logRows.map(rec => (
                                     <React.Fragment key={rec.uid}>
                                         <tr
-                                            className={`cursor-pointer transition-colors ${expanded === rec.uid ? 'bg-primary-50/30 dark:bg-slate-800' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}
+                                            className={`cursor-pointer transition-colors ${expanded === rec.uid ? 'bg-primary-50/40 dark:bg-primary-950/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'}`}
                                             onClick={() => setExpanded(expanded === rec.uid ? '' : rec.uid)}
                                         >
                                             <td className="px-3.5 py-3 text-right font-mono font-bold text-slate-400">{rec.id}</td>
@@ -813,7 +872,7 @@ export const ReturnsPage = () => {
                                                                     </span>
                                                                 )}
                                                                 {Boolean(rec.commissionReversed) && (
-                                                                    <span className="bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 px-2.5 py-1 rounded-md font-bold border border-blue-200/50">
+                                                                    <span className="bg-primary-50 text-primary-700 dark:bg-primary-950/50 dark:text-primary-300 px-2.5 py-1 rounded-md font-bold border border-primary-200/50">
                                                                         عمولة معكوسة: {round2(rec.commissionReversed)} ج.م
                                                                     </span>
                                                                 )}
@@ -970,7 +1029,7 @@ export const ReturnsPage = () => {
                         <button
                             type="button"
                             onClick={handlePrintReceipt}
-                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-md transition-all cursor-pointer active:scale-95"
+                            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-sm transition-all cursor-pointer active:scale-95"
                         >
                             <Printer size={15} />
                             <span>{language === 'ar' ? 'طباعة حراري' : 'Print Thermal'}</span>

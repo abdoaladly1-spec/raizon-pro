@@ -1067,10 +1067,10 @@ export const SettingsPage = () => {
                     <div className="flex items-center gap-3.5">
                         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border shadow-sm transition-colors ${
                             autoUpdate 
-                                ? 'bg-blue-500/10 border-blue-500/30 text-blue-400' 
+                                ? 'bg-primary-500/10 border-primary-500/30 text-primary-400' 
                                 : 'bg-slate-800/60 border-white/10 text-slate-400'
                         }`}>
-                            <Download size={22} className={autoUpdate ? 'text-blue-400' : 'text-slate-400'} />
+                            <Download size={22} className={autoUpdate ? 'text-primary-400' : 'text-slate-400'} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
@@ -1079,7 +1079,7 @@ export const SettingsPage = () => {
                                 </h3>
                                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                                     autoUpdate 
-                                        ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' 
+                                        ? 'bg-primary-500/20 text-primary-300 border-primary-500/40' 
                                         : 'bg-slate-700/50 text-slate-400 border-slate-600/40'
                                 }`}>
                                     {autoUpdate ? (language === 'ar' ? 'مفعّل' : 'Enabled') : (language === 'ar' ? 'متوقف' : 'Disabled')}
@@ -1102,7 +1102,7 @@ export const SettingsPage = () => {
                         type="button"
                         onClick={() => handleToggleAutoUpdate(!autoUpdate)}
                         className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                            autoUpdate ? 'bg-blue-600' : 'bg-slate-700'
+                            autoUpdate ? 'bg-primary-600' : 'bg-slate-700'
                         }`}
                         title={autoUpdate ? 'إيقاف التحديث التلقائي' : 'تفعيل التحديث التلقائي'}
                     >
@@ -1119,7 +1119,7 @@ export const SettingsPage = () => {
             <Card className="border border-white/5 bg-[#161B26] p-6 rounded-2xl shadow-sm">
                 <div className="flex flex-wrap justify-between items-center gap-4 mb-6 pb-5 border-b border-white/5">
                     <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center shadow-sm">
+                        <div className="w-12 h-12 rounded-2xl bg-primary-500/10 border border-primary-500/20 text-primary-400 flex items-center justify-center shadow-sm">
                             <RefreshCw size={24} />
                         </div>
                         <div>
@@ -1136,7 +1136,7 @@ export const SettingsPage = () => {
 
                     <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#1E293B] border border-white/5">
                         <span className="text-xs text-[#94A3B8] font-medium">{language === 'ar' ? 'الإصدار الحالي:' : 'Current Version:'}</span>
-                        <span className="font-mono font-bold text-blue-300 text-sm">
+                        <span className="font-mono font-bold text-primary-300 text-sm">
                             v{appVersion}
                         </span>
                     </div>
@@ -1153,7 +1153,7 @@ export const SettingsPage = () => {
                     <Button 
                         onClick={handleCheckForUpdates} 
                         disabled={updateChecking || updateDownloading} 
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-xs flex items-center gap-2 cursor-pointer transition-colors"
+                        className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold text-xs rounded-xl shadow-xs flex items-center gap-2 cursor-pointer transition-colors"
                     >
                         <RefreshCw size={16} className={updateChecking ? 'animate-spin' : ''} />
                         <span>{updateChecking ? (language === 'ar' ? 'جارٍ التحقق...' : 'Checking...') : (language === 'ar' ? ' التحقق من وجود تحديث' : 'Check for Updates')}</span>
@@ -1164,14 +1164,14 @@ export const SettingsPage = () => {
                 {updateResult && (
                     <div className="space-y-4 animate-fade-in">
                         {updateResult.hasUpdate ? (
-                            <div className="p-5 rounded-2xl bg-blue-950/40 border border-blue-500/40 shadow-lg space-y-4">
+                            <div className="p-5 rounded-2xl bg-primary-950/40 border border-primary-500/40 shadow-lg space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex items-center gap-2">
                                         <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 ">
                                             {language === 'ar' ? 'إصدار جديد' : 'New Update'}
                                         </span>
                                         <h4 className="text-lg font-bold text-white">{updateResult.releaseName}</h4>
-                                        <span className="px-2.5 py-0.5 rounded-lg bg-blue-900/80 border border-blue-400 text-blue-200 font-mono text-xs font-bold">
+                                        <span className="px-2.5 py-0.5 rounded-lg bg-primary-900/80 border border-primary-400 text-primary-200 font-mono text-xs font-bold">
                                             v{updateResult.latestVersion}
                                         </span>
                                     </div>
@@ -1202,8 +1202,8 @@ export const SettingsPage = () => {
 
                                 {/* شريط التقدم عند التنزيل */}
                                 {updateDownloading && (
-                                    <div className="space-y-2 p-3 rounded-xl bg-slate-900/60 border border-blue-500/30">
-                                        <div className="flex justify-between text-xs font-bold text-blue-300">
+                                    <div className="space-y-2 p-3 rounded-xl bg-slate-900/60 border border-primary-500/30">
+                                        <div className="flex justify-between text-xs font-bold text-primary-300">
                                             <span>{language === 'ar' ? 'جارٍ تنزيل وتجهيز التحديث...' : 'Downloading update...'}</span>
                                             <span>{downloadPercent}%</span>
                                         </div>
@@ -1221,7 +1221,7 @@ export const SettingsPage = () => {
                                     <Button 
                                         onClick={handleDownloadUpdate} 
                                         disabled={updateDownloading}
-                                        className="px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm rounded-xl shadow-xs flex items-center gap-2 cursor-pointer"
+                                        className="px-6 py-3 !bg-primary-600 hover:!bg-primary-700 text-white font-bold text-sm rounded-xl shadow-xs flex items-center gap-2 cursor-pointer"
                                     >
                                         <span>{language === 'ar' ? 'تحديث وإعادة تشغيل التطبيق الآن' : 'Update & Restart App Now'}</span>
                                     </Button>
@@ -1255,7 +1255,7 @@ export const SettingsPage = () => {
                 {/* 1. بيانات النشاط التجاري والخزينة */}
                 <Card className="border border-slate-200/80 dark:border-slate-700/80 h-full flex flex-col">
                     <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400">
                             <Building size={18} />
                         </span>
                         <div>
@@ -1283,7 +1283,7 @@ export const SettingsPage = () => {
                 {/* 2. إعدادات الفواتير الافتراضية */}
                 <Card className="border border-slate-200/80 dark:border-slate-700/80 h-full flex flex-col">
                     <div className="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400">
                             <FileText size={18} />
                         </span>
                         <div>
@@ -1299,14 +1299,14 @@ export const SettingsPage = () => {
                         <div className="space-y-2">
                             <Input label={t('default_discount_percent')} type="number" value={form.defaultDiscountPercent} onChange={(e:any)=>setForm({...form, defaultDiscountPercent: parseFloat(e.target.value || 0)})} />
                             <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
-                                <input type="checkbox" checked={form.autoApplyDiscount} onChange={(e:any)=>setForm({...form, autoApplyDiscount: e.target.checked})} className="rounded accent-blue-600 text-blue-600 focus:ring-blue-500 w-4 h-4" />
+                                <input type="checkbox" checked={form.autoApplyDiscount} onChange={(e:any)=>setForm({...form, autoApplyDiscount: e.target.checked})} className="rounded accent-primary-600 text-primary-600 focus:ring-primary-500 w-4 h-4" />
                                 <span>{t('auto_apply_discount')}</span>
                             </label>
                         </div>
                         <div className="space-y-2">
                             <Input label={t('default_tax_percent')} type="number" value={form.defaultTaxPercent} onChange={(e:any)=>setForm({...form, defaultTaxPercent: parseFloat(e.target.value || 0)})} />
                             <label className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer pt-1">
-                                <input type="checkbox" checked={form.autoApplyTax} onChange={(e:any)=>setForm({...form, autoApplyTax: e.target.checked})} className="rounded accent-blue-600 text-blue-600 focus:ring-blue-500 w-4 h-4" />
+                                <input type="checkbox" checked={form.autoApplyTax} onChange={(e:any)=>setForm({...form, autoApplyTax: e.target.checked})} className="rounded accent-primary-600 text-primary-600 focus:ring-primary-500 w-4 h-4" />
                                 <span>{t('auto_apply_tax')}</span>
                             </label>
                         </div>
@@ -1318,7 +1318,7 @@ export const SettingsPage = () => {
             <Card className="border border-slate-200/80 dark:border-slate-700/80">
                 <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
                     <div className="flex items-center gap-2.5">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400">
                             <CreditCard size={18} />
                         </span>
                         <div>
@@ -1350,236 +1350,151 @@ export const SettingsPage = () => {
                 />
             </Card>
 
-            {/* الصف الثالث: وضع التشغيل والتحكم + لوحة المفاتيح الافتراضية */}
+            {/* الصف الثالث: وضع التشغيل، المظهر، الوقت، والأصوات */}
             <Card className="border border-slate-200/80 dark:border-slate-700/80">
                 <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
                     <div className="flex items-center gap-2.5">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
-                            <Smartphone size={18} />
-                        </span>
-                        <div>
-                            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                                {language === 'ar' ? 'وضع التشغيل ولوحة المفاتيح اللمسية' : 'Interaction Mode & Virtual Keyboard'}
-                            </h3>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {language === 'ar' ? 'اختر بين العمل بالماوس والكيبورد أو نظام اللمس وتحديد متى تظهر لوحة المفاتيح' : 'Switch between desktop and touch mode and configure keyboard trigger'}
-                            </p>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
-                    {/* وضع التشغيل: الوضع العادي / نظام اللمس */}
-                    <div className="flex flex-col">
-                        <div className="h-6 flex items-center mb-2">
-                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                {language === 'ar' ? 'وضع التشغيل والتحكم' : 'Input & Interaction Mode'}
-                            </label>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 items-stretch">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setForm({ ...form, touchMode: false });
-                                    updateSettings({ touchMode: false });
-                                    addToast(language === 'ar' ? 'تم تفعيل الوضع العادي' : 'Normal mode enabled', 'info');
-                                }}
-                                className={`h-full min-h-[76px] flex items-center gap-3 p-3.5 rounded-2xl border-2 transition-all cursor-pointer text-right ${
-                                    !form.touchMode
-                                        ? 'border-blue-500 bg-blue-500/10 shadow-xs font-bold'
-                                        : 'border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800/80'
-                                }`}
-                            >
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                    !form.touchMode ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
-                                }`}>
-                                    <Laptop size={20} />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
-                                        {language === 'ar' ? 'الوضع العادي' : 'Normal Mode'}
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                                        {language === 'ar' ? 'ماوس وكيبورد' : 'Standard desktop'}
-                                    </div>
-                                </div>
-                                {!form.touchMode && <Check size={16} className="text-blue-500 shrink-0" />}
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setForm({ ...form, touchMode: true });
-                                    updateSettings({ touchMode: true });
-                                    addToast(language === 'ar' ? 'تم تفعيل نظام اللمس ولوحة المفاتيح الافتراضية' : 'Touch mode enabled', 'success');
-                                }}
-                                className={`h-full min-h-[76px] flex items-center gap-3 p-3.5 rounded-2xl border-2 transition-all cursor-pointer text-right ${
-                                    form.touchMode
-                                        ? 'border-blue-500 bg-blue-500/10 shadow-xs font-bold'
-                                        : 'border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800/80'
-                                }`}
-                            >
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                    form.touchMode ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
-                                }`}>
-                                    <Smartphone size={20} />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
-                                        {language === 'ar' ? 'نظام اللمس' : 'Touch Mode'}
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                                        {language === 'ar' ? 'أزرار كبيرة + كيبورد لمسي' : 'Larger touch targets'}
-                                    </div>
-                                </div>
-                                {form.touchMode && <Check size={16} className="text-blue-500 shrink-0" />}
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* إعدادات ظهور لوحة المفاتيح */}
-                    <div className="flex flex-col">
-                        <div className="h-6 flex items-center gap-2 mb-2">
-                            <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                                <Keyboard size={14} className="text-blue-500" />
-                                <span>{language === 'ar' ? 'إعدادات ظهور لوحة المفاتيح' : 'On-Screen Keyboard Trigger'}</span>
-                            </label>
-                            {!form.touchMode && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
-                                    {language === 'ar' ? 'تُفعّل مع نظام اللمس' : 'Active in Touch Mode'}
-                                </span>
-                            )}
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 items-stretch">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setForm({ ...form, touchMode: true, touchKeyboardMode: 'on_type' });
-                                    updateSettings({ touchMode: true, touchKeyboardMode: 'on_type' });
-                                    addToast(language === 'ar' ? 'تم ضبط لوحة المفاتيح للظهور تلقائياً عند الكتابة' : 'Keyboard set to open on typing', 'success');
-                                }}
-                                className={`h-full min-h-[76px] flex items-center gap-3 p-3.5 rounded-2xl border-2 transition-all cursor-pointer text-right ${
-                                    (form.touchKeyboardMode || 'on_type') === 'on_type' && form.touchMode
-                                        ? 'border-blue-500 bg-blue-500/10 shadow-xs font-bold'
-                                        : 'border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800/80'
-                                }`}
-                            >
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                    (form.touchKeyboardMode || 'on_type') === 'on_type' && form.touchMode
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
-                                }`}>
-                                    <Keyboard size={18} />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
-                                        {language === 'ar' ? 'تظهر عند الكتابة' : 'Show When Typing'}
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                                        {language === 'ar' ? 'تفتح تلقائياً عند لمس أي حقل' : 'Opens on input focus'}
-                                    </div>
-                                </div>
-                                {(form.touchKeyboardMode || 'on_type') === 'on_type' && form.touchMode && (
-                                    <Check size={16} className="text-blue-500 shrink-0" />
-                                )}
-                            </button>
-
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    setForm({ ...form, touchMode: true, touchKeyboardMode: 'on_click' });
-                                    updateSettings({ touchMode: true, touchKeyboardMode: 'on_click' });
-                                    addToast(language === 'ar' ? 'تم ضبط لوحة المفاتيح للظهور عند الضغط عليها فقط' : 'Keyboard set to open on click only', 'info');
-                                }}
-                                className={`h-full min-h-[76px] flex items-center gap-3 p-3.5 rounded-2xl border-2 transition-all cursor-pointer text-right ${
-                                    form.touchKeyboardMode === 'on_click' && form.touchMode
-                                        ? 'border-blue-500 bg-blue-500/10 shadow-xs font-bold'
-                                        : 'border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800/80'
-                                }`}
-                            >
-                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                                    form.touchKeyboardMode === 'on_click' && form.touchMode
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
-                                }`}>
-                                    <Keypad size={18} />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">
-                                        {language === 'ar' ? 'تظهر عند الضغط عليها' : 'Show When Clicked'}
-                                    </div>
-                                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                                        {language === 'ar' ? 'تفتح من الزر العائم فقط' : 'Opens from button only'}
-                                    </div>
-                                </div>
-                                {form.touchKeyboardMode === 'on_click' && form.touchMode && (
-                                    <Check size={16} className="text-blue-500 shrink-0" />
-                                )}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </Card>
-
-            {/* الصف الثالث: المظهر وتنسيق الوقت والأصوات */}
-            <Card className="border border-slate-200/80 dark:border-slate-700/80">
-                <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                    <div className="flex items-center gap-2.5">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400">
                             <Sun size={18} />
                         </span>
                         <div>
                             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                                {language === 'ar' ? 'المظهر، تنسيق الوقت، والأصوات' : 'Appearance, Time & Sound'}
+                                {language === 'ar' ? 'تجربة الاستخدام والمظهر والأصوات' : 'Experience, Appearance & Sound'}
                             </h3>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                {language === 'ar' ? 'تخصيص الألوان والخلفية وساعة النظام والتنبيهات الصوتية' : 'Customize colors, background, clock format and audio'}
+                                {language === 'ar' ? 'وضع التشغيل، نظام الوقت، لون النظام، والتنبيهات الصوتية' : 'Input mode, clock format, theme color, and audio'}
                             </p>
                         </div>
                     </div>
                 </div>
 
-                <div className="space-y-5">
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-stretch">
-                        {/* نظام الوقت */}
-                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/60 flex flex-col justify-between gap-3 h-full">
+                <div className="space-y-4">
+                    {/* الصف الفرعي 1: وضع التشغيل + نظام الوقت */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                        {/* وضع التشغيل (عادي / لمس) */}
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/60 flex flex-col justify-between gap-3">
                             <div className="flex items-center justify-between gap-2">
-                                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                    {t('time_format') || (language === 'ar' ? 'نظام عرض الوقت' : 'Time Format')}
+                                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                    <Smartphone size={14} className="text-primary-500" />
+                                    <span>{language === 'ar' ? 'وضع التشغيل' : 'Input Mode'}</span>
                                 </label>
-                                <div className="inline-flex rounded-xl border border-slate-300 dark:border-slate-600 p-1 bg-white dark:bg-slate-800">
+                                <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 p-1 bg-white dark:bg-slate-900/70">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setForm({ ...form, touchMode: false });
+                                            updateSettings({ touchMode: false });
+                                            addToast(language === 'ar' ? 'تم تفعيل الوضع العادي' : 'Normal mode enabled', 'info');
+                                        }}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                                            !form.touchMode
+                                                ? 'bg-primary-600 text-white shadow-xs'
+                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        <Laptop size={14} />
+                                        <span>{language === 'ar' ? 'عادي' : 'Desktop'}</span>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setForm({ ...form, touchMode: true });
+                                            updateSettings({ touchMode: true });
+                                            addToast(language === 'ar' ? 'تم تفعيل نظام اللمس ولوحة المفاتيح الافتراضية' : 'Touch mode enabled', 'success');
+                                        }}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
+                                            form.touchMode
+                                                ? 'bg-primary-600 text-white shadow-xs'
+                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        <Smartphone size={14} />
+                                        <span>{language === 'ar' ? 'شاشة لمس' : 'Touch'}</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            {form.touchMode ? (
+                                <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                                    <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                                        {language === 'ar' ? 'ظهور الكيبورد اللمسي:' : 'Keyboard trigger:'}
+                                    </span>
+                                    <div className="inline-flex gap-1">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setForm({ ...form, touchMode: true, touchKeyboardMode: 'on_type' });
+                                                updateSettings({ touchMode: true, touchKeyboardMode: 'on_type' });
+                                            }}
+                                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                                                (form.touchKeyboardMode || 'on_type') === 'on_type'
+                                                    ? 'bg-primary-600/15 text-primary-600 dark:text-primary-400 border border-primary-500/30'
+                                                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
+                                            }`}
+                                        >
+                                            {language === 'ar' ? 'عند الكتابة' : 'On Type'}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setForm({ ...form, touchMode: true, touchKeyboardMode: 'on_click' });
+                                                updateSettings({ touchMode: true, touchKeyboardMode: 'on_click' });
+                                            }}
+                                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                                                form.touchKeyboardMode === 'on_click'
+                                                    ? 'bg-primary-600/15 text-primary-600 dark:text-primary-400 border border-primary-500/30'
+                                                    : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-200'
+                                            }`}
+                                        >
+                                            {language === 'ar' ? 'عند الضغط' : 'On Click'}
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                    {language === 'ar' ? 'مضبوط للعمل السريع بالماوس ولوحة المفاتيح' : 'Optimized for mouse & keyboard'}
+                                </p>
+                            )}
+                        </div>
+
+                        {/* نظام الوقت */}
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/60 flex flex-col justify-between gap-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                    <Clock size={14} className="text-primary-500" />
+                                    <span>{t('time_format') || (language === 'ar' ? 'نظام عرض الوقت' : 'Time Format')}</span>
+                                </label>
+                                <div className="inline-flex rounded-xl border border-slate-200 dark:border-slate-700 p-1 bg-white dark:bg-slate-900/70">
                                     <button
                                         type="button"
                                         onClick={() => setForm(prev => ({ ...prev, timeFormat: '12h' }))}
-                                        className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                                             (form.timeFormat || '12h') === '12h'
-                                                ? 'bg-blue-600 text-white shadow-xs'
-                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                                                ? 'bg-primary-600 text-white shadow-xs'
+                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                         }`}
                                     >
-                                        {language === 'ar' ? '12 ساعة' : '12 Hours'}
+                                        {language === 'ar' ? '12 ساعة' : '12h'}
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => setForm(prev => ({ ...prev, timeFormat: '24h' }))}
-                                        className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
+                                        className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-colors cursor-pointer ${
                                             form.timeFormat === '24h'
-                                                ? 'bg-blue-600 text-white shadow-xs'
-                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900'
+                                                ? 'bg-primary-600 text-white shadow-xs'
+                                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                                         }`}
                                     >
-                                        {language === 'ar' ? '24 ساعة' : '24 Hours'}
+                                        {language === 'ar' ? '24 ساعة' : '24h'}
                                     </button>
                                 </div>
                             </div>
-                            <div className="p-2.5 rounded-xl bg-blue-500/5 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/40 flex items-center justify-between text-xs">
-                                <div className="flex items-center gap-2">
-                                    <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                                    <span className="text-slate-600 dark:text-slate-300 font-medium">
-                                        {language === 'ar' ? 'ساعة النظام متزامنة مع الكمبيوتر' : 'Synced with system clock'}
-                                    </span>
-                                </div>
-                                <span className="font-mono font-bold text-blue-700 dark:text-blue-300" dir="ltr">
+                            <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                                    <span>{language === 'ar' ? 'الساعة الحالية:' : 'Current time:'}</span>
+                                </span>
+                                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 tabular-nums" dir="ltr">
                                     {(() => {
                                         const is24h = form.timeFormat === '24h';
                                         const h = systemClock.getHours();
@@ -1599,50 +1514,50 @@ export const SettingsPage = () => {
                                 </span>
                             </div>
                         </div>
+                    </div>
 
-                        {/* لون النظام الأساسي (أخضر / أزرق / أحمر / أصفر) */}
-                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/60 flex flex-col justify-between gap-2.5 h-full">
+                    {/* الصف الفرعي 2: لون النظام + المؤثرات الصوتية */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+                        {/* لون النظام الأساسي */}
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/60 flex flex-col justify-between gap-2.5">
                             <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">{t('theme_color')}</label>
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 {[
-                                    { id: 'forest', color: '#10b981', nameAr: 'أخضر زمردي' },
-                                    { id: 'ocean', color: '#2563eb', nameAr: 'أزرق احترافي' },
-                                    { id: 'sunset', color: '#e11d48', nameAr: 'أحمر قرمزي' },
-                                    { id: 'luxury', color: '#eab308', nameAr: 'أصفر ذهبي' },
+                                    { id: 'ocean', color: '#2563eb', nameAr: 'أزرق' },
+                                    { id: 'forest', color: '#10b981', nameAr: 'أخضر' },
+                                    { id: 'sunset', color: '#e11d48', nameAr: 'أحمر' },
+                                    { id: 'luxury', color: '#d97706', nameAr: 'ذهبي' },
                                 ].map(theme => (
-                                    <button 
+                                    <button
                                         key={theme.id}
                                         type="button"
-                                        onClick={() => setForm({...form, themeColor: theme.id as any})}
-                                        className={`group flex items-center justify-center gap-2 p-2.5 rounded-xl border-2 transition-all cursor-pointer ${
-                                            form.themeColor === theme.id 
-                                                ? 'border-blue-500 bg-blue-500/10 shadow-xs font-bold' 
-                                                : 'border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-800/80'
+                                        onClick={() => {
+                                            setForm({ ...form, themeColor: theme.id as any });
+                                            updateSettings({ themeColor: theme.id as any });
+                                        }}
+                                        className={`flex items-center justify-center gap-2 p-2 rounded-xl border transition-colors cursor-pointer ${
+                                            (form.themeColor || 'ocean') === theme.id
+                                                ? 'border-primary-500 bg-primary-500/10 font-bold'
+                                                : 'border-slate-200 dark:border-slate-700/80 hover:border-slate-300 dark:hover:border-slate-600 bg-white dark:bg-slate-900/60'
                                         }`}
                                         title={theme.nameAr}
                                     >
-                                        <span className="w-5 h-5 rounded-md shadow-xs flex items-center justify-center shrink-0" style={{ backgroundColor: theme.color }}>
-                                            {form.themeColor === theme.id && <Check size={12} className="text-white stroke-[3]" />}
+                                        <span className="w-4 h-4 rounded-md flex items-center justify-center shrink-0" style={{ backgroundColor: theme.color }}>
+                                            {(form.themeColor || 'ocean') === theme.id && <Check size={11} className="text-white stroke-[3]" />}
                                         </span>
-                                        <span className="text-xs font-black text-slate-800 dark:text-slate-100 truncate">{theme.nameAr}</span>
+                                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">{theme.nameAr}</span>
                                     </button>
                                 ))}
                             </div>
                         </div>
-                    </div>
 
-                    {/* المؤثرات الصوتية والتنبيهات التفاعلية */}
-                    <div className="pt-4 border-t border-slate-100 dark:border-slate-700/60">
-                        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-                            <div className="flex items-center gap-3">
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-800 dark:text-slate-100">
-                                        {language === 'ar' ? 'المؤثرات الصوتية والتنبيهات' : 'Haptic Sound Effects'}
-                                    </label>
-                                    <p className="text-[11px] text-slate-400 mt-0.5">
-                                        {language === 'ar' ? 'نغمات صوتية فورية عند مسح الباركود، الدفع، والإشعارات' : 'Instant audio feedback for scanner, payments and alerts'}
-                                    </p>
-                                </div>
+                        {/* المؤثرات الصوتية */}
+                        <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/60 flex flex-col justify-between gap-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
+                                    <Bell size={14} className="text-primary-500" />
+                                    <span>{language === 'ar' ? 'المؤثرات الصوتية' : 'Sound Effects'}</span>
+                                </label>
                                 <button
                                     type="button"
                                     role="switch"
@@ -1650,123 +1565,43 @@ export const SettingsPage = () => {
                                     onClick={toggleSound}
                                     className="inline-flex items-center gap-2 cursor-pointer select-none"
                                 >
-                                    <span className={`w-11 h-6 rounded-full p-0.5 transition-colors flex items-center ${
-                                        form.enableSound !== false ? 'bg-blue-600 justify-start' : 'bg-slate-300 dark:bg-slate-700 justify-end'
+                                    <span className={`w-10 h-5 rounded-full p-0.5 transition-colors flex items-center ${
+                                        form.enableSound !== false ? 'bg-primary-600 justify-start' : 'bg-slate-300 dark:bg-slate-700 justify-end'
                                     }`}>
-                                        <span className="w-5 h-5 rounded-full bg-white shadow-xs transition-transform" />
+                                        <span className="w-4 h-4 rounded-full bg-white shadow-xs transition-transform" />
                                     </span>
                                     <span className={`text-xs font-bold ${
-                                        form.enableSound !== false ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'
+                                        form.enableSound !== false ? 'text-primary-600 dark:text-primary-400' : 'text-slate-500 dark:text-slate-400'
                                     }`}>
-                                        {form.enableSound !== false ? (language === 'ar' ? 'مفعّلة' : 'Enabled') : (language === 'ar' ? 'مكتومة' : 'Muted')}
+                                        {form.enableSound !== false ? (language === 'ar' ? 'مفعّلة' : 'On') : (language === 'ar' ? 'مكتومة' : 'Off')}
                                     </span>
                                 </button>
                             </div>
-                        </div>
 
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">{language === 'ar' ? 'تجربة النغمات:' : 'Test Sounds:'}</span>
-                            <button
-                                type="button"
-                                onClick={() => playCashChime()}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/40 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 shadow-2xs flex items-center gap-1"
-                            >
-                                <Banknote size={15} className="text-emerald-500" />
-                                <span>{language === 'ar' ? 'نغمة الفاتورة' : 'Cash Chime'}</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => playScan()}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-blue-50 dark:bg-slate-800 dark:hover:bg-blue-950/40 text-slate-700 hover:text-blue-600 dark:text-slate-300 dark:hover:text-blue-400 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 shadow-2xs flex items-center gap-1"
-                            >
-                                <Package size={15} className="text-blue-500" />
-                                <span>{language === 'ar' ? 'مسح باركود' : 'Barcode Scan'}</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => playSuccess()}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-emerald-50 dark:bg-slate-800 dark:hover:bg-emerald-950/40 text-slate-700 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 shadow-2xs flex items-center gap-1"
-                            >
-                                <Check size={15} className="text-emerald-500" />
-                                <span>{language === 'ar' ? 'نغمة النجاح' : 'Success'}</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => playWarning()}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/40 text-slate-700 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 shadow-2xs flex items-center gap-1"
-                            >
-                                <AlertCircle size={15} className="text-rose-500" />
-                                <span>{language === 'ar' ? 'نغمة التحذير' : 'Warning'}</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => playBeep()}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer active:scale-95 shadow-2xs flex items-center gap-1"
-                            >
-                                <Bell size={15} className="text-blue-500" />
-                                <span>{language === 'ar' ? 'نقرة الكيبورد' : 'Beep'}</span>
-                            </button>
+                            {form.enableSound !== false ? (
+                                <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/70 dark:border-slate-700/60">
+                                    <button type="button" onClick={() => playCashChime()} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900/70 hover:bg-primary-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+                                        {language === 'ar' ? 'فاتورة' : 'Cash'}
+                                    </button>
+                                    <button type="button" onClick={() => playScan()} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900/70 hover:bg-primary-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+                                        {language === 'ar' ? 'باركود' : 'Scan'}
+                                    </button>
+                                    <button type="button" onClick={() => playSuccess()} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900/70 hover:bg-primary-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+                                        {language === 'ar' ? 'نجاح' : 'Success'}
+                                    </button>
+                                    <button type="button" onClick={() => playWarning()} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900/70 hover:bg-primary-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+                                        {language === 'ar' ? 'تحذير' : 'Warning'}
+                                    </button>
+                                    <button type="button" onClick={() => playBeep()} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-900/70 hover:bg-primary-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer">
+                                        {language === 'ar' ? 'نقرة' : 'Beep'}
+                                    </button>
+                                </div>
+                            ) : (
+                                <p className="text-[11px] text-slate-400">
+                                    {language === 'ar' ? 'تم كتم جميع النغمات الصوتية' : 'All audio alerts muted'}
+                                </p>
+                            )}
                         </div>
-                    </div>
-                </div>
-            </Card>
-
-            {/* الصف الرابع: تنبيهات المدير الفورية عبر جيميل */}
-            <Card className="border border-slate-200/80 dark:border-slate-700/80">
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
-                            <EmailAlertsLogo size={22} />
-                        </div>
-                        <div>
-                            <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
-                                {language === 'ar' ? 'إشعارات جيميل وتنبيهات المدير الفورية' : 'Manager Instant Alerts'}
-                            </h3>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                {language === 'ar' ? 'تصلك تنبيهات الفواتير والتقفيل والمصروفات فور حدوثها على هاتفك' : 'Receive instant transaction and closing alerts on your phone'}
-                            </p>
-                        </div>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={() => setShowCustomizeNotificationsModal(true)}
-                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition-all cursor-pointer active:scale-95"
-                    >
-                        <Bell size={14} />
-                        <span>{language === 'ar' ? 'تخصيص الإشعارات' : 'Customize Notifications'}</span>
-                    </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                    <div className="md:col-span-7">
-                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            {language === 'ar' ? 'بريد جيميل المدير لاستقبال الإشعارات:' : "Manager's Receiving Gmail:"}
-                        </label>
-                        <input
-                            type="email"
-                            placeholder="manager@gmail.com"
-                            value={emailConfig.emailTo}
-                            onChange={(e) => setEmailConfig(prev => ({ ...prev, emailTo: e.target.value.trim() }))}
-                            className="w-full h-[42px] px-3.5 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 outline-none focus:ring-2 focus:ring-blue-500 font-mono font-bold"
-                        />
-                    </div>
-                    <div className="md:col-span-5 flex gap-2">
-                        <button
-                            type="button"
-                            onClick={() => handleSendTestEmail('invoice')}
-                            disabled={isTestingEmail || !emailConfig.emailTo}
-                            className="flex-1 h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
-                        >
-                            {language === 'ar' ? 'تجربة فاتورة' : 'Test Invoice'}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => handleSendTestEmail('closing')}
-                            disabled={isTestingEmail || !emailConfig.emailTo}
-                            className="flex-1 h-[42px] rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
-                        >
-                            {language === 'ar' ? 'تجربة تقفيل' : 'Test Closing'}
-                        </button>
                     </div>
                 </div>
             </Card>
@@ -1934,7 +1769,7 @@ export const SettingsPage = () => {
         <div className="space-y-5 animate-fade-in">
             <Card>
                 <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                    <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400"><Award size={20} /></span>
+                    <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><Award size={20} /></span>
                     <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                         {t('loyalty_settings')}
                     </h3>
@@ -1976,7 +1811,7 @@ export const SettingsPage = () => {
         <div className="space-y-5 animate-fade-in">
             <Card>
                 <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                    <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400"><Globe size={20} /></span>
+                    <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><Globe size={20} /></span>
                     <div>
                         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">{t('server_sync')}</h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('server_sync_hint')}</p>
@@ -2240,7 +2075,7 @@ export const SettingsPage = () => {
             <Card>
                 <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
                     <div className="flex items-center gap-2">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400"><Package size={20} /></span>
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><Package size={20} /></span>
                         <div>
                             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                                 {language === 'ar' ? 'النسخ المحفوظة في مجلد Backup' : 'Files in Backup folder'}
@@ -2578,7 +2413,7 @@ export const SettingsPage = () => {
                 {/* بيانات هوية المحل على الإيصال */}
                 <Card>
                     <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400"><Building size={20} /></span>
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><Building size={20} /></span>
                         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                             {language === 'ar' ? 'هوية المحل المطبوعة على الإيصال' : 'Receipt Shop Identity'}
                         </h3>
@@ -2608,7 +2443,7 @@ export const SettingsPage = () => {
                 <Card>
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
                         <div className="flex items-center gap-2">
-                            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                            <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400">
                                 <Printer size={20} />
                             </span>
                             <div>
@@ -2626,7 +2461,7 @@ export const SettingsPage = () => {
                         <button
                             type="button"
                             onClick={openCreateTemplateModal}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
                         >
                             <Plus size={15} />
                             <span>{language === 'ar' ? 'إنشاء قالب جديد' : 'New Template'}</span>
@@ -2641,7 +2476,7 @@ export const SettingsPage = () => {
                                 <div
                                     className={`relative p-4 rounded-2xl border text-right transition-all flex flex-col justify-between ${
                                         isThermalActive
-                                            ? 'border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/40 dark:bg-blue-950/25 shadow-xs'
+                                            ? 'border-primary-500 ring-2 ring-primary-500/20 bg-primary-50/40 dark:bg-primary-950/25 shadow-xs'
                                             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300'
                                     }`}
                                 >
@@ -2663,7 +2498,7 @@ export const SettingsPage = () => {
                                                 </p>
                                             </div>
                                             {isThermalActive && (
-                                                <span className="flex items-center gap-1 text-[11px] bg-blue-600 text-white px-2.5 py-0.5 rounded-full font-bold shrink-0 shadow-2xs">
+                                                <span className="flex items-center gap-1 text-[11px] bg-primary-600 text-white px-2.5 py-0.5 rounded-full font-bold shrink-0 shadow-2xs">
                                                     <Check size={11} />
                                                     <span>{language === 'ar' ? 'نشط' : 'Active'}</span>
                                                 </span>
@@ -2688,12 +2523,12 @@ export const SettingsPage = () => {
                                             <button
                                                 type="button"
                                                 onClick={() => handleApplyTemplate('thermal')}
-                                                className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition-all"
+                                                className="px-3 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition-all"
                                             >
                                                 {language === 'ar' ? 'تطبيق القالب' : 'Apply'}
                                             </button>
                                         ) : (
-                                            <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                                            <span className="text-[11px] font-bold text-primary-600 dark:text-primary-400 flex items-center gap-1">
                                                 <Check size={13} />
                                                 {language === 'ar' ? 'مطبق حالياً للطباعة' : 'Current active layout'}
                                             </span>
@@ -2721,7 +2556,7 @@ export const SettingsPage = () => {
                                     key={tpl.id}
                                     className={`relative p-4 rounded-2xl border text-right transition-all flex flex-col justify-between ${
                                         isActive
-                                            ? 'border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/40 dark:bg-blue-950/25 shadow-xs'
+                                            ? 'border-primary-500 ring-2 ring-primary-500/20 bg-primary-50/40 dark:bg-primary-950/25 shadow-xs'
                                             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 hover:border-slate-300'
                                     }`}
                                 >
@@ -2732,7 +2567,7 @@ export const SettingsPage = () => {
                                                     <span className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
                                                         {tpl.name}
                                                     </span>
-                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/50">
+                                                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-primary-100 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800/50">
                                                         {language === 'ar' ? 'قالب مخصص' : 'Custom'}
                                                     </span>
                                                 </div>
@@ -2741,7 +2576,7 @@ export const SettingsPage = () => {
                                                 </p>
                                             </div>
                                             {isActive && (
-                                                <span className="flex items-center gap-1 text-[11px] bg-blue-600 text-white px-2.5 py-0.5 rounded-full font-bold shrink-0 shadow-2xs">
+                                                <span className="flex items-center gap-1 text-[11px] bg-primary-600 text-white px-2.5 py-0.5 rounded-full font-bold shrink-0 shadow-2xs">
                                                     <Check size={11} />
                                                     <span>{language === 'ar' ? 'نشط' : 'Active'}</span>
                                                 </span>
@@ -2767,12 +2602,12 @@ export const SettingsPage = () => {
                                                 <button
                                                     type="button"
                                                     onClick={() => handleApplyTemplate(tpl.id)}
-                                                    className="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition-all"
+                                                    className="px-2.5 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition-all"
                                                 >
                                                     {language === 'ar' ? 'تطبيق' : 'Apply'}
                                                 </button>
                                             ) : (
-                                                <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1">
+                                                <span className="text-[11px] font-bold text-primary-600 dark:text-primary-400 flex items-center gap-1">
                                                     <Check size={12} />
                                                     {language === 'ar' ? 'نشط' : 'Active'}
                                                 </span>
@@ -2814,12 +2649,12 @@ export const SettingsPage = () => {
                         {/* 3. بطاقة إنشاء قالب جديد */}
                         <div
                             onClick={openCreateTemplateModal}
-                            className="p-5 rounded-2xl border-2 border-dashed border-blue-300 dark:border-blue-700/60 hover:border-blue-500 bg-blue-50/20 hover:bg-blue-50/50 dark:bg-blue-950/10 dark:hover:bg-blue-950/25 transition-all flex flex-col items-center justify-center text-center cursor-pointer min-h-[160px] group"
+                            className="p-5 rounded-2xl border-2 border-dashed border-primary-300 dark:border-primary-700/60 hover:border-primary-500 bg-primary-50/20 hover:bg-primary-50/50 dark:bg-primary-950/10 dark:hover:bg-primary-950/25 transition-all flex flex-col items-center justify-center text-center cursor-pointer min-h-[160px] group"
                         >
-                            <div className="w-11 h-11 rounded-2xl bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-xs">
+                            <div className="w-11 h-11 rounded-2xl bg-primary-100 dark:bg-primary-900/40 text-primary-600 dark:text-primary-300 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-xs">
                                 <Plus size={22} />
                             </div>
-                            <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100 mb-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                            <h4 className="font-bold text-sm text-slate-800 dark:text-slate-100 mb-1 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
                                 {language === 'ar' ? 'إنشاء قالب إيصال جديد' : 'Create New Template'}
                             </h4>
                             <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-[220px] leading-relaxed">
@@ -2832,7 +2667,7 @@ export const SettingsPage = () => {
                 {/* مقاس الورق والهوامش */}
                 <Card>
                     <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400"><Printer size={20} /></span>
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><Printer size={20} /></span>
                         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                             {language === 'ar' ? 'إعدادات الورق والطباعة' : 'Paper Setup'}
                         </h3>
@@ -2903,7 +2738,7 @@ export const SettingsPage = () => {
                 {/* نصوص الفاتورة */}
                 <Card>
                     <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400"><FileText size={20} /></span>
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><FileText size={20} /></span>
                         <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                             {language === 'ar' ? 'النصوص المخصصة والترحيب' : 'Custom Headers & Footers'}
                         </h3>
@@ -2927,7 +2762,7 @@ export const SettingsPage = () => {
                 {/* شعار الفاتورة */}
                 <Card>
                     <div className="flex items-center gap-2 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
-                        <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400"><Eye size={20} /></span>
+                        <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><Eye size={20} /></span>
                         <div>
                             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
                                 {language === 'ar' ? 'شعار النشاط التجاري (اللوجو)' : 'Shop Logo'}
@@ -3014,8 +2849,8 @@ export const SettingsPage = () => {
                                             onClick={() => setDesign({ logoFrontAlign: pos.id as any })}
                                             className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
                                                 active
-                                                    ? 'bg-blue-600 text-white border-blue-500 shadow-xs'
-                                                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-blue-300'
+                                                    ? 'bg-primary-600 text-white border-primary-500 shadow-xs'
+                                                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-300'
                                             }`}
                                         >
                                             {pos.label}
@@ -3034,7 +2869,7 @@ export const SettingsPage = () => {
                                 <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
                                     {language === 'ar' ? 'حجم الشعار في الفاتورة:' : 'Logo Size:'}
                                 </label>
-                                <span className="text-xs font-bold font-mono text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/40 px-2.5 py-0.5 rounded-lg border border-blue-200 dark:border-blue-800/40">
+                                <span className="text-xs font-bold font-mono text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-950/40 px-2.5 py-0.5 rounded-lg border border-primary-200 dark:border-primary-800/40">
                                     {d.logoSizePx || 100} px
                                 </span>
                             </div>
@@ -3047,7 +2882,7 @@ export const SettingsPage = () => {
                                     step="5"
                                     value={d.logoSizePx || 100}
                                     onChange={(e) => setDesign({ logoSizePx: Number(e.target.value) })}
-                                    className="flex-1 accent-blue-600 cursor-pointer h-2 bg-slate-200 dark:bg-slate-700 rounded-lg"
+                                    className="flex-1 accent-primary-600 cursor-pointer h-2 bg-slate-200 dark:bg-slate-700 rounded-lg"
                                 />
                                 <span className="text-[11px] text-slate-400 font-mono">200px</span>
                             </div>
@@ -3062,7 +2897,7 @@ export const SettingsPage = () => {
                 <Card>
                     <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
                         <div className="flex items-center gap-2">
-                            <span className="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400">
+                            <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400">
                                 <Eye size={20} />
                             </span>
                             <div>
@@ -3083,7 +2918,7 @@ export const SettingsPage = () => {
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold shadow-2xs cursor-pointer transition-all hover:scale-[1.02]"
                                 title={language === 'ar' ? 'طباعة إيصال تجريبي' : 'Test Print'}
                             >
-                                <Printer size={15} className="text-blue-600 dark:text-blue-400" />
+                                <Printer size={15} className="text-primary-600 dark:text-primary-400" />
                                 <span>{language === 'ar' ? 'طباعة تجريبية' : 'Test Print'}</span>
                             </button>
 
@@ -3104,14 +2939,14 @@ export const SettingsPage = () => {
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold shadow-2xs cursor-pointer transition-all hover:scale-[1.02]"
                                 title={language === 'ar' ? 'تصدير وحفظ كملف PDF' : 'Save PDF'}
                             >
-                                <FileText size={15} className="text-blue-600 dark:text-blue-400" />
+                                <FileText size={15} className="text-primary-600 dark:text-primary-400" />
                                 <span>{language === 'ar' ? 'حفظ PDF' : 'Save PDF'}</span>
                             </button>
 
                             <button
                                 type="button"
                                 onClick={handleSaveAll}
-                                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
+                                className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
                                 title={language === 'ar' ? 'حفظ كافة تعديلات وتنسيقات الإيصال' : 'Save All Changes'}
                             >
                                 <Save size={15} />
@@ -3142,7 +2977,7 @@ export const SettingsPage = () => {
                             <button
                                 type="button"
                                 onClick={handleSaveAll}
-                                className="w-full flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99]"
+                                className="w-full flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-md cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99]"
                             >
                                 <Save size={16} />
                                 <span>{language === 'ar' ? 'حفظ كافة إجراءات وتعديلات الفاتورة' : 'Save All Invoice Customizations'}</span>
@@ -3165,8 +3000,8 @@ export const SettingsPage = () => {
                 isSaving={isSubTabSaving}
             />
 
-            {/* شريط التبويبات الموحد مع زر الحفظ */}
-            <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-white dark:bg-slate-900/90 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
+            {/* شريط التبويبات الموحد مع زر الحفظ (ثابت أثناء التمرير) */}
+            <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 p-2 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl border border-slate-200/80 dark:border-slate-700/80 shadow-xs">
                 <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin flex-1 min-w-0">
                     {TABS.map(tab => {
                         const isActive = activeTab === tab.id;
@@ -3177,7 +3012,7 @@ export const SettingsPage = () => {
                                 onClick={() => handleSubTabClick(tab.id as SettingsTab)}
                                 className={`flex items-center gap-2 px-3.5 py-2 rounded-xl font-bold text-xs whitespace-nowrap transition-all duration-150 cursor-pointer ${
                                     isActive
-                                        ? 'bg-blue-600 text-white shadow-sm'
+                                        ? 'bg-primary-600 text-white shadow-sm'
                                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/70'
                                 }`}
                             >
@@ -3188,7 +3023,7 @@ export const SettingsPage = () => {
                     })}
                 </div>
 
-                <Button onClick={save} className="px-5 py-2 font-bold shadow-xs flex items-center gap-2 shrink-0 !bg-blue-600 hover:!bg-blue-700 !text-white !border-blue-600">
+                <Button onClick={save} className="px-5 py-2 font-bold shadow-xs flex items-center gap-2 shrink-0 !bg-primary-600 hover:!bg-primary-700 !text-white !border-primary-600">
                     <Save size={15} />
                     <span>{t('save')}</span>
                 </Button>
@@ -3222,17 +3057,17 @@ export const SettingsPage = () => {
 
                         <div className="space-y-3">
                             {/* 1. فواتير المبيعات */}
-                            <div className={`p-3.5 rounded-xl border transition-all ${emailConfig.notifyOnInvoice ? 'bg-blue-50/50 border-blue-300 dark:bg-blue-950/30 dark:border-blue-700' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'}`}>
+                            <div className={`p-3.5 rounded-xl border transition-all ${emailConfig.notifyOnInvoice ? 'bg-primary-50/50 border-primary-300 dark:bg-primary-950/30 dark:border-primary-700' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'}`}>
                                 <label className="flex items-start gap-3 cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={emailConfig.notifyOnInvoice}
                                         onChange={(e) => setEmailConfig(prev => ({ ...prev, notifyOnInvoice: e.target.checked }))}
-                                        className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                        className="w-4 h-4 mt-0.5 rounded text-primary-600 focus:ring-primary-500 cursor-pointer"
                                     />
                                     <div className="space-y-0.5">
                                         <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                                            <FileText size={15} className="text-blue-500" />
+                                            <FileText size={15} className="text-primary-500" />
                                             <span>{language === 'ar' ? 'فواتير المبيعات الجديدة' : 'New Sales Invoices'}</span>
                                         </div>
                                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -3243,17 +3078,17 @@ export const SettingsPage = () => {
                             </div>
 
                             {/* 2. تقفيل الوردية */}
-                            <div className={`p-3.5 rounded-xl border transition-all ${emailConfig.notifyOnClosing ? 'bg-blue-50/50 border-blue-300 dark:bg-blue-950/30 dark:border-blue-700' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'}`}>
+                            <div className={`p-3.5 rounded-xl border transition-all ${emailConfig.notifyOnClosing ? 'bg-primary-50/50 border-primary-300 dark:bg-primary-950/30 dark:border-primary-700' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'}`}>
                                 <label className="flex items-start gap-3 cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={emailConfig.notifyOnClosing}
                                         onChange={(e) => setEmailConfig(prev => ({ ...prev, notifyOnClosing: e.target.checked }))}
-                                        className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                        className="w-4 h-4 mt-0.5 rounded text-primary-600 focus:ring-primary-500 cursor-pointer"
                                     />
                                     <div className="space-y-0.5">
                                         <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                                            <Lock size={15} className="text-blue-500" />
+                                            <Lock size={15} className="text-primary-500" />
                                             <span>{language === 'ar' ? 'تقفيل الوردية اليومية (Z-Report)' : 'Shift Closing (Z-Report)'}</span>
                                         </div>
                                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -3264,17 +3099,17 @@ export const SettingsPage = () => {
                             </div>
 
                             {/* 3. المرتجعات */}
-                            <div className={`p-3.5 rounded-xl border transition-all ${emailConfig.notifyOnReturn ? 'bg-blue-50/50 border-blue-300 dark:bg-blue-950/30 dark:border-blue-700' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'}`}>
+                            <div className={`p-3.5 rounded-xl border transition-all ${emailConfig.notifyOnReturn ? 'bg-primary-50/50 border-primary-300 dark:bg-primary-950/30 dark:border-primary-700' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'}`}>
                                 <label className="flex items-start gap-3 cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={emailConfig.notifyOnReturn}
                                         onChange={(e) => setEmailConfig(prev => ({ ...prev, notifyOnReturn: e.target.checked }))}
-                                        className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                        className="w-4 h-4 mt-0.5 rounded text-primary-600 focus:ring-primary-500 cursor-pointer"
                                     />
                                     <div className="space-y-0.5">
                                         <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                                            <RefreshCw size={15} className="text-blue-500" />
+                                            <RefreshCw size={15} className="text-primary-500" />
                                             <span>{language === 'ar' ? 'المرتجعات واسترداد المبالغ' : 'Refunds & Returns'}</span>
                                         </div>
                                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -3285,17 +3120,17 @@ export const SettingsPage = () => {
                             </div>
 
                             {/* 4. المصروفات النقدية */}
-                            <div className={`p-3.5 rounded-xl border transition-all ${emailConfig.notifyOnExpense ? 'bg-blue-50/50 border-blue-300 dark:bg-blue-950/30 dark:border-blue-700' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'}`}>
+                            <div className={`p-3.5 rounded-xl border transition-all ${emailConfig.notifyOnExpense ? 'bg-primary-50/50 border-primary-300 dark:bg-primary-950/30 dark:border-primary-700' : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700'}`}>
                                 <label className="flex items-start gap-3 cursor-pointer">
                                     <input
                                         type="checkbox"
                                         checked={emailConfig.notifyOnExpense}
                                         onChange={(e) => setEmailConfig(prev => ({ ...prev, notifyOnExpense: e.target.checked }))}
-                                        className="w-4 h-4 mt-0.5 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                        className="w-4 h-4 mt-0.5 rounded text-primary-600 focus:ring-primary-500 cursor-pointer"
                                     />
                                     <div className="space-y-0.5">
                                         <div className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
-                                            <Wallet size={15} className="text-blue-500" />
+                                            <Wallet size={15} className="text-primary-500" />
                                             <span>{language === 'ar' ? 'المصروفات والسحب من الخزينة' : 'Drawer Cash Expenses'}</span>
                                         </div>
                                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -3315,7 +3150,7 @@ export const SettingsPage = () => {
                                     setShowCustomizeNotificationsModal(false);
                                 }}
                                 disabled={isSavingEmail}
-                                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-purple-600/20 transition-all cursor-pointer active:scale-95"
+                                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold shadow-md shadow-purple-600/20 transition-all cursor-pointer active:scale-95"
                             >
                                 <Save size={16} />
                                 <span>{language === 'ar' ? 'حفظ التخصيص' : 'Save'}</span>
@@ -3370,7 +3205,7 @@ export const SettingsPage = () => {
                                     onClick={() => setTemplateModalForm(prev => ({ ...prev, pageSize: '80mm' }))}
                                     className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                                         templateModalForm.pageSize === '80mm'
-                                            ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold ring-2 ring-blue-500/20'
+                                            ? 'border-primary-600 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 font-bold ring-2 ring-primary-500/20'
                                             : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                                     }`}
                                 >
@@ -3385,7 +3220,7 @@ export const SettingsPage = () => {
                                     onClick={() => setTemplateModalForm(prev => ({ ...prev, pageSize: '58mm' }))}
                                     className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
                                         templateModalForm.pageSize === '58mm'
-                                            ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 font-bold ring-2 ring-blue-500/20'
+                                            ? 'border-primary-600 bg-primary-50 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 font-bold ring-2 ring-primary-500/20'
                                             : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                                     }`}
                                 >
@@ -3402,7 +3237,7 @@ export const SettingsPage = () => {
                             <div>
                                 <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                                     <span>{language === 'ar' ? 'حجم الخط الأساسي' : 'Base Font Size'}</span>
-                                    <span className="font-mono text-blue-600 dark:text-blue-400 font-extrabold">{templateModalForm.baseFontSize} pt</span>
+                                    <span className="font-mono text-primary-600 dark:text-primary-400 font-extrabold">{templateModalForm.baseFontSize} pt</span>
                                 </div>
                                 <input
                                     type="range"
@@ -3410,7 +3245,7 @@ export const SettingsPage = () => {
                                     max={15}
                                     value={templateModalForm.baseFontSize}
                                     onChange={(e) => setTemplateModalForm(prev => ({ ...prev, baseFontSize: Number(e.target.value) }))}
-                                    className="w-full accent-blue-600 cursor-pointer"
+                                    className="w-full accent-primary-600 cursor-pointer"
                                 />
                                 <div className="flex justify-between text-[10px] text-slate-400 mt-0.5 font-mono">
                                     <span>9pt</span>
@@ -3422,7 +3257,7 @@ export const SettingsPage = () => {
                             <div>
                                 <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                                     <span>{language === 'ar' ? 'الهامش الجانبي' : 'Side Margin'}</span>
-                                    <span className="font-mono text-blue-600 dark:text-blue-400 font-extrabold">{templateModalForm.marginMm} mm</span>
+                                    <span className="font-mono text-primary-600 dark:text-primary-400 font-extrabold">{templateModalForm.marginMm} mm</span>
                                 </div>
                                 <input
                                     type="range"
@@ -3430,7 +3265,7 @@ export const SettingsPage = () => {
                                     max={10}
                                     value={templateModalForm.marginMm}
                                     onChange={(e) => setTemplateModalForm(prev => ({ ...prev, marginMm: Number(e.target.value) }))}
-                                    className="w-full accent-blue-600 cursor-pointer"
+                                    className="w-full accent-primary-600 cursor-pointer"
                                 />
                                 <div className="flex justify-between text-[10px] text-slate-400 mt-0.5 font-mono">
                                     <span>0mm</span>
@@ -3463,7 +3298,7 @@ export const SettingsPage = () => {
                                     type="checkbox"
                                     checked={templateModalForm.enableShading}
                                     onChange={(e) => setTemplateModalForm(prev => ({ ...prev, enableShading: e.target.checked }))}
-                                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                    className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500 cursor-pointer"
                                 />
                                 <div className="text-right">
                                     <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -3480,7 +3315,7 @@ export const SettingsPage = () => {
                                     type="checkbox"
                                     checked={templateModalForm.showBarcode}
                                     onChange={(e) => setTemplateModalForm(prev => ({ ...prev, showBarcode: e.target.checked }))}
-                                    className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                    className="w-4 h-4 rounded text-primary-600 focus:ring-primary-500 cursor-pointer"
                                 />
                                 <div className="text-right">
                                     <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
@@ -3506,7 +3341,7 @@ export const SettingsPage = () => {
                             <button
                                 type="button"
                                 onClick={() => handleSaveTemplateModal(false)}
-                                className="px-4 py-2 rounded-xl border border-blue-300 dark:border-blue-700 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-bold cursor-pointer transition-all"
+                                className="px-4 py-2 rounded-xl border border-primary-300 dark:border-primary-700 bg-primary-50 hover:bg-primary-100 dark:bg-primary-950/40 text-primary-700 dark:text-primary-300 text-xs font-bold cursor-pointer transition-all"
                             >
                                 {language === 'ar' ? 'حفظ القالب فقط' : 'Save Only'}
                             </button>
@@ -3514,7 +3349,7 @@ export const SettingsPage = () => {
                             <button
                                 type="button"
                                 onClick={() => handleSaveTemplateModal(true)}
-                                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer transition-all shadow-xs"
+                                className="px-5 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition-all shadow-xs"
                             >
                                 {language === 'ar' ? 'حفظ وتطبيق القالب الآن' : 'Save & Apply Now'}
                             </button>
@@ -3593,7 +3428,7 @@ export const SettingsPage = () => {
                                     </div>
 
                                     <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-center space-y-1">
-                                        <div className="flex items-center justify-center text-blue-500 mb-1">
+                                        <div className="flex items-center justify-center text-primary-500 mb-1">
                                             <Users size={18} />
                                         </div>
                                         <div className="text-lg font-black text-slate-900 dark:text-white font-mono">

@@ -20,7 +20,7 @@ import {
   setSupabaseIsolationContext, pushBranchSettingsToSupabase, pullBranchSettingsFromSupabase, pushExpenseToSupabase
 } from '../lib/supabaseSync';
 import { normalizePhone } from '../lib/phoneUtils';
-import { toIsoDate } from '../lib/dates';
+import { toIsoDate, timeStringToMinutes } from '../lib/dates';
 import { buildPrintIdentity } from '../lib/printDesign';
 import { idbGet, idbSet, idbRemove } from '../lib/idb';
 import { makePasswordRecord, makePinRecord, verifySecret } from '../lib/crypto';
@@ -1935,7 +1935,7 @@ export const AppProvider = ({ children }: any) => {
         extraFeeStepValue: 5,
         depositFeePer1000: 10,
         withdrawalFeePer1000: 10,
-        themeColor: 'forest',
+        themeColor: 'ocean',
         loyaltyEnabled: false,
         loyaltyMinSpend: 0,
         loyaltyPointsAward: 1,
@@ -1973,52 +1973,66 @@ export const AppProvider = ({ children }: any) => {
   // Instant Persistence + Real-time Broadcast Effect (لحظة بلحظة)
   const syncChannelRef = useRef(null as BroadcastChannel | null);
   const idbTimerRef = useRef(null as number | null);
+  const pendingPersistRef = useRef(false);
+  const lastPersistedRawRef = useRef<string | null>(null);
+  const latestStateRef = useRef<AppState>(state);
+  latestStateRef.current = state;
+
+  const persistStateNow = (targetState: AppState) => {
+      let raw: string | null = null;
+      try {
+          raw = JSON.stringify(targetState);
+      } catch (e) {
+          console.error('Failed to serialize state', e);
+          return;
+      }
+      if (raw == null) return;
+
+      try {
+          localStorage.setItem('appState', raw);
+          lastPersistedRawRef.current = raw;
+      } catch (e) {
+          // تجاوز سعة localStorage (أكثر من 5 ميجابايت): نحفظ نسخة مختصرة في localStorage ونعتمد على IndexedDB للقاعدة الكاملة
+          try {
+              const trimmed = {
+                  ...targetState,
+                  invoices: (targetState.invoices || []).slice(-300),
+                  customers: (targetState.customers || []).slice(-500),
+                  items: (targetState.items || []).slice(-500),
+                  auditLogs: (targetState.auditLogs || []).slice(-200),
+                  inventoryHistory: (targetState.inventoryHistory || []).slice(-300),
+              };
+              const trimmedRaw = JSON.stringify(trimmed);
+              localStorage.setItem('appState', trimmedRaw);
+              lastPersistedRawRef.current = trimmedRaw;
+              window.dispatchEvent(new CustomEvent('procashier:storage-trimmed'));
+          } catch (e2) {
+              console.warn('Storage quota exceeded, relying on IndexedDB for full database storage', e2);
+          }
+      }
+
+      pendingPersistRef.current = false;
+
+      // فوراً إلى أي نافذة/تبويب آخر مفتوح
+      try {
+          syncChannelRef.current?.postMessage(raw);
+      } catch (e) {
+          console.error('Failed to broadcast state', e);
+      }
+
+      // نسخة في IndexedDB (سعة أكبر بكثير تصل لعشرات الجيجابايت) — كتابة مؤجّلة
+      if (idbTimerRef.current) window.clearTimeout(idbTimerRef.current);
+      idbTimerRef.current = window.setTimeout(() => {
+          idbSet('appState', targetState);
+      }, 800);
+  };
 
   useEffect(() => {
-      // تأجيل بسيط (400ms) لتفادي كتابة الحالة كاملة عند كل ضغطة مفتاح
+      pendingPersistRef.current = true;
+      // تأجيل بسيط (250ms) لتفادي كتابة الحالة كاملة عند كل ضغطة مفتاح
       const persistTimer = window.setTimeout(() => {
-          let raw: string | null = null;
-          try {
-              raw = JSON.stringify(state);
-          } catch (e) {
-              console.error('Failed to serialize state', e);
-              return;
-          }
-          if (raw == null) return;
-
-          try {
-              localStorage.setItem('appState', raw);
-          } catch (e) {
-              // تجاوز سعة localStorage (أكثر من 5 ميجابايت): نحفظ نسخة مختصرة في localStorage ونعتمد على IndexedDB للقاعدة الكاملة
-              try {
-                  const trimmed = {
-                      ...state,
-                      invoices: (state.invoices || []).slice(-300),
-                      customers: (state.customers || []).slice(-500),
-                      items: (state.items || []).slice(-500),
-                      auditLogs: (state.auditLogs || []).slice(-200),
-                      inventoryHistory: (state.inventoryHistory || []).slice(-300),
-                  };
-                  localStorage.setItem('appState', JSON.stringify(trimmed));
-                  window.dispatchEvent(new CustomEvent('procashier:storage-trimmed'));
-              } catch (e2) {
-                  console.warn('Storage quota exceeded, relying on IndexedDB for full database storage', e2);
-              }
-          }
-
-          // فوراً إلى أي نافذة/تبويب آخر مفتوح
-          try {
-              syncChannelRef.current?.postMessage(raw);
-          } catch (e) {
-              console.error('Failed to broadcast state', e);
-          }
-
-          // نسخة في IndexedDB (سعة أكبر بكثير تصل لعشرات الجيجابايت) — كتابة مؤجّلة
-          if (idbTimerRef.current) window.clearTimeout(idbTimerRef.current);
-          idbTimerRef.current = window.setTimeout(() => {
-              idbSet('appState', state);
-          }, 800);
-      }, 400);
+          persistStateNow(state);
+      }, 250);
 
       return () => {
           window.clearTimeout(persistTimer);
@@ -2086,10 +2100,16 @@ export const AppProvider = ({ children }: any) => {
       };
       window.addEventListener('storage', onStordge);
 
-      // إعادة مزامنة تلقائية عند العودة للتطبيق/إظهار النافذة (لحظة بلحظة)
+      // إعادة مزامنة تلقائية عند العودة للتطبيق/إظهار النافذة (بدون مسح أي تعديلات محلية لم تُكتب بعد مثل ما يحدث مع نافذة الطباعة)
       const refreshFromDisk = () => {
           try {
-              dpplyExterndl(localStorage.getItem('appState'));
+              if (pendingPersistRef.current) {
+                  persistStateNow(latestStateRef.current);
+                  return;
+              }
+              const diskRaw = localStorage.getItem('appState');
+              if (!diskRaw || diskRaw === lastPersistedRawRef.current) return;
+              dpplyExterndl(diskRaw);
           } catch (e) {
               console.error('Failed to refresh state', e);
           }
@@ -2644,6 +2664,51 @@ export const AppProvider = ({ children }: any) => {
   const removeToast = (id: string) => {
       setTodsts(prev => prev.filter(t => t.id !== id));
   };
+
+  // تنبيه هادئ قبل موعد العميل بـ 15 دقيقة لتجهيز الكرسي والمصفف
+  const reminderRef = useRef({ state, addToast, language });
+  reminderRef.current = { state, addToast, language };
+  useEffect(() => {
+    const WINDOW_MIN = 15;
+    const check = () => {
+      const { state: s, addToast: toast, language: lang } = reminderRef.current;
+      const list = s.reservations || [];
+      if (list.length === 0) return;
+      const now = new Date();
+      const today = toIsoDate(null, now.getTime());
+      const nowMin = now.getHours() * 60 + now.getMinutes();
+      let sent: Record<string, number> = {};
+      try { sent = JSON.parse(sessionStorage.getItem('res_reminders_sent') || '{}'); } catch {}
+      let changed = false;
+      for (const r of list) {
+        if (r.status !== 'confirmed' && r.status !== 'pending') continue;
+        if (toIsoDate(r.date) !== today) continue;
+        const key = `${r.id}|${r.date}|${r.time}`;
+        if (sent[key]) continue;
+        const rm = timeStringToMinutes(r.time);
+        if (rm == null) continue;
+        const diff = rm - nowMin;
+        if (diff < 0 || diff > WINDOW_MIN) continue;
+        const rawName = (r.customerName || (r as any).customer_name || '').trim();
+        const name = rawName.replace(/\([^)]*\)/g, '').trim() || (lang === 'ar' ? 'عميل' : 'Customer');
+        const staff = r.staffName || (r as any).staff_name || '';
+        toast(
+          lang === 'ar'
+            ? `موعد ${name} بعد ${diff <= 1 ? 'دقيقة' : diff + ' دقيقة'}${staff ? ` مع ${staff}` : ''} — جهّز الكرسي`
+            : `${name}'s appointment in ${Math.max(diff, 1)} min${staff ? ` with ${staff}` : ''} — prepare the chair`,
+          'info'
+        );
+        sent[key] = Date.now();
+        changed = true;
+      }
+      if (changed) {
+        try { sessionStorage.setItem('res_reminders_sent', JSON.stringify(sent)); } catch {}
+      }
+    };
+    check();
+    const id = setInterval(check, 30000);
+    return () => clearInterval(id);
+  }, []);
   const [experimentalMode, setExperimentdlMode] = useState(() => {
     const saved = localStorage.getItem('experimentalMode');
     return saved === 'true';
@@ -2706,7 +2771,11 @@ export const AppProvider = ({ children }: any) => {
       date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
       user: currentUser?.username || 'System'
     };
-    setState(prev => ({ ...prev, drawerMovements: [entry, ...(prev.drawerMovements || [])] }));
+    setState(prev => {
+      const nextState = { ...prev, drawerMovements: [entry, ...(prev.drawerMovements || [])] };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const isW = entry.type === 'withdrawal';
     addAuditLog(
       'Drawer',
@@ -2716,7 +2785,11 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const deleteDrawerMovement = (id: string) => {
-    setState(prev => ({ ...prev, drawerMovements: (prev.drawerMovements || []).filter(m => m.id !== id) }));
+    setState(prev => {
+      const nextState = { ...prev, drawerMovements: (prev.drawerMovements || []).filter(m => m.id !== id) };
+      persistStateNow(nextState);
+      return nextState;
+    });
     addAuditLog('Drawer', `Removed movement #${id}`, `حذف حركة نقدية من سجل الخزينة رقم #${id}`);
   };
 
@@ -3175,8 +3248,8 @@ export const AppProvider = ({ children }: any) => {
   }, [state.users]);
 
   useEffect(() => {
-    // ثيمات النظام المعتمدة: أخضر زمردي مالي (forest)، أزرق مؤسسي (ocean)، ذهبي (luxury)
-    let normalizedTheme = state.settings.themeColor || 'forest';
+    // ثيمات النظام المعتمدة: أزرق مؤسسي (ocean)، أخضر زمردي (forest)، أحمر قرمزي (sunset)، ذهبي (luxury)
+    let normalizedTheme = state.settings.themeColor || 'ocean';
     if (normalizedTheme === 'blue' || normalizedTheme === 'ocean') {
       normalizedTheme = 'ocean';
     } else if (normalizedTheme === 'luxury') {
@@ -3188,7 +3261,7 @@ export const AppProvider = ({ children }: any) => {
     } else if (normalizedTheme === 'forest') {
       normalizedTheme = 'forest';
     } else {
-      normalizedTheme = 'forest'; // الأخضر التجاري المعتمد
+      normalizedTheme = 'ocean';
     }
     const classList = document.documentElement.classList;
     // إزالة أي ثيمات قديمة
@@ -3261,21 +3334,33 @@ export const AppProvider = ({ children }: any) => {
   }, [state.items, state.settings]);
 
   const addItem = (item: Item) => {
-    setState(prev => ({ ...prev, items: [...prev.items, item] }));
+    setState(prev => {
+      const nextState = { ...prev, items: [...prev.items, item] };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const itemName = item.nameAr || item.nameEn || 'صنف';
-    addAuditLog('Inventory', `Added item: ${item.nameEn || item.nameAr}`, `إضافة صنف جديد للمخزون: "${itemName}" (السعر: ${item.price} ج.م، التكلفة: ${item.costPrice || 0} ج.م، المخزون الأولي: ${item.stock || 0})`);
+    addAuditLog('Inventory', `Added item: ${item.nameEn || item.nameAr}`, `إضافة صنف جديد للمخزون: "${itemName}" (السعر: ${item.price} ج.م، التكلفة: ${item.costPrice || 0} ج.م، المخزون الأولي: ${item.quantity ?? item.stock ?? 0})`);
   };
 
   const updateItem = (item: Item) => {
-    setState(prev => ({ ...prev, items: prev.items.map(i => i.id === item.id ? item : i) }));
+    setState(prev => {
+      const nextState = { ...prev, items: prev.items.map(i => i.id === item.id ? item : i) };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const itemName = item.nameAr || item.nameEn || 'صنف';
-    addAuditLog('Inventory', `Updated item: ${item.nameEn || item.nameAr}`, `تعديل بيانات الصنف: "${itemName}" (السعر: ${item.price} ج.م، المخزون الحالي: ${item.stock})`);
+    addAuditLog('Inventory', `Updated item: ${item.nameEn || item.nameAr}`, `تعديل بيانات الصنف: "${itemName}" (السعر: ${item.price} ج.م، المخزون الحالي: ${item.quantity ?? item.stock ?? 0})`);
   };
 
   const deleteItem = (id: string) => {
     const existing = state.items.find(i => i.id === id);
     const itemName = existing ? (existing.nameAr || existing.nameEn) : id;
-    setState(prev => ({ ...prev, items: prev.items.filter(i => i.id !== id) }));
+    setState(prev => {
+      const nextState = { ...prev, items: prev.items.filter(i => i.id !== id) };
+      persistStateNow(nextState);
+      return nextState;
+    });
     addAuditLog('Inventory', `Deleted item: ${id}`, `حذف الصنف من المخزون: "${itemName}" (معرف: #${id})`);
   };
 
@@ -3323,18 +3408,42 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const addPurchaseOrder = (po: PurchaseOrder) => {
-    setState(prev => ({ ...prev, purchaseOrders: [...prev.purchaseOrders, po] }));
-    // Update inventory if received
-    if (po.status === 'received') {
-      const updatedItems = state.items.map(item => {
-        const poItem = po.items.find(pi => pi.itemId === item.id);
-        if (poItem) {
-          return { ...item, quantity: item.quantity + poItem.quantity };
-        }
-        return item;
-      });
-      setState(prev => ({ ...prev, items: updatedItems }));
-    }
+    setState(prev => {
+      let items = prev.items;
+      let inventoryHistory = Array.isArray(prev.inventoryHistory) ? [...prev.inventoryHistory] : [];
+      if (po.status === 'received') {
+        const poLocId = String(po.locationId || prev.settings.currentLocationId || '1');
+        const historyIds = new Set(inventoryHistory.map(h => h.id));
+        items = items.map(item => {
+          const poItem = (po.items || []).find(pi => pi.itemId === item.id);
+          if (poItem && Number(poItem.quantity) > 0) {
+            const qty = Number(poItem.quantity);
+            const hid = `po:${po.id}:${item.id}`;
+            if (!historyIds.has(hid)) {
+              historyIds.add(hid);
+              inventoryHistory.push({
+                id: hid,
+                itemId: item.id,
+                type: 'purchase' as const,
+                quantityChange: qty,
+                reason: `أمر شراء ${po.id}`,
+                timestamp: Date.now(),
+                userId: currentUser?.username || '',
+                locationId: poLocId,
+                unitPrice: poItem.cost,
+                totalValue: round2(qty * Number(poItem.cost || 0)),
+                purchaseOrderId: po.id,
+              });
+            }
+            return adjustBranchItemStock(item, poLocId, qty);
+          }
+          return item;
+        });
+      }
+      const nextState: AppState = { ...prev, items, inventoryHistory, purchaseOrders: [...prev.purchaseOrders, po] };
+      persistStateNow(nextState);
+      return nextState;
+    });
   };
 
   const updateSupplier = (supplier: Supplier) => {
@@ -3351,38 +3460,46 @@ export const AppProvider = ({ children }: any) => {
       const wasReceived = existing?.status === 'received';
       const isReceived = po.status === 'received';
       let items = prev.items;
-      let inventoryHistory = prev.inventoryHistory;
-      // عند الاستلام: أضف الكميات للمخزون + سجل حركة
+      let inventoryHistory = Array.isArray(prev.inventoryHistory) ? [...prev.inventoryHistory] : [];
+      // عند الاستلام: أضف الكميات للمخزون على مستوى الفرع + سجل حركة حتمي مانع للتكرار
       if (!wasReceived && isReceived) {
+        const poLocId = String(po.locationId || prev.settings.currentLocationId || '1');
+        const historyIds = new Set(inventoryHistory.map(h => h.id));
         items = items.map(item => {
-          const poItem = po.items.find(pi => pi.itemId === item.id);
-          if (poItem) {
-            const qty = poItem.quantity;
-            const unitPrice = poItem.cost;
-            inventoryHistory = [...inventoryHistory, {
-              id: crypto.randomUUID(),
-              itemId: item.id,
-              type: 'purchase' as const,
-              quantityChange: qty,
-              reason: `أمر شراء ${po.id}`,
-              timestamp: Date.now(),
-              userId: currentUser?.username || '',
-              locationId: po.locationId,
-              unitPrice,
-              totalValue: qty * unitPrice,
-              purchaseOrderId: po.id,
-            }];
-            return { ...item, quantity: item.quantity + qty };
+          const poItem = (po.items || []).find(pi => pi.itemId === item.id);
+          if (poItem && Number(poItem.quantity) > 0) {
+            const qty = Number(poItem.quantity);
+            const unitPrice = Number(poItem.cost || 0);
+            const hid = `po:${po.id}:${item.id}`;
+            if (!historyIds.has(hid)) {
+              historyIds.add(hid);
+              inventoryHistory.push({
+                id: hid,
+                itemId: item.id,
+                type: 'purchase' as const,
+                quantityChange: qty,
+                reason: `أمر شراء ${po.id}`,
+                timestamp: Date.now(),
+                userId: currentUser?.username || '',
+                locationId: poLocId,
+                unitPrice,
+                totalValue: round2(qty * unitPrice),
+                purchaseOrderId: po.id,
+              });
+            }
+            return adjustBranchItemStock(item, poLocId, qty);
           }
           return item;
         });
       }
-      return {
+      const nextState: AppState = {
         ...prev,
         items,
         inventoryHistory,
         purchaseOrders: prev.purchaseOrders.map(p => p.id === po.id ? po : p),
       };
+      persistStateNow(nextState);
+      return nextState;
     });
   };
 
@@ -3407,7 +3524,7 @@ export const AppProvider = ({ children }: any) => {
     const nextGlobalQty = hasLocEntry
       ? round2(Object.values(prevLocs).reduce((s, q) => s + Number(q || 0), 0))
       : Math.max(0, round2(Number(item.quantity ?? 0) + deltaQty));
-    return { ...item, quantity: nextGlobalQty, locationQuantities: prevLocs };
+    return { ...item, quantity: nextGlobalQty, stock: nextGlobalQty, locationQuantities: prevLocs };
   };
 
   const addInvoice = (invoiceData: Omit<Invoice, 'id'>) => {
@@ -3429,6 +3546,10 @@ export const AppProvider = ({ children }: any) => {
     // ملاحظة: تُحسب داخل setState على prev لعدم محو أي تحديث سابق في نفس الدفّة
     // (مثل العميل الذي أنشأه addCustomer قبل استدعائنا هنا مباشرة)
     setState(prev => {
+      // منع تكرار تسجيل نفس الفاتورة أو خصم المخزون مرتين بنفس المعرّف (Idempotency)
+      if ((prev.invoices || []).some(i => i.uid && i.uid === newInvoice.uid)) {
+        return prev;
+      }
       const qtyByItem = new Map<string, number>();
       (invoiceData.items || []).forEach(ii => {
         qtyByItem.set(ii.itemId, (qtyByItem.get(ii.itemId) || 0) + (Number(ii.quantity) || 0));
@@ -3443,8 +3564,9 @@ export const AppProvider = ({ children }: any) => {
 
       // سجل حركة المخزون (الجرد): قيد بيع سالب لكل صنف مُتتبَّع تُخصم كميته
       // بمعرّف حتمي sale:{uid}:{itemId} لمنع التكرار عند أي إعادة استدعاء
-      const historyIds = new Set(prev.inventoryHistory.map(h => h.id));
-      let inventoryHistory = prev.inventoryHistory;
+      const prevHistory = Array.isArray(prev.inventoryHistory) ? prev.inventoryHistory : [];
+      const historyIds = new Set(prevHistory.map(h => h.id));
+      let inventoryHistory = prevHistory;
       for (const item of prev.items) {
         const deductQty = qtyByItem.get(item.id);
         const invoiceItem = invoiceData.items.find(ii => ii.itemId === item.id);
@@ -3521,14 +3643,17 @@ export const AppProvider = ({ children }: any) => {
         }
       }
 
-      return {
+      const nextState: AppState = {
         ...prev,
-        invoices: [newInvoice, ...prev.invoices],
+        invoices: [newInvoice, ...(prev.invoices || [])],
         items: updatedItems,
         customers: updatedCustomers,
         inventoryHistory,
         staffPayments: nextStaffPayments
       };
+      // حفظ فوري على القرص قبل فتح نافذة الطباعة لمنع فقدان الفاتورة أو خصم المخزون عند عودة التركيز للنافذة
+      persistStateNow(nextState);
+      return nextState;
     });
     const cName = invoiceData.customerName || state.customers.find(c => c.id === invoiceData.customerId)?.name;
     const cText = cName ? ` — العميل: ${cName}` : '';
@@ -3568,10 +3693,56 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const updateInvoice = (invoice: Invoice) => {
-    setState(prev => ({
-      ...prev,
-      invoices: prev.invoices.map(i => i.id === invoice.id ? invoice : i)
-    }));
+    setState(prev => {
+      const existing = (prev.invoices || []).find(i => i.id === invoice.id);
+      let updatedItems = prev.items;
+      let updatedCustomers = prev.customers;
+
+      if (existing) {
+        const locId = String(invoice.locationId || existing.locationId || prev.settings.currentLocationId || '1');
+        // 1) تسوية فرق كميات المخزون بين الفاتورة القديمة والمعدّلة
+        const oldQtyMap = new Map<string, number>();
+        (existing.items || []).forEach(ii => oldQtyMap.set(ii.itemId, (oldQtyMap.get(ii.itemId) || 0) + (Number(ii.quantity) || 0)));
+        const newQtyMap = new Map<string, number>();
+        (invoice.items || []).forEach(ii => newQtyMap.set(ii.itemId, (newQtyMap.get(ii.itemId) || 0) + (Number(ii.quantity) || 0)));
+
+        const allItemIds = new Set([...oldQtyMap.keys(), ...newQtyMap.keys()]);
+        const deltaMap = new Map<string, number>();
+        allItemIds.forEach(itemId => {
+          const delta = (oldQtyMap.get(itemId) || 0) - (newQtyMap.get(itemId) || 0); // موجب = استرداد للمخزن، سالب = خصم إضافي
+          if (delta !== 0) deltaMap.set(itemId, delta);
+        });
+        if (deltaMap.size > 0) {
+          updatedItems = prev.items.map(item => {
+            const d = deltaMap.get(item.id);
+            return (d && item.trackStock) ? adjustBranchItemStock(item, locId, d) : item;
+          });
+        }
+
+        // 2) تسوية فرق إجمالي العميل ومديونيته الآجلة
+        const totalDelta = round2((Number(invoice.total) || 0) - (Number(existing.total) || 0));
+        const creditDelta = round2(paymentOf(invoice).creditPaid - paymentOf(existing).creditPaid);
+        if (existing.customerId && (totalDelta !== 0 || creditDelta !== 0)) {
+          updatedCustomers = prev.customers.map(c => {
+            if (c.id !== existing.customerId) return c;
+            return {
+              ...c,
+              totalSpent: round2(Math.max(0, (Number(c.totalSpent) || 0) + totalDelta)),
+              balance: round2(Math.max(0, (Number(c.balance) || 0) + creditDelta)),
+            };
+          });
+        }
+      }
+
+      const nextState: AppState = {
+        ...prev,
+        items: updatedItems,
+        customers: updatedCustomers,
+        invoices: prev.invoices.map(i => i.id === invoice.id ? invoice : i)
+      };
+      persistStateNow(nextState);
+      return nextState;
+    });
     addAuditLog(
       'Invoice',
       `Updated invoice #${invoice.id}`,
@@ -3580,26 +3751,42 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const voidInvoice = (id: number): boolean => {
-    const target = state.invoices.find(i => i.id === id);
-    if (!target || target.status === 'void') return false;
-    const targetLocId = String(target.locationId || state.settings.currentLocationId || '1');
+    const preTarget = state.invoices.find(i => i.id === id);
+    if (!preTarget || preTarget.status === 'void') return false;
 
     setState(prev => {
-      // 1) Restore inventory stock for the exact branch
+      const target = (prev.invoices || []).find(i => i.id === id);
+      if (!target || target.status === 'void') return prev;
+      const targetLocId = String(target.locationId || prev.settings.currentLocationId || '1');
+
+      // حساب ما تم إرجاعه مسبقاً للمخزون عبر مرتجعات معتمدة لمنع تضخيم الرصيد عند الإلغاء
+      const alreadyRestocked = new Map<string, number>();
+      (prev.returns || [])
+        .filter(r => r.status === 'approved' && ((target.uid && r.invoiceUid === target.uid) || String(r.invoiceId) === String(target.id)))
+        .forEach(r => {
+          (r.items || []).forEach(ri => {
+            if (ri.restocked && ri.itemId) {
+              alreadyRestocked.set(ri.itemId, (alreadyRestocked.get(ri.itemId) || 0) + (Number(ri.quantity) || 0));
+            }
+          });
+        });
+
+      // 1) Restore remaining inventory stock for the exact branch
       const qtyByItem = new Map<string, number>();
       (target.items || []).forEach(ii => {
         qtyByItem.set(ii.itemId, (qtyByItem.get(ii.itemId) || 0) + (Number(ii.quantity) || 0));
       });
       const updatedItems = prev.items.map(item => {
-        const restoreQty = qtyByItem.get(item.id);
-        if (restoreQty && restoreQty > 0 && item.trackStock) {
+        const soldQty = qtyByItem.get(item.id) || 0;
+        const restoreQty = Math.max(0, soldQty - (alreadyRestocked.get(item.id) || 0));
+        if (restoreQty > 0 && item.trackStock) {
           return adjustBranchItemStock(item, targetLocId, restoreQty);
         }
         return item;
       });
 
       // 2) Remove sales inventory history
-      const updatedHistory = prev.inventoryHistory.filter(h => h.invoiceId !== target.uid && h.id !== `sale:${target.uid}`);
+      const updatedHistory = (prev.inventoryHistory || []).filter(h => h.invoiceId !== target.uid && h.id !== `sale:${target.uid}`);
 
       // 3) Restore customer balance & loyalty (handles both single-method credit and split parts)
       const updatedCustomers = prev.customers.map(c => {
@@ -3619,8 +3806,8 @@ export const AppProvider = ({ children }: any) => {
       // 4) Remove staff commission payments linked to this invoice
       const updatedStaffPayments = (prev.staffPayments || []).filter(sp => sp.invoiceUid !== target.uid);
 
-      // 5) Remove invoice
-      return {
+      // 5) Remove invoice & persist immediately
+      const nextState: AppState = {
         ...prev,
         items: updatedItems,
         inventoryHistory: updatedHistory,
@@ -3628,6 +3815,8 @@ export const AppProvider = ({ children }: any) => {
         staffPayments: updatedStaffPayments,
         invoices: prev.invoices.filter(i => i.id !== id)
       };
+      persistStateNow(nextState);
+      return nextState;
     });
 
     addAuditLog(
@@ -3845,8 +4034,12 @@ export const AppProvider = ({ children }: any) => {
       deleted: 0,
     };
 
-    // تطبيق آثار المرتجع المعتمد فورياً في حالة النظام
-    setState(prev => applyReturnToState(prev, record, -1));
+    // تطبيق آثار المرتجع المعتمد فورياً في حالة النظام وحفظها على القرص فوراً
+    setState(prev => {
+      const nextState = applyReturnToState(prev, record, -1);
+      persistStateNow(nextState);
+      return nextState;
+    });
 
     if (state.settings.serverUrl) {
       try {
@@ -3935,14 +4128,23 @@ export const AppProvider = ({ children }: any) => {
         });
       }
 
-      // 3) استعادة العمولات للموظف (حذف عكس العمولة)
-      let staffPayments = prev.staffPayments.filter(p => p.reversedBy !== target.uid && !p.id.startsWith(`${target.uid}:`));
+      // 3) استعادة العمولات للموظف (حذف عكس العمولة المرتبط بهذا المرتجع فقط)
+      const removedReversals = new Map<string, number>();
+      (prev.staffPayments || []).forEach(p => {
+        if (p.reversedBy === target.uid || p.id.startsWith(`${target.uid}:`)) {
+          const origId = p.id.startsWith(`${target.uid}:`) ? p.id.slice(target.uid.length + 1) : '';
+          if (origId) removedReversals.set(origId, round2((removedReversals.get(origId) || 0) + Number(p.amount || 0)));
+        }
+      });
+      let staffPayments = (prev.staffPayments || []).filter(p => !(p.type === 'commission_reversal' && (p.reversedBy === target.uid || p.id.startsWith(`${target.uid}:`))));
       staffPayments = staffPayments.map(p => {
-        if (p.reversedBy === target.uid || (p.reversedAmount && p.reversedAmount > 0)) {
+        const revAmt = removedReversals.get(p.id) || 0;
+        if (revAmt > 0 || p.reversedBy === target.uid) {
+          const nextRev = round2(Math.max(0, (Number(p.reversedAmount) || 0) - revAmt));
           return {
             ...p,
-            reversedAmount: 0,
-            reversedBy: undefined,
+            reversedAmount: nextRev,
+            reversedBy: nextRev > 0 ? p.reversedBy : undefined,
           };
         }
         return p;
@@ -3957,7 +4159,7 @@ export const AppProvider = ({ children }: any) => {
 
       const returns = prev.returns.map((r, i) => (i === idx ? updatedReturn : r));
 
-      return {
+      const nextState: AppState = {
         ...prev,
         items,
         inventoryHistory: history,
@@ -3965,6 +4167,8 @@ export const AppProvider = ({ children }: any) => {
         staffPayments,
         returns,
       };
+      persistStateNow(nextState);
+      return nextState;
     });
 
     // 5) تسجيل العمليتين في سجل النظام
@@ -3988,7 +4192,7 @@ export const AppProvider = ({ children }: any) => {
 
 
   const holdInvoice = (invoice: Omit<Invoice, 'id'>) => {
-    const newId = state.heldInvoices.length + 1;
+    const newId = (state.heldInvoices || []).reduce((m, h) => Math.max(m, Number(h.id) || 0), 0) + 1;
     const heldInvoice: Invoice = {
       ...invoice,
       id: newId,
@@ -4050,7 +4254,7 @@ export const AppProvider = ({ children }: any) => {
       }
       return existing.id;
     }
-    const newId = state.customers.length + 1;
+    const newId = (state.customers || []).reduce((m, c) => Math.max(m, Number(c.id) || 0), 0) + 1;
     const newCustomer: Customer = {
       ...customerDdtd,
       id: newId,
@@ -4112,30 +4316,34 @@ export const AppProvider = ({ children }: any) => {
       id: crypto.randomUUID(),
       timestamp: payTimestamp,
     };
-    setState(prev => ({
-      ...prev,
-      customerPayments: [...(prev.customerPayments || []), newPayment],
-      customers: prev.customers.map(c => {
-        if (c.id === paymentData.customerId) {
-          const newBal = round2(Math.max(0, (Number(c.balance) || 0) - cleanAmount));
-          return { ...c, balance: newBal };
-        }
-        return c;
-      }),
-      drawerMovements: paymentData.paymentMethod === 'cash' ? [
-        ...(prev.drawerMovements || []),
-        {
-          id: crypto.randomUUID(),
-          locationId: locId,
-          type: 'deposit',
-          amount: cleanAmount,
-          reason: `سداد آجل: ${paymentData.customerName || `عميل #${paymentData.customerId}`}`,
-          date: paymentData.date,
-          timestamp: payTimestamp,
-          user: currentUser?.name || 'كاشير'
-        }
-      ] : (prev.drawerMovements || [])
-    }));
+    setState(prev => {
+      const nextState: AppState = {
+        ...prev,
+        customerPayments: [...(prev.customerPayments || []), newPayment],
+        customers: prev.customers.map(c => {
+          if (c.id === paymentData.customerId) {
+            const newBal = round2(Math.max(0, (Number(c.balance) || 0) - cleanAmount));
+            return { ...c, balance: newBal };
+          }
+          return c;
+        }),
+        drawerMovements: paymentData.paymentMethod === 'cash' ? [
+          ...(prev.drawerMovements || []),
+          {
+            id: crypto.randomUUID(),
+            locationId: locId,
+            type: 'deposit',
+            amount: cleanAmount,
+            reason: `سداد آجل: ${paymentData.customerName || `عميل #${paymentData.customerId}`}`,
+            date: paymentData.date,
+            timestamp: payTimestamp,
+            user: currentUser?.name || 'كاشير'
+          }
+        ] : (prev.drawerMovements || [])
+      };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const pMethod = paymentData.paymentMethod === 'cash' ? 'نقداً' : paymentData.paymentMethod === 'card' ? 'بطاقة/فيزا' : (paymentData.paymentMethod || 'نقداً');
     addAuditLog(
       'Payment',
@@ -4586,7 +4794,11 @@ export const AppProvider = ({ children }: any) => {
       } catch (err) {
         console.warn('[EXPENSE] Push error:', err);
       }
-      setState(prev => ({ ...prev, expenses: [...prev.expenses, expenseWithLoc] }));
+      setState(prev => {
+        const nextState = { ...prev, expenses: [...prev.expenses, expenseWithLoc] };
+        persistStateNow(nextState);
+        return nextState;
+      });
       void pushExpenseToSupabase(expenseWithLoc, state.settings.supabaseUrl, state.settings.supabaseKey);
       addAuditLog(
         'Expense',
@@ -4597,7 +4809,11 @@ export const AppProvider = ({ children }: any) => {
 
   const deleteExpense = (id: string) => {
       const exp = state.expenses.find(e => e.id === id);
-      setState(prev => ({ ...prev, expenses: prev.expenses.filter(e => e.id !== id) }));
+      setState(prev => {
+        const nextState = { ...prev, expenses: prev.expenses.filter(e => e.id !== id) };
+        persistStateNow(nextState);
+        return nextState;
+      });
       const detailsEn = exp 
         ? `CRITICAL ADMIN ACTION: Deleted expense "${exp.title}" (${exp.amount} EGP, Category: ${exp.category}) by ${currentUser?.name || 'Admin'}` 
         : `CRITICAL ADMIN ACTION: Deleted expense #${id}`;
