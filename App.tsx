@@ -3282,16 +3282,6 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                 );
               })()}
 
-            {/* License badge */}
-            {liveRemainingText && (
-              <div style={{ display:'flex', justifyContent:'center', marginBottom:10 }}>
-                <div style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'4px 14px', borderRadius:99, background: isDark ? 'rgba(255,191,36,0.1)' : 'rgba(245,158,11,0.12)', border: isDark ? '1px solid rgba(255,191,36,0.25)' : '1px solid rgba(245,158,11,0.35)', fontSize:11 }}>
-                  <Clock size={11} style={{ color: isDark ? '#ffbf24' : '#b45309' }} />
-                  <span style={{ color: isDark ? '#ffbf24' : '#b45309', fontWeight:700 }}>{liveRemainingText}</span>
-                </div>
-              </div>
-            )}
-
             {/* Update badge */}
             {pendingUpdate && !showUpdateModal && (
               <div style={{ display:'flex', justifyContent:'center', marginBottom:12 }}>
@@ -3550,6 +3540,16 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                   <Fingerprint size={17} />
                   <span>تسجيل الدخول الحيوي</span>
                 </button>
+              </div>
+            )}
+
+            {/* License badge — أقصى أسفل بطاقة تسجيل الدخول */}
+            {liveRemainingText && (
+              <div style={{ display:'flex', justifyContent:'center', marginTop:14 }}>
+                <div style={{ display:'inline-flex', alignItems:'center', gap:6, padding:'4px 14px', borderRadius:99, background: isDark ? 'rgba(255,191,36,0.1)' : 'rgba(245,158,11,0.12)', border: isDark ? '1px solid rgba(255,191,36,0.25)' : '1px solid rgba(245,158,11,0.35)', fontSize:11 }}>
+                  <Clock size={11} style={{ color: isDark ? '#ffbf24' : '#b45309' }} />
+                  <span style={{ color: isDark ? '#ffbf24' : '#b45309', fontWeight:700 }}>{liveRemainingText}</span>
+                </div>
               </div>
             )}
 
