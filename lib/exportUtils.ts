@@ -4,8 +4,9 @@
 
 export function exportToCSV(filename: string, headers: string[], rows: (string | number)[][]) {
   const bom = '\uFEFF'; // لدعم اللغة العربية في Excel
-  const csvContent = rows.map(r => r.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-  const fullCsv = bom + headers.map(h => `"${h}"`).join(',') + '\n' + csvContent;
+  const sepHint = 'sep=,\r\n';
+  const csvContent = rows.map(r => r.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const fullCsv = bom + sepHint + headers.map(h => `"${String(h ?? '').replace(/"/g, '""')}"`).join(',') + '\r\n' + csvContent;
   
   const blob = new Blob([fullCsv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');
@@ -18,7 +19,10 @@ export function exportToCSV(filename: string, headers: string[], rows: (string |
 }
 
 export function parseCSV(text: string): string[][] {
-  const lines = text.split(/\r?\n/).filter(line => line.trim().length > 0);
+  const lines = text
+    .replace(/^\uFEFF/, '')
+    .split(/\r?\n/)
+    .filter(line => line.trim().length > 0 && !/^sep=,/i.test(line.trim()));
   return lines.map(line => {
     const row: string[] = [];
     let insideQuotes = false;
