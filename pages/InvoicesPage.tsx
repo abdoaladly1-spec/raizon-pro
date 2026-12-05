@@ -132,27 +132,17 @@ export const InvoicesList = () => {
         return `${y}-${m}-${day}`;
     }, []);
 
-    // تصفية فواتير الفرع: للمدير يحترم فلتر الفروع (كل الفروع أو فرع محدد)، وللكاشير يعزل فرعه فقط
+    // عزل فواتير الفرع النشط بالكامل عن الفروع الأخرى
     const branchInvoices = useMemo(() => {
-        if (!isNonAdmin) {
-            if (activeFilters.branchName) {
-                const targetLoc = state.locations.find(l => l.name === activeFilters.branchName);
-                return state.invoices.filter(i =>
-                    i.branchName === activeFilters.branchName ||
-                    (targetLoc && String(i.locationId || '') === String(targetLoc.id))
-                );
-            }
-            return state.invoices;
-        }
         return state.invoices.filter(i => {
             const belongsToActiveBranch =
                 String(i.locationId || '1') === activeLocationId ||
                 (activeBranch && i.branchName && i.branchName === activeBranch.name);
             if (!belongsToActiveBranch) return false;
-            if (assignedBranch && i.branchName && i.branchName !== assignedBranch) return false;
+            if (isNonAdmin && assignedBranch && i.branchName && i.branchName !== assignedBranch) return false;
             return true;
         });
-    }, [state.invoices, state.locations, activeLocationId, activeBranch, isNonAdmin, assignedBranch, activeFilters.branchName]);
+    }, [state.invoices, activeLocationId, activeBranch, isNonAdmin, assignedBranch]);
 
     // حساب ملخصات بطاقات الـ KPIs التفاعلية بدقة رياضية 100%
     const kpiSummary = useMemo(() => {
@@ -726,20 +716,6 @@ export const InvoicesList = () => {
                     >
                         <FileText size={16} className="mr-1.5 text-emerald-600" /> Excel
                     </Button>
-
-                    {/* فلتر الفروع للمسؤول */}
-                    {currentUser?.role === 'admin' && state.locations.length > 1 && (
-                        <select
-                            value={activeFilters.branchName}
-                            onChange={(e) => setActiveFilters(prev => ({ ...prev, branchName: e.target.value }))}
-                            className="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-primary-500 shadow-xs cursor-pointer"
-                        >
-                            <option value="">{language === 'ar' ? 'كل الفروع' : 'All Branches'}</option>
-                            {state.locations.map(loc => (
-                                <option key={loc.id} value={loc.name}>فرع {loc.name}</option>
-                            ))}
-                        </select>
-                    )}
 
                     {/* حقل البحث */}
                     <div className="relative flex-1 md:w-64">

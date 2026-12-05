@@ -655,8 +655,7 @@ const MainContent = () => {
   };
 
   return (
-    <div className={`flex h-screen bg-[#f4f6f9] dark:bg-slate-950/80 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-300 relative ${language === 'ar' ? 'font-cairo' : ''}`} dir={language === 'ar' ? 'rtl' : 'ltr'}>
-        <AnimatedBackground isDark={theme === 'dark'} />
+    <div className={`flex h-screen bg-[#f4f6f9] dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200 relative ${language === 'ar' ? 'font-cairo' : ''}`} dir={language === 'ar' ? 'rtl' : 'ltr'}>
         <ToastContainer />
         {/* Sidebar */}
         <aside className={`${sidebarCollapsed ? "w-16" : "w-60"} theme-chrome-sidebar border-e flex flex-col transition-[width] duration-200 z-20 flex-shrink-0 select-none`}>
@@ -925,7 +924,7 @@ const MainContent = () => {
             })()}
 
             {/* Content Area */}
-            <div className="flex-1 overflow-auto p-5 relative flex flex-col bg-slate-50/70 dark:bg-slate-900/35 backdrop-blur-[2px]">
+            <div className="flex-1 overflow-auto p-5 relative flex flex-col bg-slate-50 dark:bg-slate-900/95">
                  {/* Page Transition Wrapper */}
                  <div className="max-w-7xl mx-auto w-full animate-fade-in-up flex-1">
                     <ErrorBoundary onReset={() => setActiveTab('dashboard')}>
