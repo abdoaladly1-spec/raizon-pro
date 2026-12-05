@@ -81,6 +81,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
   // قائمة العملاء
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const [clientFilter, setClientFilter] = useState<'all' | 'active' | 'inactive'>('all');
 
   // نموذج التفعيل الجديد
   const [clientName, setClientName] = useState('');
@@ -388,13 +389,34 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
     }
   };
 
+  const clientStats = useMemo(() => {
+    let active = 0;
+    let inactive = 0;
+    const now = Date.now();
+    for (const c of clients) {
+      const isExpired = c.expiresAt ? now > Date.parse(c.expiresAt) : false;
+      const isValid = c.status !== 'revoked' && (!c.expiresAt || !isExpired);
+      if (isValid) active += 1;
+      else inactive += 1;
+    }
+    return { total: clients.length, active, inactive };
+  }, [clients]);
+
   const filteredClients = useMemo(() => {
-    return clients.filter(c => 
-      c.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.machineId.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (c.durationLabel && c.durationLabel.toLowerCase().includes(searchQuery.toLowerCase()))
-    );
-  }, [clients, searchQuery]);
+    const q = searchQuery.toLowerCase();
+    const now = Date.now();
+    return clients.filter(c => {
+      const matchesSearch =
+        c.clientName.toLowerCase().includes(q) ||
+        c.machineId.toLowerCase().includes(q) ||
+        (c.durationLabel && c.durationLabel.toLowerCase().includes(q));
+      if (!matchesSearch) return false;
+      if (clientFilter === 'all') return true;
+      const isExpired = c.expiresAt ? now > Date.parse(c.expiresAt) : false;
+      const isValid = c.status !== 'revoked' && (!c.expiresAt || !isExpired);
+      return clientFilter === 'active' ? isValid : !isValid;
+    });
+  }, [clients, searchQuery, clientFilter]);
 
   if (!isOpen) return null;
 
@@ -601,74 +623,161 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
       
       <div className={`relative w-full ${isPatcherMode ? 'h-full rounded-none border-none' : isMaximized ? 'max-w-[98vw] h-[95vh] rounded-2xl' : 'max-w-4xl max-h-[92vh] rounded-2xl'} flex flex-col bg-[#0f1623] border border-slate-800 shadow-2xl text-slate-100 overflow-hidden font-sans transition-all duration-200`}>
         
-        {/* شريط العنوان */}
-        <div className="px-6 py-4 border-b border-slate-800 bg-[#0b111c] flex items-center justify-between shrink-0">
+        {/* شريط العنوان والتنقل السريع */}
+        <div className="px-6 py-3.5 border-b border-slate-800/90 bg-[#090e1a] flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <img 
-              src={PATCHER_LOGO_URI} 
-              alt="Flare One Patcher" 
-              className="w-10 h-10 rounded-xl object-contain border border-violet-500/30 bg-[#0b0f20]" 
+            <img
+              src={PATCHER_LOGO_URI}
+              alt="Flare One Patcher"
+              className="w-10 h-10 rounded-xl object-contain border border-violet-500/30 bg-[#0b1022] p-0.5 shadow-md shadow-violet-950/40"
             />
             <div>
-              <h2 className="text-base font-black text-white flex items-center gap-2">
-                <span className="text-emerald-400">لوحة تحكم</span> <span className="text-slate-200">التراخيص — Flare One</span>
+              <h2 className="text-sm sm:text-base font-black text-white flex items-center gap-1.5">
+                <span className="text-transparent bg-clip-text bg-gradient-to-l from-cyan-400 to-violet-400">لوحة تحكم التراخيص</span>
+                <span className="text-slate-600">•</span>
+                <span className="text-slate-200">Flare One</span>
               </h2>
-              <p className="text-[11px] text-slate-400">نظام إدارة وتوليد مفاتيح فلير وان (Flare One)</p>
+              <p className="text-[11px] text-slate-400">نظام إدارة وتوليد مفاتيح فلير وان (Ed25519)</p>
             </div>
           </div>
 
+          {/* شريط التنقل الموحد */}
+          <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+            <button
+              type="button"
+              onClick={() => {
+                setCurrentView('home');
+                setFormError('');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                currentView === 'home'
+                  ? 'bg-violet-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+              }`}
+            >
+              <Shield size={13} />
+              <span>الرئيسية</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setGeneratedKey(null);
+                setGeneratedRecord(null);
+                setFormError('');
+                setCurrentView('new');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                currentView === 'new'
+                  ? 'bg-violet-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+              }`}
+            >
+              <PlusCircle size={13} />
+              <span>تفعيل جديد</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                loadClients();
+                setCurrentView('clients');
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                currentView === 'clients'
+                  ? 'bg-cyan-600 text-white shadow-sm'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+              }`}
+            >
+              <Users size={13} />
+              <span>العملاء</span>
+              <span className={`px-1.5 py-0.2 rounded-md text-[10px] ${currentView === 'clients' ? 'bg-white/20 text-white' : 'bg-slate-800 text-slate-300'}`}>
+                {clients.length}
+              </span>
+            </button>
+          </div>
+
           <div className="flex items-center gap-2">
-            {currentView !== 'home' && (
+            {!isPatcherMode && (
               <button
                 type="button"
-                onClick={() => {
-                  setCurrentView('home');
-                  setGeneratedKey(null);
-                  setGeneratedRecord(null);
-                  setFormError('');
-                }}
-                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-rose-300 transition-colors flex items-center gap-1.5"
+                onClick={() => setIsMaximized(!isMaximized)}
+                className="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 transition-colors cursor-pointer"
+                title={isMaximized ? 'استعادة الحجم الطبيعي' : 'تكبير النافذة'}
               >
-                <ArrowRight size={14} /> الرئيسية
+                {isMaximized ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
               </button>
             )}
 
-            {/* زر تكبير وتصغير النافذة */}
-            <button
-              type="button"
-              onClick={() => setIsMaximized(!isMaximized)}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
-              title={isMaximized ? 'استعادة الحجم الطبيعي' : 'تكبير النافذة'}
-            >
-              {isMaximized ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-            </button>
-
-            {/* زر الإغلاق */}
             <button
               type="button"
               onClick={handleClose}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-colors"
+              className="p-2 rounded-xl bg-slate-800/90 hover:bg-red-500/20 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
               title="إغلاق"
             >
-              <X size={18} />
+              <X size={16} />
             </button>
           </div>
         </div>
 
         {/* جسم النافذة */}
-        <div className="p-6 overflow-y-auto flex-1">
+        <div className="p-6 overflow-y-auto flex-1 bg-gradient-to-b from-[#0c1222] to-[#080c17]">
           {currentView === 'home' ? (
-            /* الواجهة الرئيسية - زرين كبيرين */
-            <div className="max-w-2xl mx-auto py-6 space-y-6">
-              
-              <div className="text-center space-y-1">
-                <h3 className="text-xl font-black text-white">اختر الإجراء المطلوب</h3>
-                <p className="text-xs text-slate-400">توليد تراخيص أو مراجعة العملاء المسجلين</p>
+            /* الواجهة الرئيسية المنظمة: مؤشرات + إجراءات رئيسية + إدارة الجهاز الحالي */
+            <div className="max-w-4xl mx-auto py-2 space-y-6">
+
+              {/* 1. شريط المؤشرات السريعة */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                <div className="p-4 rounded-2xl bg-[#10182b] border border-slate-800/90 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold text-slate-400">إجمالي التراخيص</p>
+                    <p className="text-2xl font-black text-white mt-0.5 tabular-nums">{clientStats.total}</p>
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-500/25 text-violet-400 flex items-center justify-center">
+                    <Key size={19} />
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#10182b] border border-slate-800/90 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold text-slate-400">تراخيص سارية</p>
+                    <p className="text-2xl font-black text-emerald-400 mt-0.5 tabular-nums">{clientStats.active}</p>
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/25 text-emerald-400 flex items-center justify-center">
+                    <CheckCircle2 size={19} />
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#10182b] border border-slate-800/90 flex items-center justify-between">
+                  <div>
+                    <p className="text-[11px] font-bold text-slate-400">منتهية / ملغاة</p>
+                    <p className="text-2xl font-black text-amber-400 mt-0.5 tabular-nums">{clientStats.inactive}</p>
+                  </div>
+                  <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/25 text-amber-400 flex items-center justify-center">
+                    <Clock size={19} />
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-[#10182b] border border-slate-800/90 flex items-center justify-between">
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-slate-400">حالة هذا الجهاز</p>
+                    <p className={`text-sm font-black mt-1.5 truncate ${currentMachineLicense?.valid ? 'text-emerald-400' : 'text-red-400'}`}>
+                      {currentMachineLicense?.valid
+                        ? (currentMachineLicense.isPerpetual ? 'مفعّل (دائم)' : 'مفعّل (ساري)')
+                        : 'غير مفعّل'}
+                    </p>
+                  </div>
+                  <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
+                    currentMachineLicense?.valid
+                      ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-400'
+                      : 'bg-red-500/15 border-red-500/25 text-red-400'
+                  }`}>
+                    <Laptop size={19} />
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                
-                {/* زر 1: تفعيل جديد */}
+              {/* 2. الإجراءات الرئيسية */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* بطاقة 1: تفعيل جديد */}
                 <button
                   type="button"
                   onClick={() => {
@@ -677,107 +786,114 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     setFormError('');
                     setCurrentView('new');
                   }}
-                  className="group p-6 rounded-2xl bg-gradient-to-br from-violet-600/20 via-indigo-500/10 to-slate-800/90 border-2 border-violet-500/40 hover:border-violet-400 hover:shadow-xl hover:shadow-violet-500/15 transition-all text-right flex flex-col justify-between h-52 cursor-pointer"
+                  className="group relative overflow-hidden p-6 rounded-2xl bg-gradient-to-br from-violet-600/20 via-[#121933] to-[#0f1629] border border-violet-500/35 hover:border-violet-400/80 hover:shadow-xl hover:shadow-violet-900/25 transition-all text-right flex flex-col justify-between min-h-[188px] cursor-pointer"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="w-14 h-14 rounded-2xl bg-violet-500/20 border border-violet-500/30 text-violet-300 flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <PlusCircle size={30} />
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="w-13 h-13 p-3 rounded-2xl bg-violet-500/20 border border-violet-400/30 text-violet-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <PlusCircle size={26} />
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-500/20 text-violet-200 border border-violet-400/25">
-                      فوري
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-violet-500/20 text-violet-200 border border-violet-400/25">
+                      إصدار فوري
                     </span>
                   </div>
-                  <div>
-                    <h4 className="text-xl font-black text-white group-hover:text-violet-300 transition-colors flex items-center gap-2">
+                  <div className="mt-5">
+                    <h4 className="text-lg font-black text-white group-hover:text-violet-200 transition-colors flex items-center justify-between">
                       <span>تفعيل جديد</span>
-                      <ArrowRight size={18} className="text-violet-400 group-hover:translate-x-[-3px] transition-transform" />
+                      <ArrowRight size={18} className="text-violet-400 group-hover:-translate-x-1 transition-transform" />
                     </h4>
-                    <p className="text-xs text-slate-400 mt-1">
-                      توليد مفتاح ترخيص جديد وربطه بجهاز العميل
+                    <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                      توليد مفتاح ترخيص مشفّر وربطه بمعرّف جهاز العميل بالمدة المطلوبة
                     </p>
                   </div>
                 </button>
 
-                {/* زر 2: قائمة العملاء */}
+                {/* بطاقة 2: قائمة العملاء */}
                 <button
                   type="button"
                   onClick={() => {
                     loadClients();
                     setCurrentView('clients');
                   }}
-                  className="group p-6 rounded-2xl bg-gradient-to-br from-cyan-600/20 via-blue-500/10 to-slate-800/90 border-2 border-cyan-500/40 hover:border-cyan-400 hover:shadow-xl hover:shadow-cyan-500/15 transition-all text-right flex flex-col justify-between h-52 cursor-pointer"
+                  className="group relative overflow-hidden p-6 rounded-2xl bg-gradient-to-br from-cyan-600/20 via-[#101c31] to-[#0f1629] border border-cyan-500/35 hover:border-cyan-400/80 hover:shadow-xl hover:shadow-cyan-900/25 transition-all text-right flex flex-col justify-between min-h-[188px] cursor-pointer"
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="w-14 h-14 rounded-2xl bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 flex items-center justify-center group-hover:scale-105 transition-transform">
-                      <Users size={30} />
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="w-13 h-13 p-3 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 text-cyan-300 flex items-center justify-center group-hover:scale-105 transition-transform">
+                      <Users size={26} />
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/25">
-                      {clients.length} عميل
+                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/25">
+                      {clients.length} عميل مسجّل
                     </span>
                   </div>
-                  <div>
-                    <h4 className="text-xl font-black text-white group-hover:text-cyan-300 transition-colors flex items-center gap-2">
-                      <span>قائمة العملاء</span>
-                      <ArrowRight size={18} className="text-cyan-400 group-hover:translate-x-[-3px] transition-transform" />
+                  <div className="mt-5">
+                    <h4 className="text-lg font-black text-white group-hover:text-cyan-200 transition-colors flex items-center justify-between">
+                      <span>سجل العملاء والتراخيص</span>
+                      <ArrowRight size={18} className="text-cyan-400 group-hover:-translate-x-1 transition-transform" />
                     </h4>
-                    <p className="text-xs text-slate-400 mt-1">
-                      عرض التراخيص وحالتها (ساري أو انتهت المدة)
+                    <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+                      متابعة التراخيص السارية والمنتهية مع نسخ المفاتيح أو تجميد وإلغاء الاشتراك
                     </p>
                   </div>
                 </button>
-
               </div>
 
-              {/* قسم إدارة اشتراك وتفعيل هذا الجهاز */}
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-900 via-slate-850 to-slate-900 border border-slate-700/80 space-y-3 shadow-lg">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Laptop size={18} className="text-rose-400 shrink-0" />
-                    <span className="font-bold text-white text-sm">اشتراك وترخيص هذا الجهاز:</span>
-                    {currentMachineLicense?.valid ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span>مفعل (اشتراك ساري)</span>
-                        {currentMachineLicense.isPerpetual ? ' دائم' : currentMachineLicense.expiresAt ? ` (ينتهي ${new Date(currentMachineLicense.expiresAt).toLocaleDateString('ar-EG')})` : ''}
-                      </span>
-                    ) : (
-                      <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
-                        <span>غير مفعل (الاشتراك متوقف أو ملغي)</span>
-                      </span>
-                    )}
+              {/* 3. بطاقة إدارة ترخيص الجهاز الحالي */}
+              <div className="p-5 rounded-2xl bg-[#10182b] border border-slate-800/90 space-y-4 shadow-lg">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/90 pb-3.5">
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <div className="w-9 h-9 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center justify-center text-cyan-400 shrink-0">
+                      <Laptop size={17} />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="font-bold text-white text-sm">اشتراك وترخيص هذا الجهاز</span>
+                        {currentMachineLicense?.valid ? (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 inline-flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                            <span>مفعّل (ساري)</span>
+                            {currentMachineLicense.isPerpetual
+                              ? '• دائم'
+                              : currentMachineLicense.expiresAt
+                              ? `• ينتهي ${new Date(currentMachineLicense.expiresAt).toLocaleDateString('ar-EG')}`
+                              : ''}
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-red-500/15 text-red-300 border border-red-500/35 inline-flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
+                            <span>غير مفعّل</span>
+                          </span>
+                        )}
+                      </div>
+                      {currentMachineId && (
+                        <p className="text-[11px] text-slate-400 font-mono mt-0.5 truncate max-w-md" dir="ltr">
+                          HWID: {currentMachineId}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <button
                     type="button"
                     onClick={handleCopyMid}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-semibold self-start sm:self-auto transition-colors flex items-center gap-1"
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold self-start sm:self-auto transition-colors flex items-center gap-1.5 cursor-pointer border ${
+                      copiedMid
+                        ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                        : 'bg-slate-800/90 hover:bg-slate-700 border-slate-700 text-cyan-300'
+                    }`}
                   >
-                    <Copy size={12} />
+                    {copiedMid ? <Check size={13} /> : <Copy size={13} />}
                     <span>{copiedMid ? 'تم نسخ المعرف' : 'نسخ المعرف'}</span>
                   </button>
                 </div>
 
                 {activateSuccessMsg && (
-                  <div className="p-2.5 rounded-xl bg-emerald-950/80 border border-emerald-500/50 text-emerald-200 text-xs font-bold flex items-center gap-2">
+                  <div className="p-3 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-200 text-xs font-bold flex items-center gap-2">
                     <CheckCircle size={15} className="text-emerald-400 shrink-0" />
                     <span>{activateSuccessMsg}</span>
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  {/* زر إلغاء اشتراك هذا الجهاز */}
-                  <button
-                    type="button"
-                    onClick={handleDeactivateCurrentPc}
-                    disabled={activatingCurrent || !currentMachineLicense?.valid}
-                    className="px-4 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 hover:text-white font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    <XCircle size={15} className="text-red-400" />
-                    <span>إلغاء اشتراك وتفعيل هذا الجهاز</span>
-                  </button>
-
-                  {/* زر تفعيل هذا الجهاز */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {/* الإجراء الإيجابي الأساسي */}
                   <button
                     type="button"
                     onClick={() => {
@@ -788,37 +904,51 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                       setFormError('');
                       setCurrentView('new');
                     }}
-                    className="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-300 hover:text-white font-bold text-xs flex items-center gap-2 transition-all cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-gradient-to-l from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white font-bold text-xs flex items-center gap-2 transition-all shadow-md shadow-violet-950/40 cursor-pointer"
                   >
-                    <Key size={15} className="text-rose-400" />
+                    <Key size={15} />
                     <span>توليد وتفعيل اشتراك جديد لهذا الجهاز</span>
+                  </button>
+
+                  {/* إجراء الإلغاء مفصول بوضوح بلون تحذيري */}
+                  <button
+                    type="button"
+                    onClick={handleDeactivateCurrentPc}
+                    disabled={activatingCurrent || !currentMachineLicense?.valid}
+                    className="px-4 py-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/35 text-red-300 hover:text-red-200 font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    <XCircle size={15} className="text-red-400" />
+                    <span>إلغاء تفعيل هذا الجهاز</span>
                   </button>
                 </div>
               </div>
             </div>
           ) : currentView === 'new' ? (
             /* شاشة تفعيل جديد */
-            <div className="max-w-xl mx-auto space-y-4">
+            <div className="max-w-xl mx-auto p-6 rounded-2xl bg-[#10182b] border border-slate-800/90 shadow-xl space-y-4">
               
-              <div className="border-b border-slate-800 pb-3">
-                <h3 className="text-lg font-black text-white flex items-center gap-2">
-                  <Key className="text-rose-400" size={20} />
+              <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
+                <h3 className="text-base font-black text-white flex items-center gap-2">
+                  <Key className="text-violet-400" size={19} />
                   <span>توليد مفتاح ترخيص جديد</span>
                 </h3>
+                <span className="text-[11px] font-bold text-cyan-400 bg-cyan-500/10 border border-cyan-500/25 px-2.5 py-0.5 rounded-full">
+                  Ed25519 Signed
+                </span>
               </div>
 
               {/* اسم العميل */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-1.5 flex items-center gap-1.5">
-                  <User size={15} className="text-blue-400" />
-                  <span>اسم المستخدم / العميل (للتذكر والمراجعة) <span className="text-rose-400">*</span></span>
+                  <User size={15} className="text-cyan-400" />
+                  <span>اسم المستخدم / العميل (للتذكر والمراجعة) <span className="text-red-400">*</span></span>
                 </label>
                 <input
                   type="text"
                   value={clientName}
                   onChange={(e) => setClientName(e.target.value)}
                   placeholder="مثال: أحمد محمد - فرع المهندسين"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-white text-sm font-bold focus:border-blue-400 outline-none transition-all placeholder:text-slate-500"
+                  className="w-full px-4 py-3 rounded-xl bg-[#090f1d] border border-slate-700/80 text-white text-sm font-bold focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all placeholder:text-slate-500"
                 />
               </div>
 
@@ -826,15 +956,15 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                    <Laptop size={15} className="text-rose-400" />
-                    <span>معرف الجهاز (Machine ID) <span className="text-rose-400">*</span></span>
+                    <Laptop size={15} className="text-violet-400" />
+                    <span>معرف الجهاز (Machine ID) <span className="text-red-400">*</span></span>
                   </label>
-                  <div className="flex items-center gap-2 text-xs">
+                  <div className="flex items-center gap-2.5 text-xs">
                     {currentMachineId && (
                       <button
                         type="button"
                         onClick={() => setMachineId(currentMachineId)}
-                        className="text-rose-400 hover:text-rose-300 font-bold underline"
+                        className="text-cyan-400 hover:text-cyan-300 font-bold underline cursor-pointer"
                       >
                         معرف هذا الجهاز
                       </button>
@@ -849,7 +979,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                           console.error(e);
                         }
                       }}
-                      className="text-slate-400 hover:text-slate-200"
+                      className="text-slate-400 hover:text-slate-200 cursor-pointer"
                     >
                       لصق من الحافظة
                     </button>
@@ -861,14 +991,14 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                   onChange={(e) => setMachineId(e.target.value)}
                   placeholder="ألصق معرف جهاز العميل هنا"
                   dir="ltr"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 text-rose-300 font-mono text-xs font-bold focus:border-rose-400 outline-none transition-all placeholder:text-slate-500"
+                  className="w-full px-4 py-3 rounded-xl bg-[#090f1d] border border-slate-700/80 text-cyan-300 font-mono text-xs font-bold focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 outline-none transition-all placeholder:text-slate-500"
                 />
               </div>
 
               {/* اختيار المدة */}
               <div>
                 <label className="block text-xs font-bold text-slate-300 mb-2 flex items-center gap-1.5">
-                  <Clock size={15} className="text-blue-400" />
+                  <Clock size={15} className="text-cyan-400" />
                   <span>مدة الترخيص (من 30 دقيقة حتى طوال الحياة):</span>
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -877,10 +1007,10 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                       key={dur.value}
                       type="button"
                       onClick={() => setSelectedDuration(dur.value)}
-                      className={`p-2.5 rounded-xl border text-center transition-colors text-xs font-bold ${
+                      className={`p-2.5 rounded-xl border text-center transition-all text-xs font-bold cursor-pointer ${
                         selectedDuration === dur.value
-                          ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs'
-                          : 'bg-slate-800/90 border-slate-700 text-slate-300 hover:border-slate-600'
+                          ? 'bg-violet-600 text-white border-violet-400 shadow-sm shadow-violet-900/40'
+                          : 'bg-[#090f1d] border-slate-700/80 text-slate-300 hover:border-slate-500'
                       }`}
                     >
                       {dur.label}
@@ -900,7 +1030,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <button
                 type="button"
                 onClick={handleOpenPreview}
-                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm transition-colors text-sm flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3.5 bg-gradient-to-l from-violet-600 via-indigo-600 to-cyan-600 hover:from-violet-500 hover:via-indigo-500 hover:to-cyan-500 text-white font-black rounded-xl shadow-lg shadow-violet-950/40 transition-all text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Key size={18} />
                 <span>معاينة وتوليد مفتاح الترخيص</span>
@@ -908,15 +1038,15 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
 
               {/* المفتاح المتولد */}
               {generatedKey && (
-                <div className="p-5 rounded-2xl bg-slate-800/90 border-2 border-rose-500/50 shadow-xl space-y-3.5 animate-scale-in">
+                <div className="p-5 rounded-2xl bg-[#090f1d] border-2 border-emerald-500/45 shadow-xl space-y-3.5 animate-scale-in">
                   <div className="flex items-center justify-between text-xs font-bold text-emerald-400">
                     <span className="flex items-center gap-1.5">
-                      <CheckCircle2 size={16} /> تم التوليد بنجاح وحفظه في قائمة العملاء
+                      <CheckCircle2 size={16} /> تم التوليد بنجاح وحفظه في سجل العملاء
                     </span>
                     <span className="text-slate-300">المدة: {generatedRecord?.durationLabel}</span>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs text-rose-300 break-all select-all leading-relaxed" dir="ltr">
+                  <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-700 font-mono text-xs text-cyan-300 break-all select-all leading-relaxed" dir="ltr">
                     {generatedKey}
                   </div>
 
@@ -924,7 +1054,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     <button
                       type="button"
                       onClick={() => handleCopyKey(generatedKey)}
-                      className="flex-1 py-3 bg-rose-500 hover:bg-rose-400 text-slate-950 font-black rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
+                      className="flex-1 py-3 bg-violet-600 hover:bg-violet-500 text-white font-black rounded-xl text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-95 cursor-pointer"
                     >
                       {copiedKey ? <Check size={16} /> : <Copy size={16} />}
                       <span>{copiedKey ? 'تم النسخ!' : 'نسخ المفتاح'}</span>
@@ -935,7 +1065,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                         type="button"
                         onClick={() => handleActivateCurrentPc(generatedKey)}
                         disabled={activatingCurrent}
-                        className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+                        className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
                       >
                         <CheckCircle2 size={16} />
                         <span>{activatingCurrent ? 'جاري التفعيل...' : 'تفعيل هذا الجهاز فوراً'}</span>
@@ -954,27 +1084,50 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
 
             </div>
           ) : (
-            /* قائمة العملاء - مع عرض ساري (أخضر) أو انتهت المدة (أحمر) */
-            <div className="space-y-4">
+            /* قائمة العملاء - مع تبويبات الفلترة وعرض ساري (أخضر) أو منتهي/ملغي (أحمر) */
+            <div className="max-w-4xl mx-auto space-y-4">
               
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3 border-b border-slate-800 pb-3.5">
                 <div>
-                  <h3 className="text-lg font-black text-white flex items-center gap-2">
-                    <Users className="text-blue-400" size={20} />
-                    <span>قائمة العملاء والتراخيص ({clients.length})</span>
+                  <h3 className="text-base font-black text-white flex items-center gap-2">
+                    <Users className="text-cyan-400" size={19} />
+                    <span>سجل العملاء والتراخيص ({clients.length})</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">عرض حالة كل ترخيص مع إمكانية النسخ والحذف</p>
+                  <p className="text-xs text-slate-400 mt-0.5">إدارة حالة التراخيص مع النسخ الفوري أو التجميد والحذف</p>
                 </div>
 
-                <div className="relative w-full sm:w-60">
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="بحث باسم العميل أو المعرف..."
-                    className="w-full px-3.5 py-2 ps-8 rounded-xl bg-slate-800 border border-slate-700 text-white text-xs font-bold focus:border-blue-400 outline-none"
-                  />
-                  <Search size={14} className="absolute start-2.5 top-2.5 text-slate-400" />
+                <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
+                  <div className="flex items-center gap-1 p-1 rounded-xl bg-[#10182b] border border-slate-800">
+                    {([
+                      { id: 'all', label: `الكل (${clientStats.total})` },
+                      { id: 'active', label: `ساري (${clientStats.active})` },
+                      { id: 'inactive', label: `متوقف (${clientStats.inactive})` },
+                    ] as const).map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setClientFilter(tab.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors cursor-pointer ${
+                          clientFilter === tab.id
+                            ? 'bg-violet-600 text-white'
+                            : 'text-slate-400 hover:text-white'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="relative flex-1 md:w-56">
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="بحث بالاسم أو المعرف..."
+                      className="w-full px-3.5 py-2 ps-8 rounded-xl bg-[#10182b] border border-slate-700/80 text-white text-xs font-bold focus:border-cyan-400 outline-none"
+                    />
+                    <Search size={14} className="absolute start-2.5 top-2.5 text-slate-400" />
+                  </div>
                 </div>
               </div>
 
@@ -1104,20 +1257,20 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
       {/* نافذة التأكيد والمعاينة */}
       {showPreviewModal && (
         <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-scale-in" dir="rtl">
-          <div className="bg-slate-900 border-2 border-rose-500/50 rounded-2xl p-5 max-w-xs w-full shadow-2xl text-slate-100 space-y-4">
+            <div className="bg-[#0e1526] border border-violet-500/45 rounded-2xl p-5 max-w-xs w-full shadow-2xl text-slate-100 space-y-4">
             <div className="text-center">
               <h3 className="text-base font-black text-white">تأكيد توليد المفتاح</h3>
               <p className="text-xs text-slate-400 mt-0.5">يرجى مراجعة البيانات قبل الإصدار</p>
             </div>
 
-            <div className="space-y-2 bg-slate-850 p-3 rounded-xl border border-slate-800 text-xs">
+            <div className="space-y-2 bg-[#090e1a] p-3 rounded-xl border border-slate-800 text-xs">
               <div className="flex justify-between py-0.5">
                 <span className="text-slate-400">العميل:</span>
                 <span className="font-bold text-white">{clientName}</span>
               </div>
               <div className="flex justify-between py-0.5">
                 <span className="text-slate-400">المدة:</span>
-                <span className="font-bold text-rose-400">
+                <span className="font-bold text-cyan-400">
                   {DURATIONS.find(d => d.value === selectedDuration)?.label}
                 </span>
               </div>
@@ -1127,14 +1280,14 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
               <button
                 type="button"
                 onClick={() => setShowPreviewModal(false)}
-                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors"
+                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition-colors cursor-pointer"
               >
                 إلغاء
               </button>
               <button
                 type="button"
                 onClick={handleConfirmGenerate}
-                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-blue-600 hover:from-rose-400 hover:to-blue-500 text-white font-black text-xs transition-all shadow-md active:scale-95"
+                className="flex-1 py-2.5 rounded-xl bg-gradient-to-l from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 text-white font-black text-xs transition-all shadow-md active:scale-95 cursor-pointer"
               >
                 تأكيد التوليد
               </button>
