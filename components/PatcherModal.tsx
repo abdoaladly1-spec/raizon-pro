@@ -1,4 +1,4 @@
-﻿import { PATCHER_ART_DATA_URI, POS_BG_DATA_URI, PATCHER_LOGO_URI } from '../lib/patcherArt';
+﻿import { PATCHER_LOGO_URI } from '../lib/patcherArt';
 import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Shield, 
@@ -23,9 +23,7 @@ import {
   Eye, 
   EyeOff,
   Maximize2,
-  Minimize2,
-  SecurityIcon,
-  UserIcon
+  Minimize2
 } from './Icons';
 import { ConfirmModal } from './ui';
 
@@ -96,6 +94,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [generatedRecord, setGeneratedRecord] = useState<ClientRecord | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
+  const [copiedClientId, setCopiedClientId] = useState<string | null>(null);
   const [copiedMid, setCopiedMid] = useState(false);
   const [activatingCurrent, setActivatingCurrent] = useState(false);
   const [currentMachineLicense, setCurrentMachineLicense] = useState<{
@@ -132,8 +131,8 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
     const bridge = window.procashier;
     if (bridge?.patcherSetWindowSize) {
       if (!isAuthenticated) {
-        // حجم النافذة الخارجية صغير وثابت لا يمكن تكبيره لشاشة الدخول
-        bridge.patcherSetWindowSize({ state: 'login', width: 725, height: 440 });
+        // حجم النافذة الخارجية متناسق وثابت لشاشة الدخول
+        bridge.patcherSetWindowSize({ state: 'login', width: 780, height: 470 });
       } else {
         // بعد تسجيل الدخول: نافذة كبيرة قابلة لتغيير الحجم
         bridge.patcherSetWindowSize({ state: 'dashboard', width: 1100, height: 750 });
@@ -260,11 +259,16 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
     }
   };
 
-  const handleCopyKey = async (keyToCopy: string) => {
+  const handleCopyKey = async (keyToCopy: string, clientId?: string) => {
     try {
       await navigator.clipboard.writeText(keyToCopy);
-      setCopiedKey(true);
-      setTimeout(() => setCopiedKey(false), 2000);
+      if (clientId) {
+        setCopiedClientId(clientId);
+        setTimeout(() => setCopiedClientId(prev => (prev === clientId ? null : prev)), 2000);
+      } else {
+        setCopiedKey(true);
+        setTimeout(() => setCopiedKey(false), 2000);
+      }
     } catch (e) {
       console.error(e);
     }
@@ -335,6 +339,7 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
           setFormError(res.error || 'فشل إلغاء التفعيل');
         }
       } else {
+        localStorage.removeItem('flare_one_license');
         localStorage.removeItem('raizon_license');
         setActivateSuccessMsg('تم إلغاء التفعيل.');
       }
@@ -394,123 +399,196 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
   if (!isOpen) return null;
 
   /* =========================================================================
-     1. شاشة الدخول: النافذة الخارجية والداخلية صغيرة وثابتة لا يمكن تكبيرها
+     1. شاشة الدخول: تصميم Flare One Executive Dark نظيف بدون تداخل أو أيقونات مكسورة
      ========================================================================= */
   if (!isAuthenticated) {
     return (
-      <div 
-        className="fixed inset-0 z-50 flex items-center justify-start select-none bg-cover bg-center overflow-hidden" 
-        style={{ backgroundImage: `url(${POS_BG_DATA_URI})` }}
-        dir="ltr"
+      <div
+        className={`fixed inset-0 z-50 flex items-center justify-center select-none overflow-hidden font-sans ${
+          isPatcherMode ? 'bg-[#060914]' : 'bg-black/80 backdrop-blur-md p-4'
+        }`}
+        dir="rtl"
       >
-        {/* الحاوية المتناسقة على اليسار كما في التصميم تماماً */}
-        <div className="relative z-10 w-full max-w-[340px] ms-6 sm:ms-10 my-auto" dir="rtl">
-          
-          {/* زر إغلاق النافذة */}
+        {/* خلفية Flare One المضيئة مع شبكة تقنية هادئة */}
+        {isPatcherMode && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -top-28 -right-24 w-80 h-80 rounded-full bg-violet-600/20 blur-[90px]" />
+            <div className="absolute -bottom-28 -left-24 w-80 h-80 rounded-full bg-cyan-500/15 blur-[90px]" />
+            <div
+              className="absolute inset-0 opacity-[0.07]"
+              style={{
+                backgroundImage:
+                  'linear-gradient(to right, rgba(148,163,184,0.35) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.35) 1px, transparent 1px)',
+                backgroundSize: '36px 36px',
+              }}
+            />
+          </div>
+        )}
+
+        {/* الحاوية الرئيسية لشاشة الدخول */}
+        <div
+          className={`relative z-10 w-full ${
+            isPatcherMode ? 'h-full' : 'max-w-[740px] rounded-3xl border border-violet-500/25 shadow-[0_25px_70px_rgba(0,0,0,0.85)]'
+          } bg-[#090d1c]/95 overflow-hidden grid grid-cols-1 sm:grid-cols-12`}
+        >
+          {/* زر إغلاق النافذة (في وضع المودال داخل التطبيق) */}
           {!isPatcherMode && (
             <button
               type="button"
               onClick={handleClose}
-              className="absolute -top-9 left-0 p-1.5 rounded-full bg-black/60 hover:bg-red-500/50 text-slate-300 hover:text-red-300 transition-colors"
+              className="absolute top-3.5 left-3.5 z-20 p-2 rounded-xl bg-slate-800/80 hover:bg-red-500/20 border border-slate-700/80 text-slate-300 hover:text-red-300 transition-colors cursor-pointer"
               title="إغلاق"
             >
-              <X size={15} />
+              <X size={16} />
             </button>
           )}
 
-          {/* بطاقة تسجيل الدخول الزجاجية المتناسقة تماماً مع خلفية الكاشير */}
-          <div className="bg-[#13072b]/90 border border-[#432378]/90 rounded-3xl p-6 shadow-[0_15px_50px_rgba(0,0,0,0.9)] space-y-4 backdrop-blur-sm">
-            
-            <div className="text-center pt-1 pb-1">
-              <img 
-                src={PATCHER_LOGO_URI} 
-                alt="Rizon Patcher" 
-                className="w-16 h-16 mx-auto mb-2 drop-shadow-[0_0_15px_rgba(234,179,8,0.45)] hover:scale-105 transition-transform duration-300" 
-              />
-              <h3 className="text-lg font-bold text-white tracking-wide">
-                تسجيل الدخول للوحة التحكم
-              </h3>
+          {/* العمود الأيمن: بطاقة الهوية والشعار الرسمي لباتشر Flare One */}
+          <div className="hidden sm:flex sm:col-span-5 relative flex-col items-center justify-between p-6 bg-gradient-to-br from-[#130b2e] via-[#0c1229] to-[#071525] border-l border-violet-500/20 text-center overflow-hidden">
+            <div className="pointer-events-none absolute -top-16 -left-16 w-48 h-48 rounded-full bg-violet-500/20 blur-3xl" />
+            <div className="pointer-events-none absolute -bottom-16 -right-16 w-48 h-48 rounded-full bg-cyan-500/20 blur-3xl" />
+
+            <div className="relative z-10 w-full flex items-center justify-center">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-[10px] font-bold tracking-wider text-violet-200">
+                <Shield size={12} className="text-cyan-400" />
+                <span>FLARE ONE LICENSE ENGINE</span>
+              </span>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-3.5 pt-1">
-              {/* اسم المستخدم */}
-              <div className="relative">
-                <input
-                  type="text"
-                  value={authUsername}
-                  onChange={(e) => setAuthUsername(e.target.value)}
-                  className="w-full px-3.5 py-2.5 ps-10 rounded-xl bg-[#0c041c]/95 border border-[#4c1d95]/80 text-white text-sm font-semibold focus:border-[#a855f7] focus:ring-2 focus:ring-[#a855f7]/30 outline-none transition-all placeholder:text-slate-500"
-                  placeholder="اسم المستخدم"
-                  dir="ltr"
-                  required
+            <div className="relative z-10 flex flex-col items-center my-auto py-3">
+              <div className="relative mb-3">
+                <div className="absolute inset-0 rounded-3xl bg-gradient-to-tr from-violet-600/40 to-cyan-400/40 blur-xl scale-105" />
+                <img
+                  src={PATCHER_LOGO_URI}
+                  alt="Flare One Patcher"
+                  className="relative w-28 h-28 rounded-3xl object-contain shadow-2xl border border-white/10"
                 />
-                <div className="absolute left-3.5 top-3 pointer-events-none flex items-center justify-center">
-                  <UserIcon size={16} />
-                </div>
               </div>
+              <h2 className="text-lg font-black text-white tracking-tight">باتشر فلير وان</h2>
+              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed max-w-[210px]">
+                بوابة المطور لإصدار وتوثيق وإدارة تراخيص نظام نقاط البيع
+              </p>
+            </div>
 
-              {/* كلمة المرور */}
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={authPassword}
-                  onChange={(e) => setAuthPassword(e.target.value)}
-                  className="w-full px-3.5 py-2.5 ps-10 pe-10 rounded-xl bg-[#0c041c]/95 border border-[#4c1d95]/80 text-white text-sm font-semibold focus:border-[#a855f7] focus:ring-2 focus:ring-[#a855f7]/30 outline-none transition-all placeholder:text-slate-500 tracking-wider"
-                  placeholder="كلمة المرور"
-                  dir="ltr"
-                  required
+            <div className="relative z-10 w-full space-y-1.5 text-[11px] text-slate-300">
+              <div className="flex items-center justify-center gap-2 py-1.5 px-3 rounded-xl bg-white/[0.04] border border-white/[0.07]">
+                <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
+                <span>توقيع رقمي مشفّر Ed25519</span>
+              </div>
+              <div className="flex items-center justify-center gap-2 py-1.5 px-3 rounded-xl bg-white/[0.04] border border-white/[0.07]">
+                <Laptop size={13} className="text-cyan-400 shrink-0" />
+                <span>ربط فوري بمعرّف الجهاز (HWID)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* العمود الأيسر: نموذج تسجيل الدخول النظيف */}
+          <div className="sm:col-span-7 flex flex-col justify-center p-6 sm:p-8 bg-[#0b1022]">
+            <div className="max-w-[340px] w-full mx-auto space-y-5">
+              {/* شعار مصغّر للشاشات الصغيرة فقط */}
+              <div className="flex sm:hidden items-center justify-center">
+                <img
+                  src={PATCHER_LOGO_URI}
+                  alt="Flare One Patcher"
+                  className="w-16 h-16 rounded-2xl object-contain border border-white/10 shadow-lg"
                 />
-                <div className="absolute left-3.5 top-3 pointer-events-none flex items-center justify-center">
-                  <SecurityIcon size={16} />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-3 text-blue-300/60 hover:text-white transition-colors"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
               </div>
 
-              {authError && (
-                <div className="p-2 rounded-xl bg-red-950/80 border border-red-500/60 text-red-200 text-xs flex items-center gap-1.5 shadow-sm">
-                  <AlertCircle size={14} className="shrink-0 text-red-400" />
-                  <span>{authError}</span>
+              <div className="space-y-1 text-right">
+                <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-cyan-400">
+                  <Key size={13} />
+                  <span>مصادقة المطور</span>
                 </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={authBusy}
-                className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-sm transition-colors disabled:opacity-50 text-sm flex items-center justify-center gap-2 cursor-pointer mt-1"
-              >
-                <span>{authBusy ? 'جاري التحقق...' : 'تسجيل الدخول'}</span>
-              </button>
-
-              {/* تذكرني ونسيت كلمة المرور بتناسق كامل مع الصورة */}
-              <div className="flex items-center justify-between text-xs text-slate-300 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setAuthError('لإعادة تعيين كلمة مرور المطور يرجى التواصل مع مدير النظام أو ضبط DEVELOPER_PASSCODE')}
-                  className="text-slate-400 hover:text-blue-300 transition-colors cursor-pointer"
-                >
-                  نسيت كلمة المرور؟
-                </button>
-                <label className="flex items-center gap-1.5 cursor-pointer">
-                  <span>تذكرني</span>
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded bg-[#0c041c] border-[#f97316] text-[#f97316] accent-[#f97316] focus:ring-0 w-3.5 h-3.5 cursor-pointer"
-                  />
-                </label>
+                <h3 className="text-xl font-black text-white">تسجيل الدخول للوحة التحكم</h3>
+                <p className="text-xs text-slate-400">أدخل بيانات المطور للوصول إلى مولّد التراخيص وسجل العملاء</p>
               </div>
-            </form>
 
+              <form onSubmit={handleLogin} className="space-y-3.5">
+                {/* اسم المستخدم */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold text-slate-300">اسم المستخدم</label>
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={authUsername}
+                      onChange={(e) => setAuthUsername(e.target.value)}
+                      className="w-full py-2.5 ps-10 pe-3.5 rounded-xl bg-[#070b18] border border-slate-700/80 text-white text-sm font-semibold focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 outline-none transition-all placeholder:text-slate-500"
+                      placeholder="admin"
+                      dir="ltr"
+                      required
+                    />
+                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                      <User size={16} />
+                    </div>
+                  </div>
+                </div>
+
+                {/* كلمة المرور */}
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold text-slate-300">كلمة مرور المطور</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      className="w-full py-2.5 ps-10 pe-10 rounded-xl bg-[#070b18] border border-slate-700/80 text-white text-sm font-semibold focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 outline-none transition-all placeholder:text-slate-500 tracking-wider"
+                      placeholder="••••••••"
+                      dir="ltr"
+                      autoFocus
+                      required
+                    />
+                    <div className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400">
+                      <Lock size={16} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      title={showPassword ? 'إخفاء' : 'إظهار'}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </div>
+
+                {authError && (
+                  <div className="p-2.5 rounded-xl bg-red-950/70 border border-red-500/50 text-red-200 text-xs flex items-center gap-2">
+                    <AlertCircle size={15} className="shrink-0 text-red-400" />
+                    <span className="leading-snug">{authError}</span>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={authBusy}
+                  className="w-full py-3 bg-gradient-to-l from-violet-600 via-indigo-600 to-cyan-600 hover:from-violet-500 hover:via-indigo-500 hover:to-cyan-500 text-white font-black rounded-xl shadow-lg shadow-violet-900/30 transition-all disabled:opacity-50 text-sm flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
+                >
+                  <Shield size={16} />
+                  <span>{authBusy ? 'جاري التحقق الآمن...' : 'تسجيل الدخول'}</span>
+                </button>
+
+                <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
+                  <label className="flex items-center gap-2 cursor-pointer hover:text-slate-200 transition-colors">
+                    <input
+                      type="checkbox"
+                      checked={rememberMe}
+                      onChange={(e) => setRememberMe(e.target.checked)}
+                      className="rounded bg-[#070b18] border-slate-600 text-violet-500 accent-violet-500 focus:ring-0 w-3.5 h-3.5 cursor-pointer"
+                    />
+                    <span>تذكرني</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setAuthError('لإعادة تعيين كلمة مرور المطور يرجى التواصل مع مدير النظام أو ضبط DEVELOPER_PASSCODE')}
+                    className="text-slate-400 hover:text-cyan-300 transition-colors cursor-pointer"
+                  >
+                    نسيت كلمة المرور؟
+                  </button>
+                </div>
+              </form>
+            </div>
           </div>
         </div>
-
       </div>
     );
   }
@@ -528,8 +606,8 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
           <div className="flex items-center gap-3">
             <img 
               src={PATCHER_LOGO_URI} 
-              alt="Rizon Patcher" 
-              className="w-10 h-10 rounded-xl object-cover border border-slate-700" 
+              alt="Flare One Patcher" 
+              className="w-10 h-10 rounded-xl object-contain border border-violet-500/30 bg-[#0b0f20]" 
             />
             <div>
               <h2 className="text-base font-black text-white flex items-center gap-2">
@@ -599,20 +677,20 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     setFormError('');
                     setCurrentView('new');
                   }}
-                  className="group p-6 rounded-2xl bg-gradient-to-br from-rose-600/20 via-rose-500/10 to-slate-800 border-2 border-rose-500/40 hover:border-rose-400 hover:shadow-xl hover:shadow-amber-500/15 transition-all text-right flex flex-col justify-between h-56 cursor-pointer"
+                  className="group p-6 rounded-2xl bg-gradient-to-br from-violet-600/20 via-indigo-500/10 to-slate-800/90 border-2 border-violet-500/40 hover:border-violet-400 hover:shadow-xl hover:shadow-violet-500/15 transition-all text-right flex flex-col justify-between h-52 cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div className="w-14 h-14 rounded-2xl bg-violet-500/20 border border-violet-500/30 text-violet-300 flex items-center justify-center group-hover:scale-105 transition-transform">
                       <PlusCircle size={30} />
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-violet-500/20 text-violet-200 border border-violet-400/25">
                       فوري
                     </span>
                   </div>
                   <div>
-                    <h4 className="text-xl font-black text-white group-hover:text-rose-300 transition-colors flex items-center gap-2">
+                    <h4 className="text-xl font-black text-white group-hover:text-violet-300 transition-colors flex items-center gap-2">
                       <span>تفعيل جديد</span>
-                      <ArrowRight size={18} className="text-rose-400 group-hover:translate-x-[-3px] transition-transform" />
+                      <ArrowRight size={18} className="text-violet-400 group-hover:translate-x-[-3px] transition-transform" />
                     </h4>
                     <p className="text-xs text-slate-400 mt-1">
                       توليد مفتاح ترخيص جديد وربطه بجهاز العميل
@@ -627,20 +705,20 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                     loadClients();
                     setCurrentView('clients');
                   }}
-                  className="group p-6 rounded-2xl bg-gradient-to-br from-blue-600/20 via-blue-500/10 to-slate-800 border-2 border-blue-500/40 hover:border-blue-400 hover:shadow-xl hover:shadow-purple-500/15 transition-all text-right flex flex-col justify-between h-56 cursor-pointer"
+                  className="group p-6 rounded-2xl bg-gradient-to-br from-cyan-600/20 via-blue-500/10 to-slate-800/90 border-2 border-cyan-500/40 hover:border-cyan-400 hover:shadow-xl hover:shadow-cyan-500/15 transition-all text-right flex flex-col justify-between h-52 cursor-pointer"
                 >
                   <div className="flex items-center justify-between">
-                    <div className="w-14 h-14 rounded-2xl bg-blue-500/20 border border-blue-500/30 text-blue-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                    <div className="w-14 h-14 rounded-2xl bg-cyan-500/20 border border-cyan-500/30 text-cyan-300 flex items-center justify-center group-hover:scale-105 transition-transform">
                       <Users size={30} />
                     </div>
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/20 text-blue-300">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/25">
                       {clients.length} عميل
                     </span>
                   </div>
                   <div>
-                    <h4 className="text-xl font-black text-white group-hover:text-blue-300 transition-colors flex items-center gap-2">
+                    <h4 className="text-xl font-black text-white group-hover:text-cyan-300 transition-colors flex items-center gap-2">
                       <span>قائمة العملاء</span>
-                      <ArrowRight size={18} className="text-blue-400 group-hover:translate-x-[-3px] transition-transform" />
+                      <ArrowRight size={18} className="text-cyan-400 group-hover:translate-x-[-3px] transition-transform" />
                     </h4>
                     <p className="text-xs text-slate-400 mt-1">
                       عرض التراخيص وحالتها (ساري أو انتهت المدة)
@@ -967,11 +1045,16 @@ export const PatcherModal: React.FC<PatcherModalProps> = ({ isOpen, onClose, onA
                         <div className="flex items-center gap-2 shrink-0">
                           <button
                             type="button"
-                            onClick={() => handleCopyKey(client.licenseKey)}
-                            className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                            onClick={() => handleCopyKey(client.licenseKey, client.id)}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                              copiedClientId === client.id
+                                ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-500/40'
+                                : 'bg-violet-500/20 hover:bg-violet-500/30 text-violet-200'
+                            }`}
                             title="نسخ مفتاح الترخيص"
                           >
-                            <Copy size={14} /> نسخ المفتاح
+                            {copiedClientId === client.id ? <Check size={14} /> : <Copy size={14} />}
+                            <span>{copiedClientId === client.id ? 'تم النسخ!' : 'نسخ المفتاح'}</span>
                           </button>
 
                           <button type="button" onClick={() => handleToggleClientStatus(client.id)} className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${client.status === "revoked" ? "bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300" : "bg-red-500/20 hover:bg-red-500/30 text-red-300"}`} title={client.status === "revoked" ? "إعادة تفعيل الاشتراك" : "إلغاء الاشتراك"}>{client.status === "revoked" ? <CheckCircle size={14} /> : <XCircle size={14} />}<span>{client.status === "revoked" ? "تفعيل" : "إلغاء"}</span></button>
