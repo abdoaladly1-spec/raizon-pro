@@ -924,9 +924,9 @@ const MainContent = () => {
             })()}
 
             {/* Content Area */}
-            <div className="flex-1 overflow-auto p-5 relative flex flex-col bg-slate-50 dark:bg-slate-900/95">
+            <div className="flex-1 overflow-auto p-4 lg:p-5 relative flex flex-col bg-slate-50 dark:bg-slate-900/95">
                  {/* Page Transition Wrapper */}
-                 <div className="max-w-7xl mx-auto w-full animate-fade-in-up flex-1">
+                 <div className="max-w-[1680px] mx-auto w-full animate-fade-in-up flex-1">
                     <ErrorBoundary onReset={() => setActiveTab('dashboard')}>
                         <Suspense fallback={<PageLoader />}>
                             {renderContent()}
