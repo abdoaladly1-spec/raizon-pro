@@ -1,6 +1,7 @@
 ﻿/* صفحة سجل الفواتير والمبيعات مع المعاينة التفصيلية ودعم الموبايل — فلير وان Flare One */
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { escapeHtml } from '../lib/escapeHtml';
 import {
     FileText,
     Users,
@@ -273,30 +274,91 @@ export const InvoicesList = () => {
         const printWindow = window.open('', '', 'width=800,height=600');
         if (!printWindow) return;
 
-        const tableContent = document.getElementById('invoices-table')?.outerHTML;
+        const rowsHtml = filtered.map((inv) => {
+            const dStr = (inv.date || '').slice(0, 10);
+            const tStr = inv.time ? ` ${inv.time}` : '';
+            const statusText = inv.status === 'cancelled'
+                ? (language === 'ar' ? 'ملغاة' : 'Cancelled')
+                : inv.status === 'returned'
+                    ? (language === 'ar' ? 'مرتجع' : 'Returned')
+                    : (language === 'ar' ? 'مكتملة' : 'Completed');
+            const payText = inv.paymentMethod === 'cash'
+                ? (language === 'ar' ? 'نقدي' : 'Cash')
+                : inv.paymentMethod === 'card'
+                    ? (language === 'ar' ? 'شبكة/بطاقة' : 'Card')
+                    : inv.paymentMethod === 'debt'
+                        ? (language === 'ar' ? 'آجل' : 'Debt')
+                        : (inv.paymentMethod || '—');
+            const staffName = inv.staffName || state.staff.find(s => s.id === inv.staffId)?.name || '—';
+            const totalVal = Number(inv.total || 0);
+            return `
+                <tr>
+                    <td class="num">#${inv.id}</td>
+                    <td dir="ltr" class="date">${dStr}${tStr}</td>
+                    <td>${escapeHtml(inv.customerName || '—')}</td>
+                    <td>${escapeHtml(staffName)}</td>
+                    <td>${escapeHtml(payText)}</td>
+                    <td>${escapeHtml(statusText)}</td>
+                    <td class="num bold">${totalVal.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${escapeHtml(t('currency'))}</td>
+                </tr>
+            `;
+        }).join('');
 
-        if (!tableContent) {
-            addToast(t('table_not_found'), 'error');
-            printWindow.close();
-            return;
-        }
+        const totalSum = filtered
+            .filter(i => i.status !== 'cancelled')
+            .reduce((acc, i) => acc + Number(i.total || 0), 0);
 
         const html = `
+            <!doctype html>
             <html dir="${language === 'ar' ? 'rtl' : 'ltr'}">
             <head>
+                <meta charset="utf-8" />
                 <title>${t('invoices_list_title')}</title>
                 <style>
-                    body { font-family: system-ui, -apple-system, sans-serif; padding: 20px; }
-                    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-                    th, td { border: 1px solid #ddd; padding: 8px; text-align: ${language === 'ar' ? 'right' : 'left'}; }
-                    th { background-color: #f2f2f2; }
-                    h2 { text-align: center; }
-                    button { display: none !important; }
+                    @page { size: A4; margin: 12mm; }
+                    body { font-family: 'Cairo', 'Tahoma', Arial, sans-serif; padding: 16px; color: #0f172a; background: #fff; font-size: 12px; }
+                    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
+                    .header h2 { margin: 0; font-size: 18px; }
+                    .meta { font-size: 11px; color: #475569; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+                    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: ${language === 'ar' ? 'right' : 'left'}; }
+                    th { background-color: #f1f5f9; font-weight: 800; color: #0f172a; }
+                    tbody tr:nth-child(even) { background-color: #f8fafc; }
+                    tfoot td { background-color: #ecfdf5; font-weight: 800; border-top: 2px solid #10b981; }
+                    .num { font-family: monospace; white-space: nowrap; }
+                    .date { font-family: monospace; font-size: 11px; white-space: nowrap; }
+                    .bold { font-weight: 800; }
                 </style>
             </head>
             <body>
-                <h2>${t('invoices')}</h2>
-                ${tableContent}
+                <div class="header">
+                    <div>
+                        <h2>${language === 'ar' ? 'تقرير المبيعات والفواتير' : 'Sales & Invoices Report'} — ${escapeHtml(activeBranch?.name || state.settings.storeName || 'Flare One')}</h2>
+                        <div class="meta">${language === 'ar' ? 'تاريخ التصدير:' : 'Exported:'} ${new Date().toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US')} • ${language === 'ar' ? 'عدد الفواتير:' : 'Count:'} ${filtered.length}</div>
+                    </div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>${language === 'ar' ? 'رقم الفاتورة' : 'Invoice #'}</th>
+                            <th>${language === 'ar' ? 'التاريخ' : 'Date'}</th>
+                            <th>${language === 'ar' ? 'العميل' : 'Customer'}</th>
+                            <th>${language === 'ar' ? 'الموظف' : 'Staff'}</th>
+                            <th>${language === 'ar' ? 'طريقة الدفع' : 'Payment'}</th>
+                            <th>${language === 'ar' ? 'الحالة' : 'Status'}</th>
+                            <th>${language === 'ar' ? 'الإجمالي' : 'Total'}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml || `<tr><td colspan="7" style="text-align:center;padding:16px;">${language === 'ar' ? 'لا توجد فواتير' : 'No invoices'}</td></tr>`}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="6">${language === 'ar' ? 'إجمالي المبيعات (بدون الملغاة)' : 'Total Sales (excl. cancelled)'}</td>
+                            <td class="num">${totalSum.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${escapeHtml(t('currency'))}</td>
+                        </tr>
+                    </tfoot>
+                </table>
             </body>
             </html>
         `;
