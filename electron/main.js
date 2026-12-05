@@ -192,8 +192,8 @@ async function maybeStartServer() {
 function createWindow() {
   const isPatcher = process.argv.includes('--patcher');
   const win = new BrowserWindow({
-    width: isPatcher ? 780 : 1200,
-    height: isPatcher ? 470 : 800,
+    width: isPatcher ? 820 : 1200,
+    height: isPatcher ? 500 : 800,
     resizable: !isPatcher,
     maximizable: !isPatcher,
     webPreferences: {
