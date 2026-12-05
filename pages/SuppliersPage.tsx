@@ -300,7 +300,7 @@ export const SuppliersPage = () => {
       return;
     }
 
-    const locId = receiveForm.locationId || state.locations[0]?.id || 'main';
+    const locId = receiveForm.locationId || state.settings.currentLocationId || state.locations[0]?.id || '1';
     const locName = state.locations.find(l => l.id === locId)?.name || 'الفرع الرئيسي';
     const totalLineCost = qty * cost;
 
@@ -381,7 +381,7 @@ export const SuppliersPage = () => {
       costPrice: 0,
       sellingPrice: 0,
       paymentStatus: 'credit',
-      locationId: state.locations[0]?.id || '',
+      locationId: state.settings.currentLocationId || state.locations[0]?.id || '',
       invoiceNumber: '',
       date: new Date().toISOString().split('T')[0],
       notes: '',
@@ -543,7 +543,7 @@ export const SuppliersPage = () => {
                     costPrice: Number(availableProducts[0]?.cost ?? availableProducts[0]?.costPrice ?? 0),
                     sellingPrice: Number(availableProducts[0]?.price ?? 0),
                     paymentStatus: 'credit',
-                    locationId: state.locations[0]?.id || '',
+                    locationId: state.settings.currentLocationId || state.locations[0]?.id || '',
                     invoiceNumber: '',
                     date: new Date().toISOString().split('T')[0],
                     notes: '',
@@ -748,7 +748,7 @@ export const SuppliersPage = () => {
                     costPrice: Number(availableProducts[0]?.cost ?? availableProducts[0]?.costPrice ?? 0),
                     sellingPrice: Number(availableProducts[0]?.price ?? 0),
                     paymentStatus: 'credit',
-                    locationId: state.locations[0]?.id || '',
+                    locationId: state.settings.currentLocationId || state.locations[0]?.id || '',
                     invoiceNumber: '',
                     date: new Date().toISOString().split('T')[0],
                     notes: '',

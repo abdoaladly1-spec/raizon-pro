@@ -21,6 +21,7 @@ import {
 } from '../lib/supabaseSync';
 import { normalizePhone } from '../lib/phoneUtils';
 import { toIsoDate, timeStringToMinutes } from '../lib/dates';
+import { normalizePhoneKey } from '../lib/customerMatch';
 import { buildPrintIdentity } from '../lib/printDesign';
 import { idbGet, idbSet, idbRemove } from '../lib/idb';
 import { makePasswordRecord, makePinRecord, verifySecret } from '../lib/crypto';
@@ -1978,6 +1979,86 @@ export const AppProvider = ({ children }: any) => {
   const latestStateRef = useRef<AppState>(state);
   latestStateRef.current = state;
 
+  // مولّد معرّفات عملاء فريد أحادي التصاعد (يبدأ فوق 100,000 ومربوط بالوقت لمنع أي تصادم مع الفواتير القديمة أو بين الأجهزة)
+  const allocateNextCustomerId = (s: AppState, extraCustomers?: Customer[]): number => {
+      let maxId = 100000;
+      try {
+          const saved = Number(localStorage.getItem('flare_max_customer_id') || '0');
+          if (Number.isFinite(saved) && saved > maxId) maxId = saved;
+      } catch {}
+      const bump = (v: unknown) => {
+          const n = Number(v);
+          if (Number.isFinite(n) && n > maxId) maxId = n;
+      };
+      (s.customers || []).forEach(c => bump(c.id));
+      (extraCustomers || []).forEach(c => bump(c.id));
+      (s.invoices || []).forEach(i => bump(i.customerId));
+      (s.heldInvoices || []).forEach(i => bump(i.customerId));
+      (s.customerPayments || []).forEach(p => bump(p.customerId));
+      (s.returns || []).forEach(r => bump(r.customerId));
+      (s.reservations || []).forEach(r => bump(r.customerId));
+      // بذرة زمنية (6-7 أرقام) تمنع تكرار نفس المعرّف حتى بعد مسح التخزين المحلي أو الإضافة من فرع آخر
+      const timeSeed = 100000 + (Math.floor(Date.now() / 1000) % 8900000);
+      const nextId = Math.max(maxId + 1, timeSeed);
+      try { localStorage.setItem('flare_max_customer_id', String(nextId)); } catch {}
+      return nextId;
+  };
+
+  // تصحيح تلقائي آمن: فصل أي عميل تصادم معرّفه القديم (< 100000) مع فواتير تاريخية تحمل أسماء عملاء آخرين
+  useEffect(() => {
+      setState(prev => {
+          const customers = prev.customers || [];
+          const invoices = prev.invoices || [];
+          if (customers.length === 0 || invoices.length === 0) return prev;
+          let changed = false;
+          const workingCustomers = [...customers];
+          let nextInvoices = invoices;
+          let nextPayments = prev.customerPayments || [];
+          const norm = (s?: string) => (s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+          const fixedCustomers = workingCustomers.map(c => {
+              const cid = Number(c.id) || 0;
+              if (cid <= 0 || cid >= 100000) return c;
+              const sameIdInvoices = nextInvoices.filter(i => Number(i.customerId) === cid);
+              if (sameIdInvoices.length === 0) return c;
+              const cName = norm(c.name);
+              if (!cName) return c;
+              const hasForeignInvoices = sameIdInvoices.some(i => {
+                  const iName = norm(i.customerName);
+                  return iName !== '' && iName !== cName;
+              });
+              if (!hasForeignInvoices) return c;
+
+              changed = true;
+              const freshId = allocateNextCustomerId(prev, workingCustomers);
+              const updated = { ...c, id: freshId };
+              workingCustomers.push(updated);
+              // نقل الفواتير والسدادات التي تحمل نفس اسم هذا العميل فقط إلى معرّفه الفريد الجديد
+              nextInvoices = nextInvoices.map(i =>
+                  Number(i.customerId) === cid && norm(i.customerName) === cName
+                      ? { ...i, customerId: freshId }
+                      : i
+              );
+              nextPayments = nextPayments.map(p =>
+                  Number(p.customerId) === cid && norm(p.customerName) === cName
+                      ? { ...p, customerId: freshId }
+                      : p
+              );
+              return updated;
+          });
+          if (!changed) return prev;
+          const nextState = {
+              ...prev,
+              customers: fixedCustomers,
+              invoices: nextInvoices,
+              customerPayments: nextPayments
+          };
+          persistStateNow(nextState);
+          return nextState;
+      });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const persistStateNow = (targetState: AppState) => {
       let raw: string | null = null;
       try {
@@ -2215,10 +2296,11 @@ export const AppProvider = ({ children }: any) => {
           if (prev.invoices.some(i => (i as any).client_key === inv.client_key || i.uid === inv.client_key || (String(i.id) === String(inv.invoice_number) && String(i.locationId || '1') === String(inv.branch_id || '1')))) {
             return prev;
           }
+          const nextInvId = prev.invoices.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0) + 1;
           const mappedInvoice: Invoice = {
-            id: Number(inv.invoice_number) || prev.invoices.length + 1,
+            id: Number(inv.invoice_number) || nextInvId,
             uid: inv.client_key,
-            customerId: inv.customer_id || '',
+            customerId: Number(inv.customer_id) || 0,
             customerName: inv.customer_name || '',
             branchName: inv.branch_name || '',
             locationId: inv.branch_id || undefined,
@@ -2331,7 +2413,7 @@ export const AppProvider = ({ children }: any) => {
                 });
               }
             } else if (cleanN) {
-              const newCustId = nextCustomers.length > 0 ? Math.max(...nextCustomers.map(c => c.id || 0)) + 1 : 1;
+              const newCustId = allocateNextCustomerId(prev, nextCustomers);
               nextCustomers.push({
                 id: newCustId,
                 name: cleanN,
@@ -2428,9 +2510,9 @@ export const AppProvider = ({ children }: any) => {
       }
     }, effectiveUrl, effectiveKey);
 
-    // سحب ومزامنة دورية للحجوزات كل 20 ثانية لضمان استلام أي حجز جديد من الويب والموبايل فوراً
-    const reservationsInterval = setInterval(() => {
-      if (!isMounted) return;
+    // سحب احتياطي للحجوزات كل 5 دقائق (الاعتماد الأساسي على Realtime اللحظي) مع التوقف عند إخفاء النافذة
+    const pullRecentReservations = () => {
+      if (!isMounted || document.hidden) return;
       pullReservationsFromSupabase(effectiveUrl, effectiveKey).then(res => {
         if (isMounted && res.ok && res.reservations.length > 0) {
           setState(prev => {
@@ -2489,11 +2571,17 @@ export const AppProvider = ({ children }: any) => {
           });
         }
       }).catch(() => {});
-    }, 20000);
+    };
+    const reservationsInterval = setInterval(pullRecentReservations, 300000);
+    const onVisibility = () => {
+      if (!document.hidden) pullRecentReservations();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
       isMounted = false;
       clearInterval(reservationsInterval);
+      document.removeEventListener('visibilitychange', onVisibility);
       unsub();
     };
   }, [state.settings.supabaseUrl, state.settings.supabaseKey]);
@@ -2535,10 +2623,10 @@ export const AppProvider = ({ children }: any) => {
 
   useEffect(() => {
       notifySyncStatus();
-      const run = () => {
-          flushQueue(serverConfigRef.current).catch(() => undefined);
-          // طابور المرتجعات: يعتمد السجلات المعلّقة (200) أو يرفضها نهائياً مع رسالة
-          flushReturnQueue(serverConfigRef.current).then(hdndleReturnFlush).catch(() => undefined);
+      const run = async () => {
+          await flushQueue(serverConfigRef.current).catch(() => undefined);
+          // طابور المرتجعات: يعمل دائماً بعد مزامنة الفواتير لضمان وجود الفاتورة الأصلية على السيرفر
+          await flushReturnQueue(serverConfigRef.current).then(hdndleReturnFlush).catch(() => undefined);
       };
       const timer = setTimeout(run, 2000);
       const interval = setInterval(run, 20000);
@@ -2735,22 +2823,26 @@ export const AppProvider = ({ children }: any) => {
   const addClosingReport = (report: ClosingReport) => {
     const locId = report.locationId || state.settings.currentLocationId || '1';
     const nextOpening = typeof report.retainedInDrawer === 'number' ? report.retainedInDrawer : report.actualCash;
-    setState(prev => ({
-      ...prev,
-      closingReports: [{ ...report, locationId: locId }, ...prev.closingReports],
-      settings: {
-        ...prev.settings,
-        cashDrawerOpening: nextOpening,
-        manualOpeningDate: undefined,
-        branchDrawerOpenings: {
-          ...(prev.settings.branchDrawerOpenings || {}),
-          [locId]: {
-            cashDrawerOpening: nextOpening,
-            manualOpeningDate: undefined
+    setState(prev => {
+      const nextState: AppState = {
+        ...prev,
+        closingReports: [{ ...report, locationId: locId }, ...prev.closingReports],
+        settings: {
+          ...prev.settings,
+          cashDrawerOpening: nextOpening,
+          manualOpeningDate: undefined,
+          branchDrawerOpenings: {
+            ...(prev.settings.branchDrawerOpenings || {}),
+            [locId]: {
+              cashDrawerOpening: nextOpening,
+              manualOpeningDate: undefined
+            }
           }
         }
-      }
-    }));
+      };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const stAr = report.status === 'matched' ? 'متطابق بدون عجز أو زيادة' : (report.status === 'shortage' ? `يوجد عجز بقيمة ${Math.abs(report.difference || 0)} ج.م` : `يوجد فائض بقيمة ${report.difference || 0} ج.م`);
     addAuditLog(
       'Closing',
@@ -3377,12 +3469,20 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const addLocation = (location: Location) => {
-    setState(prev => ({ ...prev, locations: [...prev.locations, location] }));
+    setState(prev => {
+      const nextState = { ...prev, locations: [...prev.locations, location] };
+      persistStateNow(nextState);
+      return nextState;
+    });
     void pushBranchToSupabase(location, state.settings.supabaseUrl, state.settings.supabaseKey);
   };
 
   const updateLocation = (location: Location) => {
-    setState(prev => ({ ...prev, locations: prev.locations.map(l => l.id === location.id ? location : l) }));
+    setState(prev => {
+      const nextState = { ...prev, locations: prev.locations.map(l => l.id === location.id ? location : l) };
+      persistStateNow(nextState);
+      return nextState;
+    });
     void pushBranchToSupabase(location, state.settings.supabaseUrl, state.settings.supabaseKey);
   };
 
@@ -3528,7 +3628,14 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const addInvoice = (invoiceData: Omit<Invoice, 'id'>) => {
-    const newId = state.invoices.reduce((max, inv) => Math.max(max, Number(inv.id) || 0), 0) + 1;
+    const savedMaxInv = (() => {
+      try { return Number(localStorage.getItem('flare_max_invoice_id') || '0') || 0; } catch { return 0; }
+    })();
+    const newId = Math.max(
+      savedMaxInv,
+      state.invoices.reduce((max, inv) => Math.max(max, Number(inv.id) || 0), 0)
+    ) + 1;
+    try { localStorage.setItem('flare_max_invoice_id', String(newId)); } catch {}
     const saleLoc = String(invoiceData.locationId || state.settings.currentLocationId || state.locations?.[0]?.id || '1');
     const newInvoice: Invoice = { 
       ...invoiceData, 
@@ -4000,9 +4107,17 @@ export const AppProvider = ({ children }: any) => {
     const refundParts = (input.refundParts || [])
       .map(p => ({ method: p.method, amount: round2(Number(p.amount) || 0) }))
       .filter(p => PAYMENT_KINDS.includes(p.method) && p.amount > 0) as PaymentPart[];
+    const savedMaxRet = (() => {
+      try { return Number(localStorage.getItem('flare_max_return_id') || '0') || 0; } catch { return 0; }
+    })();
+    const nextRetId = Math.max(
+      savedMaxRet,
+      state.returns.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0)
+    ) + 1;
+    try { localStorage.setItem('flare_max_return_id', String(nextRetId)); } catch {}
     const record: ReturnRecord = {
       uid,
-      id: state.returns.reduce((m, r) => Math.max(m, Number(r.id) || 0), 0) + 1,
+      id: nextRetId,
       invoiceUid: invoice.uid || String(invoice.id),
       invoiceId: invoice.id,
       items: validation.items,
@@ -4041,16 +4156,22 @@ export const AppProvider = ({ children }: any) => {
       return nextState;
     });
 
-    if (state.settings.serverUrl) {
-      try {
-        enqueueReturn(buildReturnPayload(record, invoice, state.settings));
-        void flushReturnQueue({
-          url: state.settings.serverUrl || 'http://127.0.0.1:8087',
-          apiKey: state.settings.serverApiKey || '',
-        }).then(hdndleReturnFlush);
-      } catch (e) {
-        console.error('return sync enqueue failed', e);
-      }
+    const syncCfg: ServerConfig = {
+      url: state.settings.serverUrl || 'http://127.0.0.1:8087',
+      apiKey: state.settings.serverApiKey || '',
+    };
+    try {
+      // ضمان وجود الفاتورة الأصلية على السيرفر أولاً (idempotent) قبل إرسال المرتجع حتى لا يرجع 404
+      const origCustomer = state.customers.find(c => c.id === invoice.customerId);
+      enqueueInvoice(buildInvoicePayload(invoice, origCustomer, state.settings));
+      enqueueReturn(buildReturnPayload(record, invoice, state.settings));
+      void flushQueue(syncCfg)
+        .catch(() => undefined)
+        .then(() => flushReturnQueue(syncCfg))
+        .then(hdndleReturnFlush)
+        .catch(err => console.error('return sync flush failed', err));
+    } catch (e) {
+      console.error('return sync enqueue failed', e);
     }
 
     addAuditLog(
@@ -4240,9 +4361,12 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const addCustomer = (customerDdtd: Omit<Customer, 'id' | 'totalSpent' | 'lastVisit' | 'loyaltyPoints' | 'tier'>) => {
-    // منع التكرار: لو نفس الرقم مسجَّل مسبقاً نعيد المعرّف القديم (ونحدّث الاسم إن تغيّر)
+    // منع التكرار: توحيد رقم الهاتف (إزالة المسافات والشرطات ومفتاح الدولة +20) قبل المطابقة
     const phone = (customerDdtd as any).phone || '';
-    const existing = phone ? state.customers.find(c => c.phone === phone) : undefined;
+    const phoneKey = normalizePhoneKey(phone);
+    const existing = phoneKey
+      ? state.customers.find(c => normalizePhoneKey(c.phone) === phoneKey)
+      : undefined;
     if (existing) {
       if (customerDdtd.name && customerDdtd.name !== existing.name) {
         const updated: Customer = { ...existing, name: customerDdtd.name, lastVisit: new Date().toISOString() };
@@ -4254,7 +4378,7 @@ export const AppProvider = ({ children }: any) => {
       }
       return existing.id;
     }
-    const newId = (state.customers || []).reduce((m, c) => Math.max(m, Number(c.id) || 0), 0) + 1;
+    const newId = allocateNextCustomerId(state);
     const newCustomer: Customer = {
       ...customerDdtd,
       id: newId,
@@ -4262,10 +4386,14 @@ export const AppProvider = ({ children }: any) => {
       lastVisit: new Date().toISOString(),
       loyaltyPoints: 0
     };
-    setState(prev => ({
-      ...prev,
-      customers: [...prev.customers, newCustomer]
-    }));
+    setState(prev => {
+      const nextState = {
+        ...prev,
+        customers: [...prev.customers, newCustomer]
+      };
+      persistStateNow(nextState);
+      return nextState;
+    });
     addAuditLog(
       'Customer',
       `Added customer: ${customerDdtd.name}`,
@@ -4277,10 +4405,14 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const updateCustomer = (customer: Customer) => {
-    setState(prev => ({
-      ...prev,
-      customers: prev.customers.map(c => c.id === customer.id ? customer : c)
-    }));
+    setState(prev => {
+      const nextState = {
+        ...prev,
+        customers: prev.customers.map(c => c.id === customer.id ? customer : c)
+      };
+      persistStateNow(nextState);
+      return nextState;
+    });
     addAuditLog(
       'Customer',
       `Updated customer: ${customer.name}`,
@@ -4293,10 +4425,18 @@ export const AppProvider = ({ children }: any) => {
   const deleteCustomer = (id: number) => {
     const cust = state.customers.find(c => c.id === id);
     const cName = cust?.name || `#${id}`;
-    setState(prev => ({
-      ...prev,
-      customers: prev.customers.filter(c => c.id !== id)
-    }));
+    try {
+      const prevMax = Number(localStorage.getItem('flare_max_customer_id') || '0');
+      if (Number(id) > prevMax) localStorage.setItem('flare_max_customer_id', String(Number(id)));
+    } catch {}
+    setState(prev => {
+      const nextState = {
+        ...prev,
+        customers: prev.customers.filter(c => c.id !== id)
+      };
+      persistStateNow(nextState);
+      return nextState;
+    });
     addAuditLog(
       'Customer',
       `Deleted customer #${id}`,
@@ -4654,7 +4794,11 @@ export const AppProvider = ({ children }: any) => {
       }
     }
 
-    setState(prev => ({ ...prev, reservations: [...prev.reservations, reservation] }));
+    setState(prev => {
+      const nextState = { ...prev, reservations: [...prev.reservations, reservation] };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const cloudAcc = getCloudAccount();
     const effectiveUrl = state.settings.supabaseUrl || cloudAcc?.supabaseUrl || DEFAULT_SUPABASE_URL;
     const effectiveKey = state.settings.supabaseKey || cloudAcc?.supabaseKey || DEFAULT_SUPABASE_ANON_KEY;
@@ -4731,10 +4875,14 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const deleteReservation = (id: string) => {
-    setState(prev => ({
-      ...prev,
-      reservations: prev.reservations.filter(r => String(r.id) !== String(id))
-    }));
+    setState(prev => {
+      const nextState = {
+        ...prev,
+        reservations: prev.reservations.filter(r => String(r.id) !== String(id))
+      };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const cloudAcc = getCloudAccount();
     const effectiveUrl = state.settings.supabaseUrl || cloudAcc?.supabaseUrl || DEFAULT_SUPABASE_URL;
     const effectiveKey = state.settings.supabaseKey || cloudAcc?.supabaseKey || DEFAULT_SUPABASE_ANON_KEY;
@@ -4742,7 +4890,11 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const addStaff = (staff: Staff) => {
-    setState(prev => ({ ...prev, staff: [...prev.staff, staff] }));
+    setState(prev => {
+      const nextState = { ...prev, staff: [...prev.staff, staff] };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const cloudAcc = getCloudAccount();
     const effectiveUrl = state.settings.supabaseUrl || cloudAcc?.supabaseUrl || DEFAULT_SUPABASE_URL;
     const effectiveKey = state.settings.supabaseKey || cloudAcc?.supabaseKey || DEFAULT_SUPABASE_ANON_KEY;
@@ -4750,10 +4902,14 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const updateStaff = (staff: Staff) => {
-    setState(prev => ({
-      ...prev,
-      staff: prev.staff.map(s => s.id === staff.id ? staff : s)
-    }));
+    setState(prev => {
+      const nextState = {
+        ...prev,
+        staff: prev.staff.map(s => s.id === staff.id ? staff : s)
+      };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const cloudAcc = getCloudAccount();
     const effectiveUrl = state.settings.supabaseUrl || cloudAcc?.supabaseUrl || DEFAULT_SUPABASE_URL;
     const effectiveKey = state.settings.supabaseKey || cloudAcc?.supabaseKey || DEFAULT_SUPABASE_ANON_KEY;
@@ -4761,7 +4917,11 @@ export const AppProvider = ({ children }: any) => {
   };
 
   const deleteStaff = (id: string) => {
-    setState(prev => ({ ...prev, staff: prev.staff.filter(s => s.id !== id) }));
+    setState(prev => {
+      const nextState = { ...prev, staff: prev.staff.filter(s => s.id !== id) };
+      persistStateNow(nextState);
+      return nextState;
+    });
     const cloudAcc = getCloudAccount();
     const effectiveUrl = state.settings.supabaseUrl || cloudAcc?.supabaseUrl || DEFAULT_SUPABASE_URL;
     const effectiveKey = state.settings.supabaseKey || cloudAcc?.supabaseKey || DEFAULT_SUPABASE_ANON_KEY;

@@ -1,6 +1,7 @@
 ﻿import { printCustomerStatementThermal } from '../lib/thermalPrinter';
 import { CustomerProfileModal } from '../components/CustomerProfileModal';
 import { normalizePhone, isValidPhone } from '../lib/phoneUtils';
+import { belongsToCustomer } from '../lib/customerMatch';
 /* تم فصل هذا الملف من App.tsx (نظام ProCashier) */
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
@@ -136,11 +137,11 @@ export const Clients = () => {
         return filtered.slice(start, start + PAGE_SIZE);
     }, [filtered, currentPage, PAGE_SIZE]);
 
-    // جميع فواتير العميل المختار
+    // جميع فواتير العميل المختار (مطابقة موحدة وآمنة تمنع أي تداخل)
     const customerInvoices = useMemo(() => {
         if (!selectedCustomer) return [];
         return state.invoices
-            .filter(i => i.customerId === selectedCustomer.id)
+            .filter(i => belongsToCustomer(i, selectedCustomer))
             .sort((a, b) => b.timestamp - a.timestamp);
     }, [selectedCustomer, state.invoices]);
 
@@ -148,7 +149,7 @@ export const Clients = () => {
     const customerPayments = useMemo(() => {
         if (!selectedCustomer) return [];
         return (state.customerPayments || [])
-            .filter(p => p.customerId === selectedCustomer.id)
+            .filter(p => belongsToCustomer(p, selectedCustomer))
             .sort((a, b) => b.timestamp - a.timestamp);
     }, [selectedCustomer, state.customerPayments]);
 
@@ -186,8 +187,8 @@ export const Clients = () => {
         }[] = [];
 
         // 1. الفواتير الآجلة
-        state.invoices
-            .filter(i => i.customerId === selectedCustomer.id && (i.paymentMethod === 'credit' || i.notes?.includes('آجل')))
+        customerInvoices
+            .filter(i => i.paymentMethod === 'credit' || i.notes?.includes('آجل'))
             .forEach(inv => {
                 list.push({
                     id: `inv-${inv.id}`,
@@ -205,8 +206,7 @@ export const Clients = () => {
             });
 
         // 2. السدادات المسجلة
-        (state.customerPayments || [])
-            .filter(p => p.customerId === selectedCustomer.id)
+        customerPayments
             .forEach(pm => {
                 const methodLabel = pm.paymentMethod === 'cash' ? 'نقدي' : pm.paymentMethod === 'card' ? 'تحويل بنكي (انستا)' : 'محفظة إلكترونية';
                 list.push({

@@ -81,7 +81,7 @@ SMTP_USER = os.environ.get("SMTP_USER", "").strip()      # حساب Gmail الم
 SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "").strip()  # App Password (16 خانة)
 EMAIL_FROM = os.environ.get("EMAIL_FROM", "").strip() or SMTP_USER
 EMAIL_TO = os.environ.get("EMAIL_TO", "").strip()        # إيميل صاحب المشروع
-EMAIL_SUBJECT_PREFIX = os.environ.get("EMAIL_SUBJECT_PREFIX", "[Rizon Pro]")
+EMAIL_SUBJECT_PREFIX = os.environ.get("EMAIL_SUBJECT_PREFIX", "[Flare One]")
 
 # auto  => يبعت فعلي لو Gmail متعملة، غير كده يسجّل محاكاة
 # simulation => دايماً يسجّل بدون إرسال

@@ -413,59 +413,104 @@ export const ReturnsPage = () => {
                     onClose={requestClose}
                     maxWidth="max-w-4xl"
                 >
-                    {/* مؤشر الخطوات */}
-                    <div className="flex items-center gap-2 text-xs font-bold mb-4 pb-3 border-b border-slate-200 dark:border-slate-700/70">
-                        <span className={`px-2.5 py-1 rounded-lg ${!selectedUid ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300'}`}>
-                            1. {language === 'ar' ? 'اختيار الفاتورة' : 'Select Invoice'}
-                        </span>
-                        <span className="text-slate-400">›</span>
-                        <span className={`px-2.5 py-1 rounded-lg ${selectedUid && !confirmed ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300'}`}>
-                            2. {language === 'ar' ? 'الأصناف والسبب' : 'Items & Reason'}
-                        </span>
-                        <span className="text-slate-400">›</span>
-                        <span className={`px-2.5 py-1 rounded-lg ${confirmed ? 'bg-primary-600 text-white' : 'bg-slate-100 dark:bg-slate-700/70 text-slate-500 dark:text-slate-300'}`}>
-                            3. {language === 'ar' ? 'تأكيد وحفظ' : 'Confirm & Save'}
-                        </span>
+                    {/* مؤشر الخطوات المنظّم */}
+                    <div className="flex items-center justify-between gap-2 text-xs font-bold mb-4 pb-3 border-b border-slate-200 dark:border-slate-700/70">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <button
+                                type="button"
+                                disabled={!selectedUid || confirmed}
+                                onClick={() => { if (selectedUid && !confirmed) { setSelectedUid(''); setQuantities({}); setReason(''); } }}
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-colors ${
+                                    !selectedUid
+                                        ? 'bg-primary-600 text-white shadow-xs'
+                                        : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/25 cursor-pointer disabled:cursor-default'
+                                }`}
+                            >
+                                <span className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center ${!selectedUid ? 'bg-white/20 text-white' : 'bg-emerald-500 text-white'}`}>
+                                    {selectedUid ? <Check size={10} /> : '1'}
+                                </span>
+                                <span>{language === 'ar' ? 'اختيار الفاتورة' : 'Select Invoice'}</span>
+                            </button>
+                            <span className="text-slate-400">›</span>
+                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${
+                                selectedUid && !confirmed
+                                    ? 'bg-primary-600 text-white shadow-xs'
+                                    : confirmed
+                                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400'
+                                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                            }`}>
+                                <span className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center ${
+                                    selectedUid && !confirmed ? 'bg-white/20 text-white' : confirmed ? 'bg-emerald-500 text-white' : 'bg-slate-200 dark:bg-slate-700'
+                                }`}>
+                                    {confirmed ? <Check size={10} /> : '2'}
+                                </span>
+                                <span>{language === 'ar' ? 'الأصناف والسبب' : 'Items & Reason'}</span>
+                            </span>
+                            <span className="text-slate-400">›</span>
+                            <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl ${
+                                confirmed
+                                    ? 'bg-primary-600 text-white shadow-xs'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                            }`}>
+                                <span className={`w-4 h-4 rounded-full text-[10px] flex items-center justify-center ${confirmed ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700'}`}>3</span>
+                                <span>{language === 'ar' ? 'تأكيد وحفظ' : 'Confirm & Save'}</span>
+                            </span>
+                        </div>
                     </div>
 
                     {!selectedUid ? (
                             /* --- مرحلة 1: اختيار فاتورة --- */
                             <div className="space-y-3 overflow-auto flex-1">
                                 <div className="relative">
-                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                                    <Search className="absolute right-3.5 rtl:right-3.5 ltr:left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
                                     <input
                                         type="text"
                                         placeholder={t('return_search')}
                                         value={query}
                                         onChange={e => setQuery(e.target.value)}
                                         autoFocus
-                                        className="pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm"
+                                        className="rtl:pr-10 rtl:pl-9 ltr:pl-10 ltr:pr-9 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 w-full outline-none focus:ring-2 focus:ring-primary-500 transition-all text-sm"
                                     />
+                                    {query && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setQuery('')}
+                                            className="absolute left-3 rtl:left-3 ltr:right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                                        >
+                                            <X size={15} />
+                                        </button>
+                                    )}
                                 </div>
                                 {listInvoices.length === 0 ? (
-                                    <div className="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">
+                                    <div className="text-sm text-slate-500 dark:text-slate-400 py-10 text-center rounded-xl border border-dashed border-slate-200 dark:border-slate-700">
                                         {query.trim() ? t('return_no_match') : t('no_data')}
                                     </div>
                                 ) : (
-                                    <div className="divide-y divide-slate-100 dark:divide-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
+                                    <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-700/80 rounded-xl overflow-hidden max-h-[380px] overflow-y-auto">
                                         {listInvoices.map(i => {
                                             const c = customerPhones.get(i.customerId);
+                                            const itemsCount = (i.items || []).reduce((s, it) => s + (Number(it.quantity) || 0), 0);
                                             return (
                                                 <button
                                                     key={i.uid || i.id}
                                                     onClick={() => { setSelectedUid(i.uid || String(i.id)); setQuantities({}); setConfirmed(false); setQuery(''); }}
-                                                    className="w-full text-right px-4 py-3 hover:bg-primary-50/50 dark:hover:bg-slate-700/60 flex justify-between items-center gap-3 transition-colors cursor-pointer"
+                                                    className="w-full text-right px-4 py-3 hover:bg-primary-50/60 dark:hover:bg-slate-800/80 flex justify-between items-center gap-3 transition-colors cursor-pointer"
                                                 >
-                                                    <div>
-                                                        <div className="font-bold text-sm text-slate-900 dark:text-slate-100">{t('return_invoice_no')}#{i.id} · {i.customerName}</div>
-                                                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-2 flex-wrap">
+                                                            <span className="font-extrabold text-sm text-slate-900 dark:text-white">{t('return_invoice_no')}#{i.id}</span>
+                                                            <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 truncate">{i.customerName}</span>
+                                                            <span className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold">
+                                                                {itemsCount} {language === 'ar' ? 'صنف' : 'items'}
+                                                            </span>
+                                                        </div>
+                                                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                                                             {i.date}
                                                             {c?.phone ? ` · ${c.phone}` : ''}
-                                                            {i.customerId ? ` · #${i.customerId}` : ''}
                                                         </div>
                                                     </div>
                                                     <div className="text-left whitespace-nowrap">
-                                                        <div className="font-bold font-mono text-sm text-slate-900 dark:text-white">{round2(i.total)} {t('egp')}</div>
+                                                        <div className="font-extrabold font-mono text-sm text-emerald-600 dark:text-emerald-400">{round2(i.total)} {t('egp')}</div>
                                                     </div>
                                                 </button>
                                             );
@@ -477,76 +522,135 @@ export const ReturnsPage = () => {
                             /* --- مرحلة 2/3: الفاتورة كاملة + اختيار البنود ثم حفظ/تجاهل --- */
                             invoice ? (
                                 <div className="space-y-4 overflow-auto flex-1">
-                                    <div className="flex flex-wrap items-center justify-between gap-3 text-sm p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700/70">
-                                        <div>
-                                            <div className="flex items-center gap-2">
-                                                <span className="font-bold text-slate-900 dark:text-white">{t('return_invoice_no')}#{invoice.id}</span>
+                                    {/* بطاقة ملخص الفاتورة المختارة */}
+                                    <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80">
+                                        <div className="space-y-0.5">
+                                            <div className="flex items-center gap-2.5 flex-wrap">
+                                                <span className="font-extrabold text-base text-slate-900 dark:text-white">{t('return_invoice_no')}#{invoice.id}</span>
                                                 {!confirmed && (
                                                     <button
                                                         type="button"
                                                         onClick={() => { setSelectedUid(''); setQuantities({}); setReason(''); }}
-                                                        className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline cursor-pointer"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-white dark:bg-slate-700/80 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-primary-500 hover:text-primary-600 dark:hover:text-primary-400 transition-colors cursor-pointer"
                                                     >
-                                                        ({language === 'ar' ? 'تغيير الفاتورة' : 'Change'})
+                                                        <RefreshCw size={11} />
+                                                        {language === 'ar' ? 'تغيير الفاتورة' : 'Change'}
                                                     </button>
                                                 )}
                                             </div>
-                                            <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                            <div className="text-xs text-slate-500 dark:text-slate-400">
                                                 {invoice.customerName}
                                                 {selectedCustPhone ? ` · ${selectedCustPhone}` : ''} · {invoice.date}
                                             </div>
                                         </div>
-                                        <div className="text-left">
-                                            <div className="text-xs text-slate-500 dark:text-slate-400">{t('return_remaining_amount')}</div>
-                                            <div className="font-extrabold font-mono text-emerald-600 dark:text-emerald-400">{round2(remaining.amount)} {t('egp')}</div>
-                                            <div className="text-[11px] text-slate-400">{t('return_already')}: {round2(remaining.returnedAmount)} {t('egp')}</div>
+                                        <div className="flex items-center gap-4 text-left">
+                                            <div className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-700/70">
+                                                <div className="text-[11px] text-slate-500 dark:text-slate-400">{t('return_already')}</div>
+                                                <div className="font-bold font-mono text-xs text-slate-700 dark:text-slate-300">{round2(remaining.returnedAmount)} {t('egp')}</div>
+                                            </div>
+                                            <div className="px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/25">
+                                                <div className="text-[11px] text-emerald-700 dark:text-emerald-300">{t('return_remaining_amount')}</div>
+                                                <div className="font-extrabold font-mono text-sm text-emerald-600 dark:text-emerald-400">{round2(remaining.amount)} {t('egp')}</div>
+                                            </div>
                                         </div>
                                     </div>
 
-                                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+                                    {/* شريط التحديد السريع */}
+                                    {!confirmed && remaining.items.some(li => li.quantity > 0) && (
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                                                {language === 'ar' ? 'حدد الأصناف والكميات المراد استرجاعها:' : 'Select items & quantities to return:'}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        const all: Record<string, number> = {};
+                                                        remaining.items.forEach(li => {
+                                                            if (li.quantity > 0) all[li.itemId] = li.quantity;
+                                                        });
+                                                        setQuantities(all);
+                                                    }}
+                                                    className="px-3 py-1 rounded-lg text-xs font-bold bg-primary-500/10 hover:bg-primary-500/20 text-primary-700 dark:text-primary-300 border border-primary-500/25 transition-colors cursor-pointer"
+                                                >
+                                                    {language === 'ar' ? 'استرجاع الكل' : 'Return All'}
+                                                </button>
+                                                {Object.keys(quantities).length > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setQuantities({})}
+                                                        className="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                                                    >
+                                                        {language === 'ar' ? 'تصفير' : 'Clear'}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {/* جدول الأصناف */}
+                                    <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/80">
                                         <table className="w-full text-sm">
-                                            <thead className="text-xs uppercase bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-200">
+                                            <thead className="text-xs bg-slate-100 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300">
                                                 <tr>
-                                                    <th className="px-3 py-2.5 w-12"></th>
+                                                    <th className="px-3 py-2.5 w-12 text-center">{language === 'ar' ? 'تحديد' : 'Pick'}</th>
                                                     <th className="px-3 py-2.5 text-left rtl:text-right">{t('items')}</th>
-                                                    <th className="px-3 py-2.5">{t('price')}</th>
-                                                    <th className="px-3 py-2.5">{t('quantity')}</th>
-                                                    <th className="px-3 py-2.5">{t('return_already')}</th>
-                                                    <th className="px-3 py-2.5">{t('return_qty')}</th>
-                                                    <th className="px-3 py-2.5">{t('return_refund_amount')}</th>
+                                                    <th className="px-3 py-2.5 text-center">{t('price')}</th>
+                                                    <th className="px-3 py-2.5 text-center">{language === 'ar' ? 'المُشترى' : 'Sold'}</th>
+                                                    <th className="px-3 py-2.5 text-center">{t('return_already')}</th>
+                                                    <th className="px-3 py-2.5 text-center">{language === 'ar' ? 'كمية المرتجع' : 'Return Qty'}</th>
+                                                    <th className="px-3 py-2.5 text-left">{t('return_refund_amount')}</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-700/70">
+                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                                 {remaining.items.map(li => {
                                                     const line = (invoice.items || []).find(x => x.itemId === li.itemId);
                                                     const sold = Number(line?.quantity) || 0;
                                                     const chosen = Number(quantities[li.itemId]) || 0;
                                                     const checked = chosen > 0;
                                                     const amountForQty = validation.items.find(x => x.itemId === li.itemId);
+                                                    const updateQty = (nextVal: number) => {
+                                                        const v = Math.max(0, Math.min(li.quantity, Math.round(nextVal)));
+                                                        setQuantities(prev => {
+                                                            const next = { ...prev };
+                                                            if (v > 0) next[li.itemId] = v;
+                                                            else delete next[li.itemId];
+                                                            return next;
+                                                        });
+                                                    };
                                                     return (
-                                                        <tr key={li.itemId}>
-                                                            <td className="px-3 py-2.5">
+                                                        <tr key={li.itemId} className={checked ? 'bg-primary-50/40 dark:bg-primary-950/15' : ''}>
+                                                            <td className="px-3 py-2.5 text-center">
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => toggleItem(li)}
                                                                     disabled={li.quantity <= 0 || confirmed}
                                                                     aria-pressed={checked}
                                                                     title={t('return_qty')}
-                                                                    className={`w-9 h-9 rounded-xl flex items-center justify-center transition disabled:opacity-30 ring-1 cursor-pointer ${
+                                                                    className={`w-7 h-7 mx-auto rounded-lg flex items-center justify-center transition disabled:opacity-30 border cursor-pointer ${
                                                                         checked
-                                                                            ? 'bg-primary-600 text-white ring-primary-600'
-                                                                            : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300 ring-slate-300 dark:ring-slate-600 hover:bg-slate-200 dark:hover:bg-slate-600'
+                                                                            ? 'bg-primary-600 text-white border-primary-600'
+                                                                            : 'bg-white dark:bg-slate-800 text-transparent border-slate-300 dark:border-slate-600 hover:border-primary-500'
                                                                     }`}
                                                                 >
-                                                                    <ShoppingCart size={16} />
+                                                                    <Check size={14} />
                                                                 </button>
                                                             </td>
-                                                            <td className="px-3 py-2.5 font-medium">{li.name}</td>
-                                                            <td className="px-3 py-2.5 font-mono">{round2(li.price || Number(line?.price) || 0)}</td>
-                                                            <td className="px-3 py-2.5 font-mono">{sold}</td>
-                                                            <td className="px-3 py-2.5 font-mono text-slate-500">{li.returnedQuantity}</td>
+                                                            <td className="px-3 py-2.5 font-bold text-slate-900 dark:text-slate-100">{li.name}</td>
+                                                            <td className="px-3 py-2.5 font-mono text-center text-slate-600 dark:text-slate-300">{round2(li.price || Number(line?.price) || 0)}</td>
+                                                            <td className="px-3 py-2.5 font-mono text-center font-semibold">{sold}</td>
+                                                            <td className="px-3 py-2.5 font-mono text-center text-slate-400">{li.returnedQuantity}</td>
                                                             <td className="px-3 py-2.5">
-                                                                <div className="flex items-center gap-2">
+                                                                <div className="flex items-center justify-center gap-1.5">
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={li.quantity <= 0 || confirmed || chosen <= 0}
+                                                                        onClick={() => updateQty(chosen - 1)}
+                                                                        className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-35 font-bold text-sm flex items-center justify-center cursor-pointer"
+                                                                        aria-label="إنقاص"
+                                                                    >
+                                                                        −
+                                                                    </button>
                                                                     <input
                                                                         type="number"
                                                                         min={0}
@@ -554,24 +658,25 @@ export const ReturnsPage = () => {
                                                                         step={1}
                                                                         value={chosen || ''}
                                                                         placeholder="0"
-                                                                        onChange={e => {
-                                                                            const v = Math.max(0, Math.min(li.quantity, Math.round(Number(e.target.value) || 0)));
-                                                                            setQuantities(prev => {
-                                                                                const next = { ...prev };
-                                                                                if (v > 0) next[li.itemId] = v;
-                                                                                else delete next[li.itemId];
-                                                                                return next;
-                                                                            });
-                                                                        }}
+                                                                        onChange={e => updateQty(Number(e.target.value) || 0)}
                                                                         disabled={li.quantity <= 0 || confirmed}
-                                                                        className="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-40 font-mono"
+                                                                        className="w-14 px-1.5 py-1 text-center rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-primary-500 disabled:opacity-40 font-mono text-sm font-bold"
                                                                     />
-                                                                    <span className="text-xs text-slate-400">/ {li.quantity}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        disabled={li.quantity <= 0 || confirmed || chosen >= li.quantity}
+                                                                        onClick={() => updateQty(chosen + 1)}
+                                                                        className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-35 font-bold text-sm flex items-center justify-center cursor-pointer"
+                                                                        aria-label="زيادة"
+                                                                    >
+                                                                        +
+                                                                    </button>
+                                                                    <span className="text-xs text-slate-400 font-mono">/ {li.quantity}</span>
                                                                 </div>
-                                                                {li.quantity <= 0 && <div className="text-xs text-emerald-600 mt-1">{t('return_full')}</div>}
+                                                                {li.quantity <= 0 && <div className="text-[11px] text-emerald-600 text-center mt-1">{t('return_full')}</div>}
                                                             </td>
-                                                            <td className="px-3 py-2.5 font-bold font-mono text-rose-600 dark:text-rose-400">
-                                                                {amountForQty ? `${round2(amountForQty.refundAmount)} ${t('egp')}` : '-'}
+                                                            <td className="px-3 py-2.5 font-extrabold font-mono text-left text-rose-600 dark:text-rose-400 whitespace-nowrap">
+                                                                {amountForQty ? `${round2(amountForQty.refundAmount)} ${t('egp')}` : '—'}
                                                             </td>
                                                         </tr>
                                                     );
@@ -583,108 +688,147 @@ export const ReturnsPage = () => {
                                     {!confirmed ? (
                                         /* --- مرحلة 2: سبب + زر تأكيد --- */
                                         <>
-                                            <div className="border-t border-slate-200 dark:border-slate-700 pt-3 space-y-2">
-                                                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                                    {t('return_reason')} <span className="text-rose-500">*</span>
-                                                </label>
-                                                {suggestions.length > 0 && (
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {suggestions.map(s => (
-                                                            <span key={s.reason} className="inline-flex items-center gap-1 pl-1 pr-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 text-xs">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setReason(s.reason)}
-                                                                    className="hover:underline cursor-pointer"
-                                                                    title={t('return_suggestions')}
-                                                                >
-                                                                    {s.reason}
-                                                                    <span className="text-slate-400 mr-1">({s.count})</span>
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => setSuggestionToDelete(s.reason)}
-                                                                    aria-label={t('delete_suggestion')}
-                                                                    className="w-4 h-4 rounded-full bg-rose-500 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
-                                                                >
-                                                                    <X size={10} />
-                                                                </button>
-                                                            </span>
-                                                        ))}
-                                                    </div>
-                                                )}
+                                            <div className="border-t border-slate-200 dark:border-slate-700/80 pt-3.5 space-y-2.5">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-200">
+                                                        {t('return_reason')} <span className="text-rose-500">*</span>
+                                                    </label>
+                                                    <span className="text-[11px] text-slate-400">
+                                                        {language === 'ar' ? 'اختر سبباً سريعاً أو اكتب السبب' : 'Pick a quick reason or type'}
+                                                    </span>
+                                                </div>
+
+                                                {/* أسباب سريعة جاهزة + الاقتراحات المحفوظة */}
+                                                <div className="flex flex-wrap gap-1.5">
+                                                    {(language === 'ar'
+                                                        ? ['رغبة العميل', 'تعديل فاتورة', 'تغيير خدمة', 'خطأ كاشير', 'منتج تالف']
+                                                        : ['Customer Request', 'Invoice Edit', 'Service Change', 'Cashier Mistake', 'Damaged Item']
+                                                    ).map(quick => (
+                                                        <button
+                                                            key={quick}
+                                                            type="button"
+                                                            onClick={() => setReason(quick)}
+                                                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                                                                reason.trim() === quick
+                                                                    ? 'bg-primary-600 text-white border-primary-600'
+                                                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-500'
+                                                            }`}
+                                                        >
+                                                            {quick}
+                                                        </button>
+                                                    ))}
+                                                    {suggestions.map(s => (
+                                                        <span key={s.reason} className="inline-flex items-center gap-1 pl-1 pr-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setReason(s.reason)}
+                                                                className="hover:underline cursor-pointer font-semibold"
+                                                                title={t('return_suggestions')}
+                                                            >
+                                                                {s.reason}
+                                                                <span className="text-slate-400 mr-1">({s.count})</span>
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => setSuggestionToDelete(s.reason)}
+                                                                aria-label={t('delete_suggestion')}
+                                                                className="w-4 h-4 rounded-full bg-rose-500/80 text-white flex items-center justify-center hover:bg-rose-600 cursor-pointer"
+                                                            >
+                                                                <X size={10} />
+                                                            </button>
+                                                        </span>
+                                                    ))}
+                                                </div>
+
                                                 <input
                                                     type="text"
                                                     value={reason}
                                                     onChange={e => setReason(e.target.value)}
                                                     placeholder={t('return_reason_hint')}
-                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 outline-none focus:ring-2 focus:ring-primary-500 text-sm"
+                                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/90 outline-none focus:ring-2 focus:ring-primary-500 text-sm"
                                                 />
                                             </div>
-                                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-700 pt-3">
-                                                <div className="text-sm space-y-1">
-                                                    <div>
-                                                        {t('return_refund_amount')}:{' '}
-                                                        <b className="font-mono text-rose-600 dark:text-rose-400">{round2(refundPreview)} {t('egp')}</b>
+
+                                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 dark:border-slate-700/80 pt-3.5">
+                                                <div className="space-y-0.5">
+                                                    <div className="flex items-center gap-2 text-sm">
+                                                        <span className="text-slate-500 dark:text-slate-400 font-semibold">{t('return_refund_amount')}:</span>
+                                                        <b className="font-mono text-base text-rose-600 dark:text-rose-400">{round2(refundPreview)} {t('egp')}</b>
                                                     </div>
                                                     {!validation.ok && refundPreview > 0 && validation.error && (
                                                         <div className="text-xs text-rose-500 flex items-center gap-1">
-                                                            <AlertCircle size={14} /> {t(validation.error) || t('return_error')}
+                                                            <AlertCircle size={13} /> {t(validation.error) || t('return_error')}
                                                         </div>
                                                     )}
                                                 </div>
-                                                <button
-                                                    type="button"
-                                                    onClick={handleConfirm}
-                                                    disabled={!validation.ok || !reason.trim()}
-                                                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-40 text-white text-sm font-bold transition-colors cursor-pointer"
-                                                >
-                                                    <Check size={16} /> {t('confirm')}
-                                                </button>
+                                                <div className="flex items-center gap-2">
+                                                    <Button variant="secondary" onClick={() => { setSelectedUid(''); setQuantities({}); setReason(''); }}>
+                                                        {language === 'ar' ? 'السابق' : 'Back'}
+                                                    </Button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleConfirm}
+                                                        disabled={!validation.ok || !reason.trim()}
+                                                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-40 text-white text-sm font-bold transition-colors cursor-pointer"
+                                                    >
+                                                        <Check size={16} /> {language === 'ar' ? 'مراجعة وتأكيد' : 'Review & Confirm'}
+                                                    </button>
+                                                </div>
                                             </div>
                                         </>
                                     ) : (
                                         /* --- مرحلة 3: مراجعة + حفظ/تجاهل --- */
                                         <>
-                                            <div className="p-4 bg-primary-50/70 dark:bg-primary-950/25 border border-primary-200 dark:border-primary-800/50 rounded-xl text-sm space-y-2">
-                                                <div className="font-bold flex items-center gap-1.5 text-primary-700 dark:text-primary-300">
-                                                    <Check size={16} /> {language === 'ar' ? 'مراجعة نهائية قبل الحفظ' : 'Final Review'}
+                                            <div className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl text-sm space-y-2.5">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="font-extrabold flex items-center gap-1.5 text-slate-900 dark:text-white">
+                                                        <Check size={16} className="text-emerald-500" />
+                                                        {language === 'ar' ? 'مراجعة نهائية قبل الحفظ' : 'Final Review'}
+                                                    </div>
+                                                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-600 dark:text-rose-400">
+                                                        {validation.type === 'full' ? t('return_full') : t('return_partial')}
+                                                    </span>
                                                 </div>
-                                                <div className="space-y-1">
+                                                <div className="space-y-1.5 pt-1">
                                                     {validation.items.map(it => (
                                                         <div key={it.itemId} className="flex justify-between text-slate-700 dark:text-slate-300">
-                                                            <span>{it.name} × {it.quantity}</span>
+                                                            <span>{it.name} <span className="text-slate-400 font-mono">× {it.quantity}</span></span>
                                                             <span className="font-bold font-mono">{round2(it.refundAmount)} {t('egp')}</span>
                                                         </div>
                                                     ))}
                                                 </div>
-                                                <div className="flex justify-between border-t border-primary-200 dark:border-primary-800/50 pt-2 font-bold">
-                                                    <span>{t('return_refund_amount')}</span>
-                                                    <span className="font-mono text-rose-600 dark:text-rose-400">{round2(validation.refundAmount)} {t('egp')}</span>
+                                                <div className="text-xs text-slate-500 dark:text-slate-400 pt-1">
+                                                    {t('return_reason')}: <span className="font-semibold text-slate-700 dark:text-slate-200">{reason}</span>
                                                 </div>
-                                                <div className="flex flex-wrap gap-3 text-xs text-slate-500 dark:text-slate-400">
+                                                <div className="flex justify-between items-center border-t border-slate-200 dark:border-slate-700 pt-2.5 font-extrabold">
+                                                    <span>{t('return_refund_amount')}</span>
+                                                    <span className="font-mono text-base text-rose-600 dark:text-rose-400">{round2(validation.refundAmount)} {t('egp')}</span>
+                                                </div>
+                                                <div className="flex flex-wrap gap-2 text-xs text-slate-500 dark:text-slate-400">
                                                     {refundParts.map(p => (
-                                                        <span key={p.method}>{t(p.method)}: <b className="font-mono">{round2(p.amount)}</b> {t('egp')}</span>
+                                                        <span key={p.method} className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700">
+                                                            {t(p.method)}: <b className="font-mono text-slate-800 dark:text-slate-200">{round2(p.amount)}</b> {t('egp')}
+                                                        </span>
                                                     ))}
-                                                    <span>· {validation.type === 'full' ? t('return_full') : t('return_partial')}</span>
                                                 </div>
                                             </div>
-                                            <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-700 pt-3">
-                                                <button
-                                                    type="button"
-                                                    onClick={handleSave}
-                                                    disabled={!validation.ok}
-                                                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 disabled:opacity-40 text-white text-sm font-bold transition-colors cursor-pointer"
-                                                >
-                                                    <Check size={16} /> {t('save')}
-                                                </button>
+                                            <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-700/80 pt-3.5">
                                                 <div className="flex items-center gap-2">
                                                     <Button variant="secondary" onClick={() => setConfirmed(false)}>
                                                         {language === 'ar' ? 'تعديل' : 'Edit'}
                                                     </Button>
                                                     <Button variant="secondary" onClick={() => setShowDiscardConfirm(true)}>
-                                                        <X size={16} className="ml-1" /> {t('discard')}
+                                                        <X size={15} className="ml-1" /> {t('discard')}
                                                     </Button>
                                                 </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={handleSave}
+                                                    disabled={!validation.ok}
+                                                    className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-sm font-bold transition-colors cursor-pointer"
+                                                >
+                                                    <Check size={16} /> {language === 'ar' ? 'تأكيد وحفظ المرتجع' : t('save')}
+                                                </button>
                                             </div>
                                         </>
                                     )}

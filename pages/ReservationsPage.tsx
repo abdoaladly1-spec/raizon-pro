@@ -79,7 +79,7 @@ const ArabicCalendarPicker = ({
             completed: completedCount,
             pending: pendingCount
         };
-    }, [state.reservations, todayIso]);
+    }, [state.reservations, todayIso, activeLocationId]);
 
     // تحليل التاريخ المختار
     const parsed = useMemo(() => {
@@ -495,7 +495,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
             completed: completedCount,
             pending: pendingCount
         };
-    }, [state.reservations, todayIso]);
+    }, [state.reservations, todayIso, activeLocationId]);
 
     // حالة حقول الحجز الجديد
     const [name, setName] = useState('');
@@ -803,6 +803,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         if (targetMins !== null) {
             const hasConflict = state.reservations.some(r => {
                 if (r.status !== 'pending' && r.status !== 'confirmed') return false;
+                if (r.locationId && String(r.locationId) !== activeLocationId) return false;
                 if (r.date !== date) return false;
                 const rMins = timeStringToMinutes(r.time);
                 if (rMins === null || rMins !== targetMins) return false;
@@ -987,7 +988,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         const resId = crypto.randomUUID();
         const newRes: Reservation = {
             id: resId,
-            locationId: state.settings.currentLocationId || '',
+            locationId: activeLocationId,
             customerId: custId,
             customerName: cleanP ? `${finalName} (${cleanP})` : finalName,
             date: smartParsedData.date,

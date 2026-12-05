@@ -700,8 +700,18 @@ export const pullReservationsFromSupabase = async (url?: string, key?: string): 
     const client = getSupabaseClient(url, key);
     const resMap = new Map<string, any>();
 
+    // جلب حجوزات آخر 30 يوماً والمواعيد القادمة فقط لتقليل استهلاك Supabase Egress بأكثر من 95%
+    const cutoffDate = new Date();
+    cutoffDate.setDate(cutoffDate.getDate() - 30);
+    const cutoffIso = cutoffDate.toISOString().split('T')[0];
+
     try {
-      const { data } = await client.from('reservations').select('*');
+      const { data } = await client
+        .from('reservations')
+        .select('*')
+        .gte('date', cutoffIso)
+        .order('date', { ascending: false })
+        .limit(200);
       if (data && data.length > 0) {
         for (const r of data) {
           const rawStaffName = r.staff_name || r.staffName || (r.payload && typeof r.payload === 'object' ? (r.payload.staff_name || r.payload.staffName) : '') || '';
@@ -733,7 +743,11 @@ export const pullReservationsFromSupabase = async (url?: string, key?: string): 
     } catch (e) {}
 
     try {
-      const { data: fbRes } = await client.from('customers').select('*').ilike('id', '__sys_res_%');
+      const { data: fbRes } = await client
+        .from('customers')
+        .select('id, name, phone, notes, updated_at')
+        .ilike('id', '__sys_res_%')
+        .limit(150);
       if (fbRes && fbRes.length > 0) {
         for (const row of fbRes) {
           if (row.notes) {

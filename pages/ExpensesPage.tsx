@@ -124,6 +124,18 @@ export const ExpensesPage = () => {
         return calcPeriod(preset as any, customFrom, customTo);
     }, [range, customFrom, customTo]);
 
+    const selectedPeriodLabel = useMemo(() => {
+        if (range === 'day') return language === 'ar' ? `اليوم (${todayStr})` : `Today (${todayStr})`;
+        if (range === 'week') return language === 'ar' ? 'آخر أسبوع' : 'This Week';
+        if (range === 'month') return language === 'ar' ? 'هذا الشهر' : 'This Month';
+        if (range === 'year') return language === 'ar' ? 'هذا العام' : 'This Year';
+        if (range === 'all') return language === 'ar' ? 'المدة كاملة' : 'All Time';
+        if (customFrom && customTo) return `${customFrom} → ${customTo}`;
+        if (customFrom) return language === 'ar' ? `من ${customFrom}` : `From ${customFrom}`;
+        if (customTo) return language === 'ar' ? `حتى ${customTo}` : `Until ${customTo}`;
+        return language === 'ar' ? 'مدة مخصصة' : 'Custom Range';
+    }, [range, language, todayStr, customFrom, customTo]);
+
     const isDateInPeriod = useCallback((dateStr: string) => {
         if (!dateStr) return true;
         const cleanDate = toIsoDate(dateStr);
@@ -434,8 +446,11 @@ export const ExpensesPage = () => {
                         </span>
                         <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        {periodExpenses.length} {language === 'ar' ? 'مصروف بالفترة' : 'expenses'}
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{periodExpenses.length} {language === 'ar' ? 'مصروف' : 'expenses'}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 font-semibold font-mono truncate max-w-[140px]" title={selectedPeriodLabel}>
+                            {selectedPeriodLabel}
+                        </span>
                     </div>
                 </button>
 
@@ -451,7 +466,7 @@ export const ExpensesPage = () => {
                 >
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                            {t('cash_expenses_today')}
+                            {language === 'ar' ? 'مصروفات نقدية (من الدرج)' : 'Cash Expenses (Drawer)'}
                         </span>
                         <span className="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
                             <Wallet size={16} />
@@ -463,8 +478,11 @@ export const ExpensesPage = () => {
                         </span>
                         <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        {language === 'ar' ? 'تُخصم من نقدية الدرج' : 'Deducted from drawer'}
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{language === 'ar' ? 'تُخصم من الدرج' : 'From drawer'}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 font-semibold font-mono truncate max-w-[140px]" title={selectedPeriodLabel}>
+                            {selectedPeriodLabel}
+                        </span>
                     </div>
                 </button>
 
@@ -492,8 +510,11 @@ export const ExpensesPage = () => {
                         </span>
                         <span className="text-xs font-semibold text-slate-400">{t('egp')}</span>
                     </div>
-                    <div className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        إنستا: {bankInstaBreakdown.instapay} | بطاقة: {bankInstaBreakdown.card}
+                    <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>إنستا: {bankInstaBreakdown.instapay} | بطاقة: {bankInstaBreakdown.card}</span>
+                        <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700/70 text-slate-600 dark:text-slate-300 font-semibold font-mono truncate max-w-[120px]" title={selectedPeriodLabel}>
+                            {selectedPeriodLabel}
+                        </span>
                     </div>
                 </button>
 

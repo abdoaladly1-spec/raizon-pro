@@ -476,7 +476,7 @@ export const StaffPage = () => {
     // طباعة فاتورة / إيصال مسير راتب واستحقاقات الموظف (Salary Slip)
     const handlePrintSalarySlip = (staff: Staff) => {
         const fin = staffFinancials.get(staff.id);
-        const payments = (state.staffPayments || []).filter(p => p.staffId === staff.id);
+        const payments = (state.staffPayments || []).filter(p => p.staffId === staff.id && (!p.locationId || String(p.locationId) === activeLocationId));
         const advances = payments.filter(p => p.type === 'advance');
         const deductions = payments.filter(p => p.type === 'deduction');
 
@@ -548,19 +548,19 @@ export const StaffPage = () => {
         });
     };
 
-    // بيانات الموظف المختار التفصيلية
+    // بيانات الموظف المختار التفصيلية (معزولة على مستوى الفرع الحالي)
     const staffPaymentsList = useMemo(() => {
         if (!selectedStaffId) return [];
-        let list = (state.staffPayments || []).filter(p => p.staffId === selectedStaffId);
+        let list = (state.staffPayments || []).filter(p => p.staffId === selectedStaffId && (!p.locationId || String(p.locationId) === activeLocationId));
         if (payrollTypeFilter !== 'all') {
             list = list.filter(p => p.type === payrollTypeFilter);
         }
         return list.sort((a, b) => b.timestamp - a.timestamp);
-    }, [state.staffPayments, selectedStaffId, payrollTypeFilter]);
+    }, [state.staffPayments, selectedStaffId, payrollTypeFilter, activeLocationId]);
 
     const staffInvoicesList = useMemo(() => {
         if (!selectedStaffId) return [];
-        let list = (state.invoices || []).filter(i => i.staffId === selectedStaffId);
+        let list = (state.invoices || []).filter(i => i.staffId === selectedStaffId && String(i.locationId || '1') === activeLocationId);
         if (profileInvoiceSearch.trim()) {
             const q = profileInvoiceSearch.trim().toLowerCase();
             list = list.filter(i =>
@@ -570,14 +570,14 @@ export const StaffPage = () => {
             );
         }
         return list.sort((a, b) => b.timestamp - a.timestamp);
-    }, [state.invoices, selectedStaffId, profileInvoiceSearch]);
+    }, [state.invoices, selectedStaffId, profileInvoiceSearch, activeLocationId]);
 
     const staffReservationsList = useMemo(() => {
         if (!selectedStaffId) return [];
         return (state.reservations || [])
-            .filter(r => r.staffId === selectedStaffId)
+            .filter(r => r.staffId === selectedStaffId && (!r.locationId || String(r.locationId) === activeLocationId))
             .sort((a, b) => b.date.localeCompare(a.date));
-    }, [state.reservations, selectedStaffId]);
+    }, [state.reservations, selectedStaffId, activeLocationId]);
 
     const currentStaffFin = selectedStaffId ? staffFinancials.get(selectedStaffId) : null;
     const statementStaff = useMemo(() => {

@@ -5,6 +5,7 @@ import { Customer, Invoice } from '../types';
 import { X, Eye, DollarSign, StatementIcon, WhatsAppIcon, Check } from './Icons';
 import { Button } from './ui';
 import { printCustomerStatementThermal } from '../lib/thermalPrinter';
+import { belongsToCustomer } from '../lib/customerMatch';
 
 const getNowDateTimeLocal = () => {
     const now = new Date();
@@ -35,17 +36,17 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
         notes: ''
     });
 
-    // 1. جميع فواتير العميل المختار (مطابقة بالمعرّف أو بالاسم)
+    // 1. جميع فواتير العميل المختار (مطابقة موحدة وآمنة تمنع أي تداخل)
     const customerInvoices = useMemo(() => {
         return (state.invoices || [])
-            .filter(i => (customer.id && i.customerId === customer.id) || (i.customerName && customer.name && i.customerName.trim() === customer.name.trim()))
+            .filter(i => belongsToCustomer(i, customer, true))
             .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
     }, [customer, state.invoices]);
 
     // 2. سدادات العميل المختار
     const customerPayments = useMemo(() => {
         return (state.customerPayments || [])
-            .filter(p => (customer.id && p.customerId === customer.id) || (p.customerName && customer.name && p.customerName.trim() === customer.name.trim()))
+            .filter(p => belongsToCustomer(p, customer, true))
             .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
     }, [customer, state.customerPayments]);
 

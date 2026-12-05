@@ -449,7 +449,8 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
 
   return (
     <div
-      className="min-h-screen bg-[#f4f6f9] dark:bg-[#0b111b] text-[#0f172a] dark:text-[#e8edf3] font-ibm transition-colors selection:bg-[#12a875]/20"
+      className="min-h-screen bg-[#f4f6f9] dark:bg-[#0b111b] text-[#0f172a] dark:text-[#f1f5f9] font-cairo transition-colors selection:bg-[#12a875]/20"
+      style={{ fontFamily: "'Cairo', Tahoma, sans-serif" }}
       dir="rtl"
     >
       <div className="max-w-[1280px] mx-auto px-4 sm:px-7 pb-16">
@@ -503,7 +504,7 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
         </header>
 
         {/* 2. PAGE HEAD */}
-        <section className="flex items-end justify-between gap-5 pt-8 pb-6 flex-wrap">
+        <section className="flex items-end justify-between gap-6 pt-9 pb-7 flex-wrap">
           <div>
             <div className="text-[12px] text-[#5d6b7c] dark:text-[#93a0b2] flex items-center gap-2 mb-2">
               <i className="w-[7px] h-[7px] rounded-full bg-[#0d8f62] dark:bg-[#2fd39a] shadow-[0_0_0_4px_rgba(13,143,98,0.12)] dark:shadow-[0_0_0_4px_rgba(18,168,117,0.14)]" aria-hidden="true" />
@@ -556,21 +557,26 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
           </div>
         </section>
 
-        {/* 3. KPI SUMMARY ROW — Clean, flat, restrained editorial layout */}
-        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" aria-label="المؤشرات الرئيسية">
+        {/* 3. KPI SUMMARY ROW — 4 clearly separated, color-coded cards in Cairo font */}
+        <section
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+          aria-label="المؤشرات الرئيسية"
+        >
           {/* KPI 1: Available Liquidity */}
-          <article className="bg-white dark:bg-[#111925] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <article className="bg-white dark:bg-[#111925] border border-slate-200/90 dark:border-slate-800/80 border-t-2 border-t-[#0d8f62] dark:border-t-[#10b981] rounded-2xl p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">السيولة المتاحة</h3>
-              <Wallet size={16} className="text-slate-400 dark:text-slate-500" />
+              <h3 className="text-[13.5px] font-bold text-slate-700 dark:text-slate-200">السيولة المتاحة</h3>
+              <span className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/15 text-[#0d8f62] dark:text-[#34d399] grid place-items-center shrink-0">
+                <Wallet size={15} />
+              </span>
             </div>
-            <div className={`mt-3.5 flex items-baseline gap-1.5 ${corporateTotals.totalAvailableLiquidity === 0 ? 'text-slate-400 dark:text-slate-600' : 'text-slate-900 dark:text-slate-100'}`}>
-              <strong className="text-[28px] font-bold leading-none tabular-nums" dir="ltr">
+            <div className={`mt-3.5 flex items-baseline gap-1.5 ${corporateTotals.totalAvailableLiquidity === 0 ? 'text-slate-400 dark:text-slate-400' : 'text-[#0d8f62] dark:text-[#34d399]'}`}>
+              <strong className="text-[28px] font-extrabold leading-none tabular-nums" dir="ltr">
                 {formatNumber(corporateTotals.totalAvailableLiquidity)}
               </strong>
-              <span className="text-[12.5px] text-slate-500 dark:text-slate-400">ج.م</span>
+              <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">ج.م</span>
             </div>
-            <div className="flex h-1 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 mt-3.5">
+            <div className="flex h-1.5 rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800 mt-4">
               {branchesData.map(b => {
                 const branchLiq = round2(b.estimatedCash + b.availableTransfer + b.availableWallet);
                 const pct = corporateTotals.totalAvailableLiquidity > 0
@@ -585,7 +591,7 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                 );
               })}
             </div>
-            <div className="mt-2.5 text-[11.5px] text-slate-500 dark:text-slate-400 flex flex-wrap gap-x-3.5 gap-y-1">
+            <div className="mt-2.5 text-[12px] text-slate-600 dark:text-slate-300 flex flex-wrap gap-x-3.5 gap-y-1">
               {branchesData.map(b => {
                 const branchLiq = round2(b.estimatedCash + b.availableTransfer + b.availableWallet);
                 const pct = corporateTotals.totalAvailableLiquidity > 0
@@ -593,9 +599,9 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                   : 0;
                 return (
                   <span key={b.locId} className="inline-flex items-center gap-1.5">
-                    <i className="inline-block w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
+                    <i className="inline-block w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: b.color }} />
                     <span>{b.loc.name}</span>
-                    <b className="text-slate-700 dark:text-slate-300 font-semibold tabular-nums" dir="ltr">{pct}%</b>
+                    <b className="text-slate-800 dark:text-white font-bold tabular-nums" dir="ltr">{pct}%</b>
                   </span>
                 );
               })}
@@ -603,38 +609,42 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
           </article>
 
           {/* KPI 2: Sales for Selected Period */}
-          <article className="bg-white dark:bg-[#111925] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <article className="bg-white dark:bg-[#111925] border border-slate-200/90 dark:border-slate-800/80 border-t-2 border-t-sky-500 rounded-2xl p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">مبيعات {periodLabel}</h3>
-              <TrendingUp size={16} className="text-slate-400 dark:text-slate-500" />
+              <h3 className="text-[13.5px] font-bold text-slate-700 dark:text-slate-200">مبيعات {periodLabel}</h3>
+              <span className="w-8 h-8 rounded-lg bg-sky-500/10 dark:bg-sky-500/15 text-sky-600 dark:text-sky-400 grid place-items-center shrink-0">
+                <TrendingUp size={15} />
+              </span>
             </div>
-            <div className={`mt-3.5 flex items-baseline gap-1.5 ${corporateTotals.sales === 0 ? 'text-slate-400 dark:text-slate-600' : 'text-slate-900 dark:text-slate-100'}`}>
-              <strong className="text-[28px] font-bold leading-none tabular-nums" dir="ltr">
+            <div className={`mt-3.5 flex items-baseline gap-1.5 ${corporateTotals.sales === 0 ? 'text-slate-400 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`}>
+              <strong className="text-[28px] font-extrabold leading-none tabular-nums" dir="ltr">
                 {formatNumber(corporateTotals.sales)}
               </strong>
-              <span className="text-[12.5px] text-slate-500 dark:text-slate-400">ج.م</span>
+              <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">ج.م</span>
             </div>
-            <div className="mt-3 text-[11.5px] text-slate-500 dark:text-slate-400">
-              <b className="text-slate-700 dark:text-slate-300 font-semibold tabular-nums" dir="ltr">{corporateTotals.invoices}</b> فاتورة معتمدة
+            <div className="mt-3.5 text-[12px] text-slate-600 dark:text-slate-300">
+              <b className="text-slate-800 dark:text-white font-bold tabular-nums" dir="ltr">{corporateTotals.invoices}</b> فاتورة معتمدة
               {corporateTotals.sales > 0 && corporateTotals.topBranch ? ` · الأعلى: ${corporateTotals.topBranch.loc.name}` : ''}
             </div>
           </article>
 
           {/* KPI 3: Average Invoice */}
-          <article className="bg-white dark:bg-[#111925] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <article className="bg-white dark:bg-[#111925] border border-slate-200/90 dark:border-slate-800/80 border-t-2 border-t-indigo-500 rounded-2xl p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">متوسط الفاتورة</h3>
-              <FileText size={16} className="text-slate-400 dark:text-slate-500" />
+              <h3 className="text-[13.5px] font-bold text-slate-700 dark:text-slate-200">متوسط الفاتورة</h3>
+              <span className="w-8 h-8 rounded-lg bg-indigo-500/10 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 grid place-items-center shrink-0">
+                <FileText size={15} />
+              </span>
             </div>
-            <div className={`mt-3.5 flex items-baseline gap-1.5 ${corporateTotals.avgInvoice === 0 ? 'text-slate-400 dark:text-slate-600' : 'text-slate-900 dark:text-slate-100'}`}>
-              <strong className="text-[28px] font-bold leading-none tabular-nums" dir="ltr">
+            <div className={`mt-3.5 flex items-baseline gap-1.5 ${corporateTotals.avgInvoice === 0 ? 'text-slate-400 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`}>
+              <strong className="text-[28px] font-extrabold leading-none tabular-nums" dir="ltr">
                 {formatNumber(corporateTotals.avgInvoice)}
               </strong>
-              <span className="text-[12.5px] text-slate-500 dark:text-slate-400">ج.م</span>
+              <span className="text-[13px] font-semibold text-slate-500 dark:text-slate-400">ج.م</span>
             </div>
-            <div className="mt-3 text-[11.5px] text-slate-500 dark:text-slate-400">
+            <div className="mt-3.5 text-[12px] text-slate-600 dark:text-slate-300">
               {corporateTotals.invoices > 0 ? (
-                <>على <b className="text-slate-700 dark:text-slate-300 font-semibold tabular-nums" dir="ltr">{corporateTotals.invoices}</b> فاتورة خلال {periodLabel}</>
+                <>على <b className="text-slate-800 dark:text-white font-bold tabular-nums" dir="ltr">{corporateTotals.invoices}</b> فاتورة خلال {periodLabel}</>
               ) : (
                 `لا توجد فواتير خلال ${periodLabel}`
               )}
@@ -642,34 +652,36 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
           </article>
 
           {/* KPI 4: Branches & Staff */}
-          <article className="bg-white dark:bg-[#111925] border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+          <article className="bg-white dark:bg-[#111925] border border-slate-200/90 dark:border-slate-800/80 border-t-2 border-t-amber-500 rounded-2xl p-5 flex flex-col justify-between">
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-[12.5px] font-medium text-slate-500 dark:text-slate-400">الفروع والكوادر</h3>
-              <Users size={16} className="text-slate-400 dark:text-slate-500" />
+              <h3 className="text-[13.5px] font-bold text-slate-700 dark:text-slate-200">الفروع والكوادر</h3>
+              <span className="w-8 h-8 rounded-lg bg-amber-500/10 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 grid place-items-center shrink-0">
+                <Users size={15} />
+              </span>
             </div>
-            <div className="mt-3.5 flex items-center gap-4 text-slate-900 dark:text-slate-100">
+            <div className="mt-3.5 flex items-center gap-4 text-slate-900 dark:text-white">
               <div className="flex items-baseline gap-1.5">
-                <strong className="text-[26px] font-bold leading-none tabular-nums" dir="ltr">{locations.length}</strong>
-                <span className="text-[12.5px] text-slate-500 dark:text-slate-400">فرع</span>
+                <strong className="text-[26px] font-extrabold leading-none tabular-nums" dir="ltr">{locations.length}</strong>
+                <span className="text-[13px] font-semibold text-slate-600 dark:text-slate-300">فرع</span>
               </div>
-              <span className="w-px h-5 bg-slate-200 dark:bg-slate-800" />
+              <span className="w-px h-5 bg-slate-200 dark:bg-slate-700" />
               <div className="flex items-baseline gap-1.5">
-                <strong className="text-[26px] font-bold leading-none tabular-nums" dir="ltr">{corporateTotals.totalStaffCount}</strong>
-                <span className="text-[12.5px] text-slate-500 dark:text-slate-400">موظف</span>
+                <strong className="text-[26px] font-extrabold leading-none tabular-nums" dir="ltr">{corporateTotals.totalStaffCount}</strong>
+                <span className="text-[13px] font-semibold text-slate-600 dark:text-slate-300">موظف</span>
               </div>
             </div>
-            <div className="mt-3 text-[11.5px] text-slate-500 dark:text-slate-400">
-              <b className="text-slate-700 dark:text-slate-300 font-semibold tabular-nums" dir="ltr">{corporateTotals.totalCatalogItems}</b> صنف مسجل بالكتالوج
+            <div className="mt-3.5 text-[12px] text-slate-600 dark:text-slate-300">
+              <b className="text-slate-800 dark:text-white font-bold tabular-nums" dir="ltr">{corporateTotals.totalCatalogItems}</b> صنف مسجل بالكتالوج
             </div>
           </article>
         </section>
 
-        {/* 4. MAIN 2-COLUMN LAYOUT */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6 mt-7 items-start">
+        {/* 4. MAIN 2-COLUMN LAYOUT — Clearly separated section */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-8 mt-8 pt-7 border-t border-slate-200/80 dark:border-slate-800/80 items-start">
 
           {/* Main Column: Branches or Staff Leaderboard */}
           <section>
-            <div className="flex items-center gap-3 mb-4 flex-wrap">
+            <div className="flex items-center justify-between gap-4 mb-5 flex-wrap">
               <h2 className="text-[17px] font-bold flex items-center gap-2 font-cairo">
                 <span>{filterType === 'staff' ? 'أفضل الموظفين' : 'الفروع'}</span>
                 <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#f7f9fb] dark:bg-[#162030] text-[#5d6b7c] dark:text-[#93a0b2] tabular-nums" dir="ltr">
@@ -842,11 +854,11 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                   return (
                     <article
                       key={b.locId}
-                      className="bg-white dark:bg-[#111925] border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl flex flex-col transition-colors"
+                      className="bg-white dark:bg-[#111925] border border-slate-200/90 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 rounded-2xl flex flex-col transition-colors"
                     >
                       {/* Branch Header */}
-                      <div className="flex items-start gap-3 p-4.5 pb-3.5">
-                        <span className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80 grid place-items-center shrink-0">
+                      <div className="flex items-start gap-3.5 p-5 pb-4">
+                        <span className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 grid place-items-center shrink-0">
                           <Building size={18} />
                         </span>
 
@@ -872,76 +884,82 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                         </div>
                       </div>
 
-                      {/* Clean 2x2 Editorial Metric Rows (no nested boxes) */}
-                      <dl className="grid grid-cols-2 border-y border-slate-200/80 dark:border-slate-800 divide-x divide-x-reverse divide-slate-200/80 dark:divide-slate-800">
-                        <div className="px-4.5 py-3 border-b border-slate-200/80 dark:border-slate-800">
-                          <dt className="text-[11.5px] text-slate-500 dark:text-slate-400">مبيعات {periodLabel}</dt>
-                          <dd className="mt-1 flex items-baseline gap-1">
-                            <strong className={`text-[18px] font-bold tabular-nums ${b.periodSales === 0 ? 'text-slate-400 dark:text-slate-600' : 'text-slate-900 dark:text-slate-100'}`} dir="ltr">
-                              {formatNumber(b.periodSales)}
-                            </strong>
-                            <span className="text-[11px] text-slate-400">ج.م</span>
-                          </dd>
-                        </div>
-
-                        {(() => {
-                          const branchLiquidity = round2(b.estimatedCash + b.availableTransfer + b.availableWallet);
-                          return (
-                            <div className="px-4.5 py-3 border-b border-slate-200/80 dark:border-slate-800">
-                              <dt className="text-[11.5px] text-slate-500 dark:text-slate-400">السيولة المتاحة</dt>
-                              <dd className="mt-1 flex items-baseline gap-1">
-                                <strong className={`text-[18px] font-bold tabular-nums ${
-                                  branchLiquidity > 0 ? 'text-[#0d8f62] dark:text-[#2fd39a]' : 'text-slate-400 dark:text-slate-600'
-                                }`} dir="ltr">
-                                  {formatNumber(branchLiquidity)}
-                                </strong>
-                                <span className="text-[11px] text-slate-400">ج.م</span>
-                              </dd>
-                            </div>
-                          );
-                        })()}
-
-                        <div className="px-4.5 py-3">
-                          <dt className="text-[11.5px] text-slate-500 dark:text-slate-400">الفواتير</dt>
-                          <dd className="mt-1 flex items-baseline gap-1">
-                            <strong className={`text-[18px] font-bold tabular-nums ${b.periodInvoicesCount === 0 ? 'text-slate-400 dark:text-slate-600' : 'text-slate-900 dark:text-slate-100'}`} dir="ltr">
-                              {b.periodInvoicesCount}
-                            </strong>
-                            <span className="text-[11px] text-slate-400">فاتورة</span>
-                          </dd>
-                        </div>
-
-                        <div className="px-4.5 py-3">
-                          <dt className="text-[11.5px] text-slate-500 dark:text-slate-400">المخزون المتوفر</dt>
-                          <dd className="mt-1 flex items-baseline justify-between gap-1">
-                            <span className="flex items-baseline gap-1">
-                              <strong className={`text-[18px] font-bold tabular-nums ${b.stockItemsCount === 0 ? 'text-slate-400 dark:text-slate-600' : 'text-slate-900 dark:text-slate-100'}`} dir="ltr">
-                                {b.stockItemsCount}
+                      {/* Separated Financial Block (Sales & Liquidity) vs Operational Row (Invoices & Stock) */}
+                      <div className="px-5 pb-4 space-y-3.5">
+                        {/* Financial Highlight Box */}
+                        <dl className="grid grid-cols-2 gap-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800/80">
+                          <div>
+                            <dt className="text-[12px] font-semibold text-slate-600 dark:text-slate-300">مبيعات {periodLabel}</dt>
+                            <dd className="mt-1 flex items-baseline gap-1">
+                              <strong className={`text-[20px] font-extrabold tabular-nums ${b.periodSales === 0 ? 'text-slate-400 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`} dir="ltr">
+                                {formatNumber(b.periodSales)}
                               </strong>
-                              <span className="text-[11px] text-slate-400">صنف</span>
-                            </span>
-                            {b.lowStockAlertCount > 0 && (
-                              <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                                {b.lowStockAlertCount} نقص
-                              </span>
-                            )}
-                          </dd>
-                        </div>
-                      </dl>
+                              <span className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">ج.م</span>
+                            </dd>
+                          </div>
 
-                      {/* Quiet Inline Channel Summary */}
-                      <div className="flex items-center justify-between gap-2 px-4.5 py-2.5 text-[11.5px] text-slate-500 dark:text-slate-400">
-                        <span>نقدي <b className="text-slate-800 dark:text-slate-200 font-semibold tabular-nums ms-0.5" dir="ltr">{formatNumber(b.periodCash)}</b></span>
-                        <span>انستا <b className="text-slate-800 dark:text-slate-200 font-semibold tabular-nums ms-0.5" dir="ltr">{formatNumber(b.periodBankInstapay)}</b></span>
-                        <span>محافظ <b className="text-slate-800 dark:text-slate-200 font-semibold tabular-nums ms-0.5" dir="ltr">{formatNumber(b.periodWallet)}</b></span>
+                          {(() => {
+                            const branchLiquidity = round2(b.estimatedCash + b.availableTransfer + b.availableWallet);
+                            return (
+                              <div className="border-s border-slate-200/80 dark:border-slate-800 ps-4">
+                                <dt className="text-[12px] font-semibold text-slate-600 dark:text-slate-300">السيولة المتاحة</dt>
+                                <dd className="mt-1 flex items-baseline gap-1">
+                                  <strong className={`text-[20px] font-extrabold tabular-nums ${
+                                    branchLiquidity > 0 ? 'text-[#0d8f62] dark:text-[#34d399]' : 'text-slate-400 dark:text-slate-400'
+                                  }`} dir="ltr">
+                                    {formatNumber(branchLiquidity)}
+                                  </strong>
+                                  <span className="text-[11.5px] font-semibold text-slate-500 dark:text-slate-400">ج.م</span>
+                                </dd>
+                              </div>
+                            );
+                          })()}
+                        </dl>
+
+                        {/* Operational Counts Row */}
+                        <dl className="grid grid-cols-2 gap-4 px-1">
+                          <div>
+                            <dt className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">الفواتير</dt>
+                            <dd className="mt-0.5 flex items-baseline gap-1">
+                              <strong className={`text-[17px] font-extrabold tabular-nums ${b.periodInvoicesCount === 0 ? 'text-slate-400 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`} dir="ltr">
+                                {b.periodInvoicesCount}
+                              </strong>
+                              <span className="text-[12px] text-slate-500 dark:text-slate-400">فاتورة</span>
+                            </dd>
+                          </div>
+
+                          <div className="ps-4">
+                            <dt className="text-[12px] font-semibold text-slate-500 dark:text-slate-400">المخزون المتوفر</dt>
+                            <dd className="mt-0.5 flex items-baseline justify-between gap-1">
+                              <span className="flex items-baseline gap-1">
+                                <strong className={`text-[17px] font-extrabold tabular-nums ${b.stockItemsCount === 0 ? 'text-slate-400 dark:text-slate-400' : 'text-slate-900 dark:text-white'}`} dir="ltr">
+                                  {b.stockItemsCount}
+                                </strong>
+                                <span className="text-[12px] text-slate-500 dark:text-slate-400">صنف</span>
+                              </span>
+                              {b.lowStockAlertCount > 0 && (
+                                <span className="text-[11.5px] font-bold text-amber-600 dark:text-amber-400">
+                                  {b.lowStockAlertCount} نقص
+                                </span>
+                              )}
+                            </dd>
+                          </div>
+                        </dl>
                       </div>
 
-                      {/* Card Actions — Solid, flat, crisp */}
-                      <div className="grid grid-cols-[1fr_1.4fr] gap-2 px-4.5 pb-4 mt-auto">
+                      {/* Soft Channel Summary Strip */}
+                      <div className="mx-5 mb-4 px-3.5 py-2.5 rounded-xl border border-slate-200/70 dark:border-slate-800/70 flex items-center justify-between gap-2 text-[12px] text-slate-600 dark:text-slate-300">
+                        <span>نقدي <b className="text-slate-900 dark:text-white font-bold tabular-nums ms-1" dir="ltr">{formatNumber(b.periodCash)}</b></span>
+                        <span>انستا <b className="text-slate-900 dark:text-white font-bold tabular-nums ms-1" dir="ltr">{formatNumber(b.periodBankInstapay)}</b></span>
+                        <span>محافظ <b className="text-slate-900 dark:text-white font-bold tabular-nums ms-1" dir="ltr">{formatNumber(b.periodWallet)}</b></span>
+                      </div>
+
+                      {/* Card Actions */}
+                      <div className="grid grid-cols-[1fr_1.4fr] gap-2.5 px-5 pb-5 mt-auto">
                         <button
                           type="button"
                           onClick={() => setInspectBranch(b.loc)}
-                          className="h-9 px-3.5 rounded-lg inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+                          className="h-9.5 px-3.5 rounded-xl inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/70 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                         >
                           <FileText size={14} />
                           <span>تقرير الفرع</span>
@@ -950,7 +968,7 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                           type="button"
                           disabled={isActivating}
                           onClick={() => activateBranch(b.loc)}
-                          className="h-9 px-3.5 rounded-lg inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold bg-[#0d8f62] dark:bg-[#10b981] hover:bg-[#0b7a53] dark:hover:bg-[#059669] text-white transition-colors cursor-pointer disabled:opacity-60"
+                          className="h-9.5 px-3.5 rounded-xl inline-flex items-center justify-center gap-1.5 text-[12.5px] font-semibold bg-[#0d8f62] dark:bg-[#10b981] hover:bg-[#0b7a53] dark:hover:bg-[#059669] text-white transition-colors cursor-pointer disabled:opacity-60"
                         >
                           <span>{isActivating ? 'جاري الدخول...' : 'دخول للفرع'}</span>
                           <ArrowLeft size={14} />
@@ -968,15 +986,15 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
           </section>
 
           {/* Side Column: Available Liquidity */}
-          <aside className="rz-no-override flex flex-col gap-4">
-            <section className="bg-white dark:bg-[#111925] border border-slate-200 dark:border-slate-800 rounded-xl" aria-labelledby="pt">
-              <div className="flex items-center justify-between px-4.5 py-3.5 border-b border-slate-200 dark:border-slate-800">
-                <h2 id="pt" className="text-[14px] font-bold font-cairo">السيولة المتاحة</h2>
+          <aside className="rz-no-override flex flex-col gap-5">
+            <section className="bg-white dark:bg-[#111925] border border-slate-200/90 dark:border-slate-800/80 rounded-2xl" aria-labelledby="pt">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200/70 dark:border-slate-800/70">
+                <h2 id="pt" className="text-[14.5px] font-bold font-cairo">السيولة المتاحة</h2>
                 <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
                   كل الفروع
                 </span>
               </div>
-              <div className="px-4.5 py-3.5 space-y-3">
+              <div className="px-5 py-4 space-y-4">
                 {[
                   { label: 'نقدي (الدرج)', val: corporateTotals.totalCashInDrawers, color: '#10b981' },
                   { label: 'انستا / تحويل بنكي', val: corporateTotals.totalTransferInBranches, color: '#64748b' },
@@ -986,14 +1004,14 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                   const pct = totalLiq > 0 ? Math.round((row.val / totalLiq) * 100) : 0;
                   return (
                     <div key={row.label} className="space-y-1.5">
-                      <div className="flex items-center gap-2 text-[12.5px]">
-                        <span className="text-slate-600 dark:text-slate-400 flex-1">{row.label}</span>
+                      <div className="flex items-center gap-2 text-[13px]">
+                        <span className="text-slate-700 dark:text-slate-200 font-semibold flex-1">{row.label}</span>
                         {totalLiq > 0 && (
-                          <small className="text-slate-400 dark:text-slate-500 text-[11px] font-mono tabular-nums" dir="ltr">{pct}%</small>
+                          <small className="text-slate-500 dark:text-slate-400 text-[12px] font-bold tabular-nums" dir="ltr">{pct}%</small>
                         )}
-                        <b className="font-semibold text-slate-900 dark:text-slate-100 font-mono tabular-nums" dir="ltr">{formatNumber(row.val)}</b>
+                        <b className="font-extrabold text-slate-900 dark:text-white tabular-nums" dir="ltr">{formatNumber(row.val)}</b>
                       </div>
-                      <div className="h-1 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                      <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                         <div
                           className="h-full rounded-full transition-all duration-300"
                           style={{ width: `${pct}%`, backgroundColor: row.color }}
@@ -1003,9 +1021,9 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                   );
                 })}
                 {corporateTotals.totalAvailableLiquidity > 0 ? (
-                  <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[13px]">
-                    <span className="font-medium text-slate-600 dark:text-slate-400">الإجمالي المتاح</span>
-                    <b className="font-bold text-[#0d8f62] dark:text-[#2fd39a] font-mono tabular-nums" dir="ltr">
+                  <div className="pt-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[13.5px]">
+                    <span className="font-bold text-slate-700 dark:text-slate-200">الإجمالي المتاح</span>
+                    <b className="font-extrabold text-[#0d8f62] dark:text-[#34d399] tabular-nums" dir="ltr">
                       {formatNumber(corporateTotals.totalAvailableLiquidity)} ج.م
                     </b>
                   </div>

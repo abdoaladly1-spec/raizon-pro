@@ -1,4 +1,4 @@
-﻿/* صفحة الإشعارات المتزامنة والعمليات الإدارية ونواقص المخزون — RaiZon Pro Glassmorphic */
+﻿/* صفحة الإشعارات المتزامنة والعمليات الإدارية ونواقص المخزون — Flare One */
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import {

@@ -642,8 +642,9 @@ export const BookingView: React.FC<BookingViewProps> = ({
     if (step !== 5 || !confirmedBooking || confirmedBooking.status !== 'pending') return;
 
     const intervalId = window.setInterval(() => {
+      if (document.hidden) return;
       void checkActiveBookingStatus(true);
-    }, 5000);
+    }, 15_000);
 
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'appState' || e.key === 'raizon_local_reservations') {

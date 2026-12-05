@@ -45,7 +45,7 @@ export const DrawerMovementsPage: React.FC = () => {
   const todayStr = useMemo(() => localIsoToday(), []);
   const thisMonthStr = useMemo(() => todayStr.slice(0, 7), [todayStr]);
 
-  const currentLocId = state.settings.currentLocationId || 'main';
+  const currentLocId = String(state.settings.currentLocationId || state.locations?.[0]?.id || '1');
   const currentBranchName = useMemo(
     () => state.locations?.find(l => String(l.id) === String(currentLocId))?.name,
     [state.locations, currentLocId]

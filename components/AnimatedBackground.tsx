@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
 /**
- * AnimatedBackground — مجموعة الخلفيات الاحترافية الحيوية (RaiZon Pro)
+ * AnimatedBackground — مجموعة الخلفيات الاحترافية الحيوية (Flare One)
  * 
  * الميزات:
  * 1. خمسة تصاميم احترافية عالمية (Emerald, Aurora, Sunset, Tech Grid, Minimal)
@@ -55,7 +55,7 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
     >
       <style>{`
         /* ═════════════════════════════════════════════════════════════════
-           RaiZon Pro — Signature Multi-Style Background Engine (CSS/GPU)
+           Flare One — Signature Multi-Style Background Engine (CSS/GPU)
            ═════════════════════════════════════════════════════════════════ */
 
         .rz-bg-wrap {
@@ -75,21 +75,18 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
 
         /* ─── 1. EMERALD MESH (الزمردي الكلاسيكي) ─── */
         .rz-bg-emerald-dark {
-          background-color: #060a14;
+          background-color: #070b13;
         }
         .rz-bg-emerald-dark .plane-1 {
           background: 
-            radial-gradient(ellipse 65% 55% at 18% 22%, rgba(15, 23, 42, 0.85) 0%, transparent 70%),
-            radial-gradient(ellipse 70% 60% at 82% 18%, rgba(13, 148, 136, 0.18) 0%, transparent 65%),
-            radial-gradient(ellipse 60% 60% at 50% 85%, rgba(16, 185, 129, 0.16) 0%, transparent 70%),
-            radial-gradient(ellipse 55% 50% at 20% 80%, rgba(30, 58, 138, 0.22) 0%, transparent 60%);
+            radial-gradient(ellipse 60% 50% at 85% -5%, rgba(16, 185, 129, 0.13) 0%, transparent 65%),
+            radial-gradient(ellipse 55% 45% at 5% 105%, rgba(13, 148, 136, 0.10) 0%, transparent 65%),
+            linear-gradient(180deg, #0a101c 0%, #070b13 100%);
           animation: none;
         }
         .rz-bg-emerald-dark .plane-2 {
-          background: 
-            radial-gradient(ellipse 60% 60% at 75% 80%, rgba(5, 150, 105, 0.15) 0%, transparent 65%),
-            radial-gradient(ellipse 65% 55% at 25% 30%, rgba(20, 184, 166, 0.14) 0%, transparent 60%),
-            radial-gradient(ellipse 55% 65% at 85% 45%, rgba(15, 30, 66, 0.35) 0%, transparent 65%);
+          background: radial-gradient(ellipse 40% 35% at 50% 50%, rgba(30, 41, 59, 0.35) 0%, transparent 70%);
+          animation: rzMotionB 70s ease-in-out infinite alternate;
         }
 
         /* ─── 2. AURORA CYBER (الشفق الكوني الأزرق والبنفسجي) ─── */
@@ -163,22 +160,33 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
 
         /* ─── Light Mode Styles ─── */
         .rz-bg-light {
-          background-color: #f8fafc;
+          background-color: #f4f6f9;
         }
         .rz-bg-light .plane-1 {
           background: 
-            radial-gradient(ellipse 65% 55% at 20% 20%, rgba(241, 245, 249, 0.95) 0%, transparent 70%),
-            radial-gradient(ellipse 70% 60% at 80% 20%, rgba(13, 148, 136, 0.06) 0%, transparent 65%),
-            radial-gradient(ellipse 60% 60% at 50% 85%, rgba(16, 185, 129, 0.06) 0%, transparent 70%);
-          animation: rzMotionA 45s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate;
+            radial-gradient(ellipse 60% 50% at 90% -5%, rgba(16, 185, 129, 0.09) 0%, transparent 65%),
+            radial-gradient(ellipse 55% 45% at 0% 105%, rgba(13, 148, 136, 0.06) 0%, transparent 65%),
+            linear-gradient(180deg, #f8fafc 0%, #f1f4f8 100%);
+          animation: none;
         }
         .rz-bg-light .plane-2 {
-          background: 
-            radial-gradient(ellipse 60% 60% at 75% 80%, rgba(5, 150, 105, 0.05) 0%, transparent 65%),
-            radial-gradient(ellipse 65% 55% at 25% 35%, rgba(20, 184, 166, 0.05) 0%, transparent 60%);
-          animation: rzMotionB 55s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate-reverse;
-          mix-blend-mode: multiply;
+          background: radial-gradient(ellipse 40% 35% at 50% 50%, rgba(255, 255, 255, 0.7) 0%, transparent 70%);
+          animation: rzMotionB 70s ease-in-out infinite alternate;
         }
+
+        /* ─── Fine Grid (شبكة دقيقة تتلاشى نحو الأطراف) ─── */
+        .rz-bg-grid {
+          position: absolute;
+          inset: 0;
+          background-image:
+            linear-gradient(to right, var(--rz-grid) 1px, transparent 1px),
+            linear-gradient(to bottom, var(--rz-grid) 1px, transparent 1px);
+          background-size: 44px 44px;
+          -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, #000 20%, transparent 78%);
+          mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, #000 20%, transparent 78%);
+        }
+        .rz-bg-grid.dark { --rz-grid: rgba(148, 163, 184, 0.045); }
+        .rz-bg-grid.light { --rz-grid: rgba(15, 23, 42, 0.045); }
 
         /* ─── Micro Texture Grain (Silk Finish) ─── */
         .rz-bg-grain {
@@ -196,7 +204,10 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
         .rz-bg-vignette {
           position: absolute;
           inset: 0;
-          background: radial-gradient(ellipse 85% 85% at 50% 50%, transparent 45%, rgba(5, 8, 16, 0.6) 100%);
+          background: radial-gradient(ellipse 90% 90% at 50% 50%, transparent 55%, rgba(5, 8, 16, 0.5) 100%);
+        }
+        .rz-bg-wrap.is-light .rz-bg-vignette {
+          background: radial-gradient(ellipse 90% 90% at 50% 50%, transparent 60%, rgba(100, 116, 139, 0.10) 100%);
         }
 
         /* ─── Motion Keyframes ─── */
@@ -217,12 +228,17 @@ export const AnimatedBackground: React.FC<AnimatedBackgroundProps> = ({
         }
       `}</style>
 
-      <div className={`rz-bg-wrap ${isDark ? `rz-bg-${activeStyle}-dark` : 'rz-bg-light'}`}>
+      <div className={`rz-bg-wrap ${isDark ? `rz-bg-${activeStyle}-dark` : 'rz-bg-light is-light'}`}>
         {/* Layer 1: Plane 1 */}
         <div className="rz-bg-plane plane-1" />
 
         {/* Layer 2: Plane 2 */}
         <div className="rz-bg-plane plane-2" />
+
+        {/* Fine grid (لا تُعرض مع نمط الشبكة النقطية أو الأدنى) */}
+        {activeStyle !== 'tech_grid' && activeStyle !== 'minimal' && (
+          <div className={`rz-bg-grid ${isDark ? 'dark' : 'light'}`} />
+        )}
 
         {/* Layer 3: Tech Grid Dots if active */}
         {activeStyle === 'tech_grid' && isDark && <div className="rz-tech-dots" />}

@@ -75,13 +75,14 @@ export const Inventory = () => {
     const [barcodeModalItem, setBarcodeModalItem] = useState<Item | null>(null);
     const [barcodeLabelCount, setBarcodeLabelCount] = useState(1);
 
-    // Summary calculations
+    // Summary calculations (معزولة بدقة على مستوى مخزون الفرع الحالي)
+    const curBranchId = String(state.settings.currentLocationId || state.locations?.[0]?.id || '1');
     const stats = useMemo(() => {
         const products = state.items.filter(i => i.type === 'product');
         const services = state.items.filter(i => i.type === 'service');
-        const lowStock = products.filter(p => p.trackStock && p.quantity <= p.alertThreshold);
-        const totalUnits = products.reduce((acc, p) => acc + (p.trackStock ? Math.max(0, p.quantity) : 0), 0);
-        const totalValue = products.reduce((acc, p) => acc + ((p.cost || p.price) * (p.trackStock ? Math.max(0, p.quantity) : 0)), 0);
+        const lowStock = products.filter(p => p.trackStock && getItemBranchStock(p, curBranchId) <= p.alertThreshold);
+        const totalUnits = products.reduce((acc, p) => acc + (p.trackStock ? Math.max(0, getItemBranchStock(p, curBranchId)) : 0), 0);
+        const totalValue = products.reduce((acc, p) => acc + ((p.cost || p.price) * (p.trackStock ? Math.max(0, getItemBranchStock(p, curBranchId)) : 0)), 0);
 
         const todayMs = new Date().setHours(0, 0, 0, 0);
         const dayMs = 24 * 60 * 60 * 1000;
@@ -102,7 +103,7 @@ export const Inventory = () => {
             expiredCount: expired.length,
             expiringSoonCount: expiringSoon60.length
         };
-    }, [state.items]);
+    }, [state.items, curBranchId]);
 
     // Filter items
     const filtered = useMemo(() => {
@@ -419,8 +420,9 @@ export const Inventory = () => {
             addToast('الكمية يجب أن تكون أكبر من صفر', 'error');
             return;
         }
-        if (targetItem.trackStock && targetItem.quantity < wasteQty) {
-            addToast(`الكمية المتاحة في المخزن (${targetItem.quantity}) غير كافية`, 'error');
+        const currentBranchQty = getItemBranchStock(targetItem, curBranchId);
+        if (targetItem.trackStock && currentBranchQty < wasteQty) {
+            addToast(`الكمية المتاحة في مخزن هذا الفرع (${currentBranchQty}) غير كافية`, 'error');
             return;
         }
 
@@ -433,10 +435,16 @@ export const Inventory = () => {
         };
         const fullReason = `${reasonLabels[wasteReason] || wasteReason}${wasteNotes.trim() ? ` - ${wasteNotes.trim()}` : ''}`;
 
-        // Deduct from item stock
+        // Deduct from current branch stock cleanly
+        const nextBranchQty = Math.max(0, currentBranchQty - wasteQty);
+        const nextLocQuantities = {
+            ...(targetItem.locationQuantities || {}),
+            [curBranchId]: nextBranchQty
+        };
         updateItem({
             ...targetItem,
-            quantity: Math.max(0, targetItem.quantity - wasteQty)
+            quantity: curBranchId === String(state.locations?.[0]?.id || '1') ? nextBranchQty : Math.max(0, targetItem.quantity - wasteQty),
+            locationQuantities: nextLocQuantities
         });
 
         // Record in inventory audit history
@@ -445,7 +453,7 @@ export const Inventory = () => {
             type: 'adjustment',
             quantityChange: -wasteQty,
             reason: fullReason,
-            locationId: state.settings.currentLocationId || 'default',
+            locationId: curBranchId,
             unitPrice: targetItem.cost || targetItem.price || 0,
             totalValue: (targetItem.cost || targetItem.price || 0) * wasteQty
         });
@@ -460,19 +468,22 @@ export const Inventory = () => {
     // Export Inventory to CSV
     const handleExportCSV = () => {
         const headers = ['ID', 'Barcode', 'اسم الصنف', 'Item Name', 'التصنيف', 'النوع', 'سعر البيع', 'التكلفة', 'الكمية الحالية', 'حد التنبيه', 'إجمالي القيمة'];
-        const rows = filtered.map(item => [
-            item.id,
-            item.barcode || '-',
-            item.nameAr || '',
-            item.nameEn || '',
-            state.categories.find(c => c.id === item.categoryId)?.nameAr || '-',
-            item.type === 'service' ? 'خدمة' : 'منتج',
-            item.price,
-            item.cost || 0,
-            item.trackStock ? item.quantity : '-',
-            item.trackStock ? item.alertThreshold : '-',
-            item.trackStock ? (item.quantity * item.price) : 0,
-        ]);
+        const rows = filtered.map(item => {
+            const bQty = getItemBranchStock(item, curBranchId);
+            return [
+                item.id,
+                item.barcode || '-',
+                item.nameAr || '',
+                item.nameEn || '',
+                state.categories.find(c => c.id === item.categoryId)?.nameAr || '-',
+                item.type === 'service' ? 'خدمة' : 'منتج',
+                item.price,
+                item.cost || 0,
+                item.trackStock ? bQty : '-',
+                item.trackStock ? item.alertThreshold : '-',
+                item.trackStock ? (bQty * item.price) : 0,
+            ];
+        });
         exportToCSV(`المخزون_${new Date().toISOString().split('T')[0]}`, headers, rows);
         addToast(language === 'ar' ? 'تم تصدير المخزون بنجاح' : 'Exported inventory successfully', 'success');
     };
@@ -1446,199 +1457,181 @@ export const Inventory = () => {
                             {/* TAB 1: General & Pricing */}
                             {settingsTab === 'general' && (
                                 <div className="space-y-4 animate-fade-in">
-                                    {/* Type switch */}
-                                    <div>
-                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                                            {language === 'ar' ? 'نوع الصنف' : 'Item Type'}
-                                        </label>
-                                        <div className="grid grid-cols-2 gap-3">
-                                            <button
-                                                type="button"
-                                                onClick={() => setSettingsForm(prev => prev ? ({ ...prev, type: 'product', trackStock: true }) : null)}
-                                                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                                                    settingsForm.type === 'product'
-                                                        ? 'bg-primary-50 dark:bg-primary-950/60 border-primary-500 text-primary-700 dark:text-primary-300 ring-2 ring-primary-500/20'
-                                                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                                                }`}
-                                            >
-                                                <Package size={15} />
-                                                <span>{language === 'ar' ? 'منتج ملموس (له كمية)' : 'Product (Has Stock)'}</span>
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setSettingsForm(prev => prev ? ({ ...prev, type: 'service', trackStock: false, quantity: 0 }) : null)}
-                                                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                                                    settingsForm.type === 'service'
-                                                        ? 'bg-primary-50 dark:bg-primary-950/60 border-primary-500 text-primary-700 dark:text-primary-300 ring-2 ring-primary-500/20'
-                                                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400'
-                                                }`}
-                                            >
-                                                <Scissors size={15} />
-                                                <span>{language === 'ar' ? 'خدمة صالون (بدون مخزون)' : 'Service (No Stock)'}</span>
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Names */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {/* 1. بطاقة بيانات الصنف الأساسية */}
+                                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-3.5 font-cairo">
                                         <div>
-                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                {language === 'ar' ? 'اسم الصنف بالعربية *' : 'Name (Arabic) *'}
+                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                                {language === 'ar' ? 'نوع الصنف' : 'Item Type'}
                                             </label>
-                                            <input
-                                                type="text"
-                                                value={settingsForm.nameAr}
-                                                onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, nameAr: e.target.value }) : null)}
-                                                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                {language === 'ar' ? 'الاسم بالإنجليزية' : 'Name (English)'}
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={settingsForm.nameEn || ''}
-                                                onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, nameEn: e.target.value }) : null)}
-                                                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Category & Barcode */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                {language === 'ar' ? 'التصنيف' : 'Category'}
-                                            </label>
-                                            <select
-                                                value={settingsForm.categoryId}
-                                                onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, categoryId: e.target.value }) : null)}
-                                                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                            >
-                                                <option value="">{language === 'ar' ? '-- بدون تصنيف --' : '-- No Category --'}</option>
-                                                {state.categories.map(c => (
-                                                    <option key={c.id} value={c.id}>
-                                                        {language === 'ar' ? c.nameAr : c.nameEn}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-
-                                        <div>
-                                            <div className="flex items-center justify-between mb-1">
-                                                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                                    {language === 'ar' ? 'الباركود (Barcode)' : 'Barcode'}
-                                                </label>
+                                            <div className="grid grid-cols-2 gap-2">
                                                 <button
                                                     type="button"
-                                                    onClick={() => {
-                                                        const randomCode = '20' + Math.floor(1000000000 + Math.random() * 9000000000);
-                                                        setSettingsForm(prev => prev ? ({ ...prev, barcode: randomCode }) : null);
-                                                    }}
-                                                    className="text-[11px] text-primary-600 hover:underline font-semibold"
+                                                    onClick={() => setSettingsForm(prev => prev ? ({ ...prev, type: 'product', trackStock: true }) : null)}
+                                                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                                                        settingsForm.type === 'product'
+                                                            ? 'bg-primary-500/15 border-primary-500 text-primary-700 dark:text-primary-300'
+                                                            : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
+                                                    }`}
                                                 >
-                                                    {language === 'ar' ? 'توليد تلقائي' : 'Auto Generate'}
+                                                    <Package size={15} />
+                                                    <span>{language === 'ar' ? 'منتج ملموس (له كمية)' : 'Product (Has Stock)'}</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSettingsForm(prev => prev ? ({ ...prev, type: 'service', trackStock: false, quantity: 0 }) : null)}
+                                                    className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                                                        settingsForm.type === 'service'
+                                                            ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300'
+                                                            : 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
+                                                    }`}
+                                                >
+                                                    <Scissors size={15} />
+                                                    <span>{language === 'ar' ? 'خدمة صالون (بدون مخزون)' : 'Service (No Stock)'}</span>
                                                 </button>
                                             </div>
-                                            <div className="relative">
+                                        </div>
+
+                                        {/* الاسم والباركود في صف واحد متوازن */}
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                                                    {language === 'ar' ? 'اسم الصنف' : 'Item Name'} <span className="text-rose-500">*</span>
+                                                </label>
                                                 <input
                                                     type="text"
-                                                    value={settingsForm.barcode || ''}
-                                                    onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, barcode: e.target.value }) : null)}
-                                                    className="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono"
+                                                    value={settingsForm.nameAr}
+                                                    onChange={(e) => {
+                                                        const v = e.target.value;
+                                                        setSettingsForm(prev => prev ? ({ ...prev, nameAr: v, nameEn: v }) : null);
+                                                    }}
+                                                    className="w-full h-10 px-3.5 text-sm font-semibold rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/70 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
                                                 />
-                                                {settingsForm.barcode && (
+                                            </div>
+
+                                            <div>
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                                                        {language === 'ar' ? 'الباركود (Barcode)' : 'Barcode'}
+                                                    </label>
                                                     <button
                                                         type="button"
                                                         onClick={() => {
-                                                            navigator.clipboard.writeText(settingsForm.barcode || '');
-                                                            addToast(language === 'ar' ? 'تم نسخ الباركود' : 'Copied barcode', 'info');
+                                                            const randomCode = '20' + Math.floor(1000000000 + Math.random() * 9000000000);
+                                                            setSettingsForm(prev => prev ? ({ ...prev, barcode: randomCode }) : null);
                                                         }}
-                                                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
-                                                        title="نسخ"
+                                                        className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-primary-500/10 hover:bg-primary-500/20 text-primary-600 dark:text-primary-400 transition-colors cursor-pointer"
                                                     >
-                                                        <Copy size={13} />
+                                                        {language === 'ar' ? 'توليد تلقائي' : 'Auto Generate'}
                                                     </button>
-                                                )}
+                                                </div>
+                                                <div className="relative">
+                                                    <input
+                                                        type="text"
+                                                        value={settingsForm.barcode || ''}
+                                                        onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, barcode: e.target.value }) : null)}
+                                                        placeholder={language === 'ar' ? 'امسح أو اكتب الباركود...' : 'Scan or type barcode...'}
+                                                        className="w-full h-10 px-3.5 text-sm rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/70 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500 tabular-nums"
+                                                    />
+                                                    {settingsForm.barcode && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                navigator.clipboard.writeText(settingsForm.barcode || '');
+                                                                addToast(language === 'ar' ? 'تم نسخ الباركود' : 'Copied barcode', 'info');
+                                                            }}
+                                                            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer"
+                                                            title="نسخ"
+                                                        >
+                                                            <Copy size={13} />
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
 
-                                    {/* Pricing & Margins */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                {language === 'ar' ? 'سعر البيع (ج.م) *' : 'Sale Price (EGP) *'}
-                                            </label>
-                                            <input
-                                                type="number"
-                                                step="0.5"
-                                                min="0"
-                                                value={settingsForm.price || ''}
-                                                onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, price: parseFloat(e.target.value) || 0 }) : null)}
-                                                className="w-full px-3 py-2 text-base font-extrabold font-mono rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 outline-none focus:ring-2 focus:ring-primary-500"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                {language === 'ar' ? 'سعر التكلفة / الشراء (ج.م)' : 'Cost Price (EGP)'}
-                                            </label>
-                                            <input
-                                                type="number"
-                                                step="0.5"
-                                                min="0"
-                                                value={settingsForm.cost || ''}
-                                                onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, cost: parseFloat(e.target.value) || 0 }) : null)}
-                                                className="w-full px-3 py-2 text-sm font-bold font-mono rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Visual Profit & Markup Calculator Card */}
-                                    {settingsForm.price > 0 && (
-                                        <div className="p-3.5 bg-slate-50 dark:bg-slate-800/90 rounded-xl border border-slate-200 dark:border-slate-700">
-                                            <div className="flex items-center justify-between text-xs mb-2">
-                                                <span className="font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
-                                                    <TrendingUp size={15} className="text-emerald-500" />
-                                                    <span>{language === 'ar' ? 'حاسبة هامش الربح المتوقع لكل قطعة:' : 'Unit Profit & Markup Calculation:'}</span>
-                                                </span>
-                                                <span className="font-mono text-emerald-600 dark:text-emerald-400 font-bold">
-                                                    {settingsForm.cost && settingsForm.cost > 0
-                                                        ? `+${Math.round(((settingsForm.price - settingsForm.cost) / settingsForm.cost) * 100)}% هامش ربح`
-                                                        : (language === 'ar' ? 'هامش 100%' : '100% Margin')}
-                                                </span>
+                                    {/* 2. بطاقة التسعير والربحية المدمجة */}
+                                    <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 space-y-3.5 font-cairo">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                                                    {language === 'ar' ? 'سعر البيع (ج.م)' : 'Sale Price (EGP)'} <span className="text-rose-500">*</span>
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    step="0.5"
+                                                    min="0"
+                                                    value={settingsForm.price || ''}
+                                                    onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, price: parseFloat(e.target.value) || 0 }) : null)}
+                                                    className="w-full h-10 px-3.5 text-base font-extrabold tabular-nums rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/70 text-primary-600 dark:text-primary-400 outline-none focus:ring-2 focus:ring-primary-500"
+                                                />
                                             </div>
-                                            <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                                                <div className="p-2 rounded-lg bg-white dark:bg-slate-700/60 border border-slate-200/80 dark:border-slate-600">
-                                                    <div className="text-[10px] text-slate-400">{language === 'ar' ? 'التكلفة' : 'Cost'}</div>
-                                                    <div className="font-bold font-mono text-slate-700 dark:text-slate-200 mt-0.5">{formatNumber(settingsForm.cost || 0)} ج.م</div>
-                                                </div>
-                                                <div className="p-2 rounded-lg bg-white dark:bg-slate-700/60 border border-slate-200/80 dark:border-slate-600">
-                                                    <div className="text-[10px] text-slate-400">{language === 'ar' ? 'سعر البيع' : 'Sale'}</div>
-                                                    <div className="font-bold font-mono text-primary-600 dark:text-primary-400 mt-0.5">{formatNumber(settingsForm.price)} ج.م</div>
-                                                </div>
-                                                <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
-                                                    <div className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">{language === 'ar' ? 'صافي الربح' : 'Net Profit'}</div>
-                                                    <div className="font-bold font-mono text-emerald-700 dark:text-emerald-300 mt-0.5">
-                                                        +{formatNumber(Math.max(0, settingsForm.price - (settingsForm.cost || 0)))} ج.م
+                                            <div>
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                                                    {language === 'ar' ? 'سعر التكلفة / الشراء (ج.م)' : 'Cost Price (EGP)'}
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    step="0.5"
+                                                    min="0"
+                                                    value={settingsForm.cost || ''}
+                                                    onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, cost: parseFloat(e.target.value) || 0 }) : null)}
+                                                    className="w-full h-10 px-3.5 text-sm font-bold tabular-nums rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/70 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* ملخص الربحية المباشر (شريط واحد نظيف بدون صناديق متداخلة) */}
+                                        {settingsForm.price > 0 && (() => {
+                                            const costVal = Number(settingsForm.cost) || 0;
+                                            const profitVal = settingsForm.price - costVal;
+                                            const isLoss = profitVal < 0;
+                                            const marginPct = Math.round((profitVal / settingsForm.price) * 100);
+                                            return (
+                                                <div className={`flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border ${
+                                                    isLoss
+                                                        ? 'bg-rose-500/10 border-rose-500/30'
+                                                        : 'bg-emerald-500/10 border-emerald-500/25'
+                                                }`}>
+                                                    <div className="flex items-center gap-4 text-xs flex-wrap">
+                                                        <div>
+                                                            <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'التكلفة:' : 'Cost:'} </span>
+                                                            <b className="text-slate-800 dark:text-slate-200 tabular-nums">{formatNumber(costVal)} {t('egp')}</b>
+                                                        </div>
+                                                        <span className="text-slate-300 dark:text-slate-700">|</span>
+                                                        <div>
+                                                            <span className="text-slate-500 dark:text-slate-400">{language === 'ar' ? 'البيع:' : 'Sale:'} </span>
+                                                            <b className="text-slate-900 dark:text-white tabular-nums">{formatNumber(settingsForm.price)} {t('egp')}</b>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className={`text-sm font-extrabold tabular-nums ${isLoss ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`} dir="ltr">
+                                                            {profitVal >= 0 ? '+' : ''}{formatNumber(profitVal)} {t('egp')}
+                                                        </span>
+                                                        <span className={`text-[11px] font-bold px-2 py-0.5 rounded-md tabular-nums ${
+                                                            isLoss
+                                                                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300'
+                                                                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                                        }`}>
+                                                            {language === 'ar' ? `هامش ${marginPct}%` : `${marginPct}% margin`}
+                                                        </span>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </div>
-                                    )}
+                                            );
+                                        })()}
+                                    </div>
 
-                                    {/* Returnable toggle */}
-                                    <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                    {/* 3. إعدادات المرتجعات */}
+                                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80 font-cairo">
                                         <div>
-                                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                                            <div className="text-xs font-bold text-slate-900 dark:text-white">
                                                 {language === 'ar' ? 'السماح بإرجاع هذا الصنف في المرتجعات' : 'Allow Return for this Item'}
                                             </div>
-                                            <div className="text-[11px] text-slate-400">
-                                                {language === 'ar' ? 'في حال التعطيل يمنع الكاشير من استرجاع هذا الصنف بالفاتورة' : 'Disables return of this item on POS invoices'}
+                                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                {language === 'ar' ? 'عند التعطيل يمنع الكاشير من استرجاع هذا الصنف بالفاتورة' : 'Disables return of this item on POS invoices'}
                                             </div>
                                         </div>
-                                        <label className="relative inline-flex items-center cursor-pointer">
+                                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
                                             <input
                                                 type="checkbox"
                                                 checked={settingsForm.returnable !== false}
@@ -1652,19 +1645,77 @@ export const Inventory = () => {
                             )}
 
                             {/* TAB 2: Stock & Branches */}
-                            {settingsTab === 'stock' && settingsForm.type === 'product' && (
-                                <div className="space-y-4 animate-fade-in">
-                                    {/* Enable stock tracking */}
-                                    <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
-                                        <div>
-                                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                                {language === 'ar' ? 'تتبع المخزون والكميات' : 'Track Inventory Stock'}
+                            {settingsTab === 'stock' && settingsForm.type === 'product' && (() => {
+                                const curLocId = state.settings.currentLocationId || '1';
+                                const curLocName = (state.locations || []).find(l => l.id === curLocId)?.name || (language === 'ar' ? 'الفرع الحالي' : 'Current Branch');
+                                const curQty = Number(settingsForm.quantity) || 0;
+                                const threshold = Number(settingsForm.alertThreshold) || 0;
+                                const stockStatus = curQty <= 0 ? 'out' : curQty <= threshold ? 'low' : 'ok';
+                                const totalAllBranches = (state.locations || []).reduce((sum, loc) => {
+                                    const isCur = loc.id === curLocId;
+                                    const q = settingsForm.locationQuantities && typeof settingsForm.locationQuantities[loc.id] === 'number'
+                                        ? settingsForm.locationQuantities[loc.id]
+                                        : (isCur ? curQty : 0);
+                                    return sum + Math.max(0, Number(q) || 0);
+                                }, 0);
+
+                                const setCurrentBranchQty = (nextVal: number) => {
+                                    const v = Math.max(0, Math.round(nextVal));
+                                    setSettingsForm(prev => {
+                                        if (!prev) return null;
+                                        return {
+                                            ...prev,
+                                            quantity: v,
+                                            locationQuantities: { ...(prev.locationQuantities || {}), [curLocId]: v }
+                                        };
+                                    });
+                                };
+
+                                const setBranchQty = (locId: string, isCur: boolean, nextVal: number) => {
+                                    const v = Math.max(0, Math.round(nextVal));
+                                    setSettingsForm(prev => {
+                                        if (!prev) return null;
+                                        return {
+                                            ...prev,
+                                            quantity: isCur ? v : prev.quantity,
+                                            locationQuantities: { ...(prev.locationQuantities || {}), [locId]: v }
+                                        };
+                                    });
+                                };
+
+                                return (
+                                <div className="space-y-4 animate-fade-in font-cairo">
+                                    {/* 1. تفعيل تتبع المخزون + حالة الرصيد اللحظية */}
+                                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/80">
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="text-xs font-extrabold text-slate-900 dark:text-white">
+                                                    {language === 'ar' ? 'تتبع المخزون والكميات' : 'Track Inventory Stock'}
+                                                </span>
+                                                {settingsForm.trackStock && (
+                                                    <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-md ${
+                                                        stockStatus === 'out'
+                                                            ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                                                            : stockStatus === 'low'
+                                                            ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
+                                                            : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                                                    }`}>
+                                                        <span className={`w-1.5 h-1.5 rounded-full ${
+                                                            stockStatus === 'out' ? 'bg-rose-500' : stockStatus === 'low' ? 'bg-amber-500' : 'bg-emerald-500'
+                                                        }`} />
+                                                        {stockStatus === 'out'
+                                                            ? (language === 'ar' ? 'نفد المخزون' : 'Out of Stock')
+                                                            : stockStatus === 'low'
+                                                            ? (language === 'ar' ? 'مخزون منخفض' : 'Low Stock')
+                                                            : (language === 'ar' ? 'متوفر' : 'In Stock')}
+                                                    </span>
+                                                )}
                                             </div>
-                                            <div className="text-[11px] text-slate-400">
-                                                {language === 'ar' ? 'خصم الكمية تلقائياً مع كل عملية بيع وإظهار التنبيهات' : 'Auto-deduct stock on sales and trigger alerts'}
+                                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                                {language === 'ar' ? 'خصم تلقائي عند البيع وتنبيه فوري عند وصول الرصيد للحد الأدنى' : 'Auto-deduct on sales and alert at threshold'}
                                             </div>
                                         </div>
-                                        <label className="relative inline-flex items-center cursor-pointer">
+                                        <label className="relative inline-flex items-center cursor-pointer shrink-0">
                                             <input
                                                 type="checkbox"
                                                 checked={settingsForm.trackStock}
@@ -1675,133 +1726,153 @@ export const Inventory = () => {
                                         </label>
                                     </div>
 
-                                    {/* Quantity & Threshold */}
-                                    <div className="p-4 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700 space-y-3">
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {/* 2. رصيد الفرع الحالي وحد التنبيه */}
+                                    <div className={`p-4 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700/80 space-y-3.5 transition-opacity ${!settingsForm.trackStock ? 'opacity-50 pointer-events-none' : ''}`}>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                                             <div>
-                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                    {language === 'ar' ? 'الكمية في المخزن الحالي *' : 'Current Branch Stock *'}
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                                    {language === 'ar' ? `رصيد المخزن الحالي (${curLocName})` : `Current Stock (${curLocName})`} <span className="text-rose-500">*</span>
                                                 </label>
-                                                <input
-                                                    type="number"
-                                                    min="0"
-                                                    value={settingsForm.quantity}
-                                                    onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, quantity: Math.max(0, parseInt(e.target.value) || 0) }) : null)}
-                                                    className="w-full px-3 py-2 text-base font-extrabold font-mono rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                                />
+                                                <div className="flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCurrentBranchQty(curQty - 1)}
+                                                        disabled={curQty <= 0}
+                                                        className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-300 dark:border-slate-600 hover:border-rose-500 text-slate-700 dark:text-slate-200 font-extrabold text-base flex items-center justify-center disabled:opacity-35 cursor-pointer shrink-0"
+                                                        aria-label="إنقاص"
+                                                    >
+                                                        −
+                                                    </button>
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        value={curQty}
+                                                        onChange={(e) => setCurrentBranchQty(parseInt(e.target.value) || 0)}
+                                                        className="w-full h-10 px-3 text-center text-base font-extrabold tabular-nums rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/70 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
+                                                    />
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setCurrentBranchQty(curQty + 1)}
+                                                        className="w-10 h-10 rounded-xl bg-white dark:bg-slate-900/70 border border-slate-300 dark:border-slate-600 hover:border-emerald-500 text-slate-700 dark:text-slate-200 font-extrabold text-base flex items-center justify-center cursor-pointer shrink-0"
+                                                        aria-label="زيادة"
+                                                    >
+                                                        +
+                                                    </button>
+                                                </div>
                                             </div>
                                             <div>
-                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                    {language === 'ar' ? 'حد التنبيه عند نقص المخزون' : 'Alert Threshold (Reorder)'}
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                                                    {language === 'ar' ? 'حد التنبيه عند النقص' : 'Low Stock Alert Threshold'}
                                                 </label>
                                                 <input
                                                     type="number"
                                                     min="0"
                                                     value={settingsForm.alertThreshold}
                                                     onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, alertThreshold: Math.max(0, parseInt(e.target.value) || 0) }) : null)}
-                                                    className="w-full px-3 py-2 text-sm font-bold font-mono rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
+                                                    className="w-full h-10 px-3.5 text-sm font-bold tabular-nums rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/70 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
                                                 />
                                             </div>
                                         </div>
 
-                                        {/* Quick delta buttons */}
-                                        <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-slate-200 dark:border-slate-700">
-                                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold">{language === 'ar' ? 'تعديل سريع للرصيد:' : 'Quick adjust:'}</span>
-                                            {[-10, -5, -1, 1, 5, 10, 50].map(delta => (
+                                        {/* شريط التعديل السريع المنظّم */}
+                                        <div className="flex items-center justify-between gap-2 flex-wrap pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold ml-1">
+                                                    {language === 'ar' ? 'تعديل سريع:' : 'Quick:'}
+                                                </span>
+                                                {[-10, -5, -1].map(delta => (
+                                                    <button
+                                                        key={delta}
+                                                        type="button"
+                                                        onClick={() => setCurrentBranchQty(curQty + delta)}
+                                                        className="px-2.5 py-1 rounded-lg text-xs font-bold tabular-nums bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/25 transition-colors cursor-pointer"
+                                                        dir="ltr"
+                                                    >
+                                                        {delta}
+                                                    </button>
+                                                ))}
+                                                <span className="w-px h-4 bg-slate-300 dark:bg-slate-700 mx-0.5" />
+                                                {[1, 5, 10, 50].map(delta => (
+                                                    <button
+                                                        key={delta}
+                                                        type="button"
+                                                        onClick={() => setCurrentBranchQty(curQty + delta)}
+                                                        className="px-2.5 py-1 rounded-lg text-xs font-bold tabular-nums bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 transition-colors cursor-pointer"
+                                                        dir="ltr"
+                                                    >
+                                                        +{delta}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            {curQty > 0 && (
                                                 <button
-                                                    key={delta}
                                                     type="button"
-                                                    onClick={() => {
-                                                        const cur = Number(settingsForm.quantity) || 0;
-                                                        const nextVal = Math.max(0, cur + delta);
-                                                        setSettingsForm(prev => prev ? ({ ...prev, quantity: nextVal }) : null);
-                                                    }}
-                                                    className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold transition-all ${
-                                                        delta < 0
-                                                            ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-800'
-                                                            : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
-                                                    }`}
+                                                    onClick={() => setCurrentBranchQty(0)}
+                                                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
                                                 >
-                                                    {delta > 0 ? `+${delta}` : delta}
+                                                    {language === 'ar' ? 'تصفير' : 'Zero'}
                                                 </button>
-                                            ))}
+                                            )}
                                         </div>
                                     </div>
 
-                                    {/* Expiry & Batch */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                {language === 'ar' ? 'تاريخ انتهاء الصلاحية' : 'Expiry Date'}
-                                            </label>
-                                            <input
-                                                type="date"
-                                                value={settingsForm.expiryDate || ''}
-                                                onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, expiryDate: e.target.value }) : null)}
-                                                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
-                                            />
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
-                                                {language === 'ar' ? 'رقم التشغيلة / الدفعة (Batch #)' : 'Batch Number'}
-                                            </label>
-                                            <input
-                                                type="text"
-                                                value={settingsForm.batchNumber || ''}
-                                                onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, batchNumber: e.target.value }) : null)}
-                                                placeholder="BATCH-001"
-                                                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500 font-mono"
-                                            />
-                                        </div>
-                                    </div>
-
-                                    {/* Multi-Location Quantities Breakdown (if multiple branches exist) */}
+                                    {/* 3. توزيع الرصيد على فروع المؤسسة */}
                                     {state.locations && state.locations.length > 0 && (
-                                        <div className="p-3.5 bg-slate-50 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700">
-                                            <h5 className="font-bold text-xs text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-1.5">
-                                                <MapPin size={14} className="text-primary-600" />
-                                                <span>{language === 'ar' ? 'رصيد الصنف في فروع المؤسسة:' : 'Stock Distribution Across Branches:'}</span>
-                                            </h5>
+                                        <div className={`p-3.5 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700/80 transition-opacity ${!settingsForm.trackStock ? 'opacity-50 pointer-events-none' : ''}`}>
+                                            <div className="flex items-center justify-between gap-2 mb-2.5">
+                                                <h5 className="font-bold text-xs text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                                                    <MapPin size={14} className="text-primary-600 dark:text-primary-400" />
+                                                    <span>{language === 'ar' ? 'توزيع الرصيد على الفروع' : 'Stock Across Branches'}</span>
+                                                </h5>
+                                                <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 tabular-nums">
+                                                    {language === 'ar' ? `الإجمالي: ${totalAllBranches} قطعة` : `Total: ${totalAllBranches} pcs`}
+                                                </span>
+                                            </div>
                                             <div className="space-y-2">
                                                 {state.locations.map(loc => {
-                                                    const isCur = loc.id === (state.settings.currentLocationId || '1');
+                                                    const isCur = loc.id === curLocId;
                                                     const locQty = settingsForm.locationQuantities && typeof settingsForm.locationQuantities[loc.id] === 'number'
                                                         ? settingsForm.locationQuantities[loc.id]
-                                                        : (isCur ? settingsForm.quantity : 0);
+                                                        : (isCur ? curQty : 0);
                                                     return (
-                                                        <div key={loc.id} className={`flex items-center justify-between p-2.5 rounded-lg border ${
-                                                            isCur 
-                                                                ? 'bg-primary-50/50 dark:bg-primary-950/30 border-primary-200 dark:border-primary-800' 
-                                                                : 'bg-white dark:bg-slate-700/50 border-slate-200 dark:border-slate-600'
+                                                        <div key={loc.id} className={`flex items-center justify-between gap-3 px-3 py-2 rounded-xl border ${
+                                                            isCur
+                                                                ? 'bg-primary-50/60 dark:bg-primary-950/25 border-primary-300/80 dark:border-primary-700/70'
+                                                                : 'bg-white dark:bg-slate-900/50 border-slate-200 dark:border-slate-700/70'
                                                         }`}>
-                                                            <div className="flex items-center gap-2">
-                                                                <span className="font-bold text-xs text-slate-800 dark:text-slate-100">{loc.name}</span>
+                                                            <div className="flex items-center gap-2 min-w-0">
+                                                                <span className={`w-2 h-2 rounded-full shrink-0 ${locQty > 0 ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+                                                                <span className="font-bold text-xs text-slate-900 dark:text-white truncate">{loc.name}</span>
                                                                 {isCur && (
-                                                                    <span className="text-[10px] px-1.5 py-0.2 rounded bg-primary-100 dark:bg-primary-900/60 text-primary-700 dark:text-primary-300 font-bold">
+                                                                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-primary-500/15 text-primary-700 dark:text-primary-300 font-bold shrink-0">
                                                                         {language === 'ar' ? 'الفرع الحالي' : 'Current'}
                                                                     </span>
                                                                 )}
                                                             </div>
-                                                            <div className="flex items-center gap-1.5">
+                                                            <div className="flex items-center gap-1.5 shrink-0">
+                                                                <button
+                                                                    type="button"
+                                                                    disabled={locQty <= 0}
+                                                                    onClick={() => setBranchQty(loc.id, isCur, locQty - 1)}
+                                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-35 font-bold text-xs flex items-center justify-center cursor-pointer"
+                                                                >
+                                                                    −
+                                                                </button>
                                                                 <input
                                                                     type="number"
                                                                     min="0"
                                                                     value={locQty}
-                                                                    onChange={(e) => {
-                                                                        const val = Math.max(0, parseInt(e.target.value) || 0);
-                                                                        setSettingsForm(prev => {
-                                                                            if (!prev) return null;
-                                                                            const newLocQ = { ...(prev.locationQuantities || {}), [loc.id]: val };
-                                                                            return {
-                                                                                ...prev,
-                                                                                quantity: isCur ? val : prev.quantity,
-                                                                                locationQuantities: newLocQ
-                                                                            };
-                                                                        });
-                                                                    }}
-                                                                    className="w-20 px-2 py-1 text-center font-mono text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100"
+                                                                    onChange={(e) => setBranchQty(loc.id, isCur, parseInt(e.target.value) || 0)}
+                                                                    className="w-16 h-7 px-2 text-center tabular-nums text-xs font-extrabold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500"
                                                                 />
-                                                                <span className="text-[11px] text-slate-400 font-medium">{language === 'ar' ? 'قطعة' : 'pcs'}</span>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setBranchQty(loc.id, isCur, locQty + 1)}
+                                                                    className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs flex items-center justify-center cursor-pointer"
+                                                                >
+                                                                    +
+                                                                </button>
+                                                                <span className="text-[11px] text-slate-400 font-semibold w-8 text-center">{language === 'ar' ? 'قطعة' : 'pcs'}</span>
                                                             </div>
                                                         </div>
                                                     );
@@ -1809,8 +1880,41 @@ export const Inventory = () => {
                                             </div>
                                         </div>
                                     )}
+
+                                    {/* 4. بيانات الصلاحية والتشغيلة (اختياري) */}
+                                    <div className="p-3.5 rounded-xl border border-dashed border-slate-200 dark:border-slate-700/80 space-y-2.5">
+                                        <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                                            {language === 'ar' ? 'بيانات الصلاحية والتشغيلة (اختياري)' : 'Expiry & Batch Info (Optional)'}
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                            <div>
+                                                <label className="block text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                                                    {language === 'ar' ? 'تاريخ انتهاء الصلاحية' : 'Expiry Date'}
+                                                </label>
+                                                <input
+                                                    type="date"
+                                                    value={settingsForm.expiryDate || ''}
+                                                    onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, expiryDate: e.target.value }) : null)}
+                                                    className="w-full h-9 px-3 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="block text-[11.5px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
+                                                    {language === 'ar' ? 'رقم التشغيلة / الدفعة (Batch #)' : 'Batch Number'}
+                                                </label>
+                                                <input
+                                                    type="text"
+                                                    value={settingsForm.batchNumber || ''}
+                                                    onChange={(e) => setSettingsForm(prev => prev ? ({ ...prev, batchNumber: e.target.value }) : null)}
+                                                    placeholder="BATCH-001"
+                                                    className="w-full h-9 px-3 text-xs rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900/60 text-slate-800 dark:text-slate-100 outline-none focus:ring-2 focus:ring-primary-500"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
-                            )}
+                                );
+                            })()}
 
                             {/* TAB 3: Quick Operations & Barcode Printing */}
                             {settingsTab === 'tools' && settingsForm.type === 'product' && (

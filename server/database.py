@@ -318,8 +318,17 @@ def soft_delete_invoice(invoice_id: str) -> Optional[int]:
 def upsert_customer(c: Dict[str, Any]) -> None:
     if not c.get("id"):
         return
+    cid = int(c.get("id"))
+    new_phone = "".join(ch for ch in str(c.get("phone") or "") if ch.isdigit())
     conn = get_conn()
     with _lock:
+        # حماية ضد الكتابة فوق عميل سابق عند تصادم المعرّفات القديمة (< 100000) من جهاز آخر
+        if cid < 100000:
+            existing = conn.execute("SELECT phone FROM customers WHERE id = ?", (cid,)).fetchone()
+            if existing:
+                old_phone = "".join(ch for ch in str(existing["phone"] or "") if ch.isdigit())
+                if old_phone and new_phone and old_phone != new_phone:
+                    return
         conn.execute(
             """INSERT INTO customers (id, name, phone, email, total_spent, last_visit, loyalty_points, tier, updated_at)
                VALUES (?,?,?,?,?,?,?,?,?)

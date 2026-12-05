@@ -21,9 +21,12 @@ export const InventoryHistoryPage = () => {
 
   const itemName = (id: string) => state.items.find(i => i.id === id)?.nameAr || id;
 
+  const activeLocationId = String(state.settings.currentLocationId || state.locations?.[0]?.id || '1');
+
   const filtered = useMemo(() => {
     return state.inventoryHistory
       .filter(h => {
+        if (h.locationId && h.locationId !== 'default' && String(h.locationId) !== activeLocationId) return false;
         if (typeFilter && h.type !== typeFilter) return false;
         if (itemFilter && h.itemId !== itemFilter) return false;
         const d = new Date(h.timestamp).toISOString().split('T')[0];
@@ -32,7 +35,7 @@ export const InventoryHistoryPage = () => {
         return true;
       })
       .sort((a, b) => b.timestamp - a.timestamp);
-  }, [state.inventoryHistory, typeFilter, itemFilter, dateFrom, dateTo]);
+  }, [state.inventoryHistory, activeLocationId, typeFilter, itemFilter, dateFrom, dateTo]);
 
   const summary = useMemo(() => {
     let inbound = 0, outbound = 0;

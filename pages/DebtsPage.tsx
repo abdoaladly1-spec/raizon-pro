@@ -1,5 +1,6 @@
 ﻿import { printDebtsListThermal, printCustomerStatementThermal } from '../lib/thermalPrinter';
 import { normalizePhone, isValidPhone } from '../lib/phoneUtils';
+import { belongsToCustomer } from '../lib/customerMatch';
 import { exportToCSV } from '../lib/exportUtils';
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
@@ -106,7 +107,7 @@ export const DebtsPage: React.FC = () => {
   // ---------------------------------------------------------------------------
   const getCustomerStatus = (customer: Customer): DebtStatus => {
     const bal = customer.balance || 0;
-    const payments = (state.customerPayments || []).filter(p => p.customerId === customer.id);
+    const payments = (state.customerPayments || []).filter(p => belongsToCustomer(p, customer));
 
     if (bal <= 0) {
       return 'settled';
@@ -328,7 +329,7 @@ export const DebtsPage: React.FC = () => {
 
     // Credit Invoices (single-method or split credit)
     (state.invoices || [])
-      .filter(inv => inv.customerId === profileCustomer.id && (paymentOf(inv).creditPaid > 0 || inv.paymentMethod === 'credit' || (inv.notes && inv.notes.includes('آجل'))))
+      .filter(inv => belongsToCustomer(inv, profileCustomer) && (paymentOf(inv).creditPaid > 0 || inv.paymentMethod === 'credit' || (inv.notes && inv.notes.includes('آجل'))))
       .forEach(inv => {
         const creditAmt = paymentOf(inv).creditPaid || inv.total;
         items.push({
@@ -349,7 +350,7 @@ export const DebtsPage: React.FC = () => {
 
     // Payments
     (state.customerPayments || [])
-      .filter(p => p.customerId === profileCustomer.id)
+      .filter(p => belongsToCustomer(p, profileCustomer))
       .forEach(p => {
         const methodStr = p.paymentMethod === 'cash' ? 'نقدًا' : (p.paymentMethod === 'card' || p.paymentMethod === 'instapay') ? 'تحويل بنكي (انستا)' : 'محفظة';
         items.push({
@@ -388,7 +389,7 @@ export const DebtsPage: React.FC = () => {
   const activeCustomerTotalPaid = useMemo(() => {
     if (!profileCustomer) return 0;
     return round2((state.customerPayments || [])
-      .filter(p => p.customerId === profileCustomer.id)
+      .filter(p => belongsToCustomer(p, profileCustomer))
       .reduce((sum, p) => sum + (p.amount || 0), 0));
   }, [profileCustomer, state.customerPayments]);
 
@@ -492,7 +493,7 @@ export const DebtsPage: React.FC = () => {
         } as any);
 
         customer = {
-          id: typeof newCustId === 'number' ? newCustId : (state.customers.length + 1),
+          id: typeof newCustId === 'number' && newCustId > 0 ? newCustId : (100000 + (Math.floor(Date.now() / 1000) % 8900000)),
           name: queryName,
           phone: cleanPhone,
           balance: 0,

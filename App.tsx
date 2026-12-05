@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Copyright (c) 2025 Ibrahim Nawar Salon. All Rights Reserved.
  * This software is the confidential and proprietary information of Ibrahim Nawar Salon.
  * Unauthorized copying of this file, via any medium is strictly prohibited.
@@ -9,6 +9,7 @@ import { AppProvider, useApp } from './context/AppContext';
 import { Intro } from './components/Intro';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import { LoginMotionShowcase } from './components/LoginMotionShowcase';
+import { LoginBackdrop } from './components/LoginBackdrop';
 import { LayoutDashboard, FileText, Users, Calendar, Package, Settings, LogOut, Plus, Trash2, Printer, Globe, DollarSign, TrendingUp, AlertCircle, Clock, Sun, Moon, Flask, Sparkles, Search, HelpCircle, Keyboard, Award, PauseCircle, X, CreditCard, Scissors, Eye, EyeOff, Keypad, Key, User, Lock, ArrowLeft, ChevronRight, ChevronDown, Wallet, Banknote, PieChart, Activity, Fingerprint, WifiOff, Wifi, Check, Info, ArrowUp, ArrowDown, Filter, Tag, MapPin, BarChart2, RefreshCw, Truck, Bell, AlertTriangle, Shield, Phone, Copy, Building, History, Layers, Smartphone, Laptop, CheckCircle2, Cloud } from './components/Icons';
 import { Invoice, Item, Reservation, Expense, Note, User as UserType, ClosingReport, Category, Location, Supplier } from './types';
 import { testConnection, onSyncStatus, flushQueue, getSyncStatus, getQueue, pushBackup, fetchBackup, clearSyncError, resetSyncStatus, type SyncStatus } from './lib/serverSync';
@@ -2886,8 +2887,8 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
           padding: '24px 16px',
         }}
       >
-        {/* Animated Canvas Constellation & Glow Background */}
-        <AnimatedBackground isDark={isDark} />
+        {/* خلفية «تدفّق الضوء» لشاشة الدخول */}
+        <LoginBackdrop isDark={isDark} />
 
         {/* Global styles */}
         <style>{`

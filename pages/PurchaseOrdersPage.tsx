@@ -27,21 +27,27 @@ export const PurchaseOrdersPage = () => {
   const supplierName = (id: string) => state.suppliers.find(s => s.id === id)?.name || id;
   const itemName = (id: string) => state.items.find(i => i.id === id)?.nameAr || id;
 
+  const activeLocationId = String(state.settings.currentLocationId || state.locations?.[0]?.id || '1');
+
+  const branchOrders = useMemo(() => {
+    return (state.purchaseOrders || []).filter(po => !po.locationId || String(po.locationId) === activeLocationId);
+  }, [state.purchaseOrders, activeLocationId]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return state.purchaseOrders
+    return branchOrders
       .filter(po => !q || po.id.toLowerCase().includes(q) || supplierName(po.supplierId).toLowerCase().includes(q))
       .filter(po => !statusFilter || po.status === statusFilter)
       .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-  }, [state.purchaseOrders, state.suppliers, search, statusFilter]);
+  }, [branchOrders, state.suppliers, search, statusFilter]);
 
   const poStats = useMemo(() => {
-    const total = state.purchaseOrders.length;
-    const pending = state.purchaseOrders.filter(po => po.status === 'ordered' || po.status === 'draft').length;
-    const received = state.purchaseOrders.filter(po => po.status === 'received').length;
-    const totalSpent = state.purchaseOrders.reduce((sum, po) => sum + (po.total || 0), 0);
+    const total = branchOrders.length;
+    const pending = branchOrders.filter(po => po.status === 'ordered' || po.status === 'draft').length;
+    const received = branchOrders.filter(po => po.status === 'received').length;
+    const totalSpent = branchOrders.reduce((sum, po) => sum + (po.total || 0), 0);
     return { total, pending, received, totalSpent };
-  }, [state.purchaseOrders]);
+  }, [branchOrders]);
 
   const totalOf = (items: { quantity: number; cost: number }[]) => items.reduce((s, i) => s + i.quantity * i.cost, 0);
 

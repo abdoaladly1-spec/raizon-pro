@@ -700,8 +700,9 @@ export default function App() {
     };
 
     const pollInterval = window.setInterval(() => {
+      if (document.hidden) return;
       void pollIncomingReservations();
-    }, 12_000);
+    }, 60_000);
 
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'appState' || e.key === 'raizon_local_reservations') {
@@ -867,9 +868,17 @@ export default function App() {
     if (!user || !isCustomerRole(user.role)) return;
     void refreshCustomerData(false);
     const interval = window.setInterval(() => {
+      if (document.hidden) return;
       void refreshCustomerData(true);
-    }, 12_000);
-    return () => window.clearInterval(interval);
+    }, 45_000);
+    const onVis = () => {
+      if (!document.hidden) void refreshCustomerData(true);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
   }, [user, refreshCustomerData]);
 
   // 4-Stage Reservation Notifications (Status Decision + Day-of 12:00 AM + 1 Hour Before + 30 Mins Before)

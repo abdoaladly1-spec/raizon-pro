@@ -1,40 +1,75 @@
-"""إرسال إشعارات الفواتير وتقارير الإقفال عبر Gmail SMTP بهوية Rizon Pro System Cashier الفاخرة."""
+"""إرسال إشعارات الفواتير والمرتجعات والمصروفات وتقارير الإقفال عبر Gmail SMTP بنمط داكن ومختصر - Flare One System Cashier."""
 import base64
+import html
 import smtplib
 import ssl
 from datetime import datetime
-import time
+from email import encoders
+from email.mime.base import MIMEBase
 from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.utils import formataddr, formatdate, make_msgid
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import assets_data
 import config
 import database
+
 email_mode = config.email_mode
+
+BRAND_NAME = "Flare One System Cashier"
+LOGO_CID = "flare_logo"
 
 ARABIC_MONTHS = {
     1: "يناير", 2: "فبراير", 3: "مارس", 4: "أبريل",
     5: "مايو", 6: "يونيو", 7: "يوليو", 8: "أغسطس",
-    9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"
+    9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر",
 }
 
 PAYMENT_METHODS = {
     "cash": "نقداً",
-    "card": "بطاقة دفع / فيزا",
-    "mixed": "دفع مختلط (كاش + شبكة)",
-    "credit": "آجل / على الحساب",
-    "online": "دفع إلكتروني",
-    "vodafone_cash": "محفظة إلكترونية",
-    "instapay": "إنستاباي (InstaPay)",
+    "card": "إنستاباي / تحويل بنكي",
+    "visa": "بطاقة / فيزا",
+    "mixed": "دفع مختلط",
+    "split": "دفع مقسّم",
+    "credit": "آجل",
+    "online": "إلكتروني",
+    "wallet": "محفظة",
+    "vodafone_cash": "محفظة",
+    "instapay": "إنستاباي",
+    "loyalty": "نقاط ولاء",
+}
+
+EXPENSE_CATEGORIES = {
+    "rent": "إيجار",
+    "utilities": "فواتير ومرافق",
+    "supplies": "مستلزمات",
+    "salaries": "رواتب وعمولات",
+    "maintenance": "صيانة",
+    "marketing": "تسويق",
+    "other": "متنوعة",
 }
 
 
+def _esc(val: Any) -> str:
+    return html.escape(str(val if val is not None else ""))
+
+
+def _num(val: Any, default: float = 0.0) -> float:
+    try:
+        return float(val)
+    except (TypeError, ValueError):
+        return default
+
+
+def _money(val: Any) -> str:
+    return f"{_num(val):,.2f}"
+
+
 def _format_datetime(date_str: Any = None, time_str: Any = None, timestamp: Any = None) -> str:
-    """تنسيق التاريخ والوقت بالعربية: 01 نوفمبر 2026 - 11:30 ص."""
-    dt: datetime = None  # type: ignore
+    dt: Optional[datetime] = None
     if timestamp:
         try:
             ts = float(timestamp)
@@ -43,489 +78,211 @@ def _format_datetime(date_str: Any = None, time_str: Any = None, timestamp: Any 
             dt = datetime.fromtimestamp(ts)
         except Exception:
             dt = None
-
-    if not dt and date_str:
-        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%Y/%m/%d"):
+    if dt is None and date_str:
+        s = str(date_str).strip()
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
             try:
-                dt = datetime.strptime(str(date_str).strip(), fmt)
+                dt = datetime.strptime(s[:19], fmt)
                 break
             except Exception:
-                dt = None
-
-    if not dt:
+                continue
+    if dt is None:
         dt = datetime.now()
 
+    month_ar = ARABIC_MONTHS.get(dt.month, str(dt.month))
     hour = dt.hour
-    minute = dt.minute
-    if time_str and ":" in str(time_str):
+    period = "م" if hour >= 12 else "ص"
+    hour12 = hour % 12 or 12
+    time_part = str(time_str).strip() if time_str else f"{hour12:02d}:{dt.minute:02d} {period}"
+    return f"{dt.day:02d} {month_ar} {dt.year} • {time_part}"
+
+
+def _get_logo_bytes() -> Optional[bytes]:
+    b64 = getattr(assets_data, "FLARE_LOGO_BASE64", None) or getattr(assets_data, "RIZON_LOGO_BASE64", None)
+    if b64:
         try:
-            parts = str(time_str).split(":")
-            hour = int(parts[0])
-            minute = int(parts[1][:2])
+            return base64.b64decode(b64)
         except Exception:
             pass
-
-    period = "ص" if hour < 12 else "م"
-    h12 = hour % 12
-    if h12 == 0:
-        h12 = 12
-
-    month_name = ARABIC_MONTHS.get(dt.month, str(dt.month))
-    return f"{dt.day:02d} {month_name} {dt.year} - {h12:02d}:{minute:02d} {period}"
-
-
-def _format_items_rows(items: List[Dict[str, Any]]) -> str:
-    if not items:
-        return """
-        <tr>
-          <td colspan="4" style="padding: 16px; text-align: center; color: #94a3b8; font-size: 13px;">
-            لا توجد أصناف أو خدمات مسجلة
-          </td>
-        </tr>
-        """
-    rows = []
-    for it in items:
-        name = it.get("name") or it.get("title") or "صنف بدون اسم"
-        qty = it.get("quantity", 1) or 1
-        price = float(it.get("price", 0) or 0)
-        item_total = price * qty
-        rows.append(
-            f"""
-            <tr style="border-bottom: 1px solid #1f1832;">
-              <td style="padding: 12px 16px; text-align: right; color: #ffffff; font-size: 13px; font-weight: 600;">{name}</td>
-              <td style="padding: 12px 10px; text-align: center; color: #cbd5e1; font-size: 13px;">{qty}</td>
-              <td style="padding: 12px 14px; text-align: center; color: #cbd5e1; font-size: 13px;">{price:,.2f}</td>
-              <td style="padding: 12px 16px; text-align: left; color: #facc15; font-size: 13px; font-weight: 700;">{item_total:,.2f}</td>
-            </tr>
-            """
-        )
-    return "".join(rows)
-
-
-def build_invoice_email(inv: Dict[str, Any]) -> Dict[str, str]:
-    """بناء إيميل الفاتورة المختصر والأنيق والخالي من التزاحم، مع إظهار الفرع وبيانات الفاتورة بوضوح."""
-    inv_num = str(inv.get("local_id") or inv.get("id") or "0000")
-    total = float(inv.get("total", 0) or 0)
-    subtotal = float(inv.get("subtotal", 0) or total)
-    discount = float(inv.get("discount", 0) or 0)
-    tax = float(inv.get("tax", 0) or 0)
-
-    # تحديد اسم الفرع إن وجد
-    branch_name = (
-        inv.get("branch_name") 
-        or inv.get("location_name") 
-        or inv.get("branch") 
-        or ""
-    ).strip()
-
-    customer_name = inv.get("customer_name") or "عميل نقدي"
-    phone = inv.get("phone") or "-"
-    cashier = inv.get("created_by") or inv.get("staff_name") or inv.get("cashier") or "كاشير المحل"
-    raw_payment = str(inv.get("payment_method") or "cash").lower()
-    payment_method_arabic = PAYMENT_METHODS.get(raw_payment, raw_payment)
-
-    datetime_formatted = _format_datetime(
-        inv.get("date"),
-        inv.get("time"),
-        inv.get("timestamp")
-    )
-
-    items = inv.get("items") or []
-    items_html = _format_items_rows(items)
-
-    # عنوان البريد: إذا وجد فرع محدد يُكتب "فاتورة جديدة في فرع (اسم الفرع)"
-    prefix = config.EMAIL_SUBJECT_PREFIX.strip('[] ')
-    prefix_str = f"[{prefix}] " if prefix else ""
-    if branch_name and branch_name not in ("الافتراضي", "Default", "default", ""):
-        subject = f"{prefix_str}فاتورة جديدة في فرع {branch_name} #{inv_num} - {total:,.2f} ج.م"
-        branch_badge = f"""<span style="display: inline-block; background-color: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; color: #38bdf8;">📍 فرع {branch_name}</span>"""
-        branch_row = f"""<tr>
-            <td style="padding: 8px 14px; color: #94a3b8; font-size: 12px; border-bottom: 1px solid #201833;">الفرع</td>
-            <td style="padding: 8px 14px; color: #38bdf8; font-size: 13px; font-weight: 700; border-bottom: 1px solid #201833; text-align: left;">{branch_name}</td>
-          </tr>"""
-    else:
-        subject = f"{prefix_str}فاتورة جديدة #{inv_num} - {total:,.2f} ج.م"
-        branch_badge = ""
-        branch_row = ""
-
-    body_html = f"""<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>فاتورة #{inv_num}</title>
-</head>
-<body style="margin: 0; padding: 16px 8px; background-color: #0b0914; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-  <div dir="rtl" style="max-width: 560px; margin: 0 auto; background-color: #120e22; border: 1px solid #28203d; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);">
-    
-    <!-- Top Accent Bar -->
-    <div style="height: 3px; background: linear-gradient(90deg, #a855f7, #38bdf8, #10b981);"></div>
-
-    <div style="padding: 20px 18px;">
-      
-      <!-- Compact Header -->
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px;">
-        <tr>
-          <td style="vertical-align: middle; text-align: right;">
-            <div style="color: #ffffff; font-size: 18px; font-weight: 800; margin-bottom: 4px;">
-              فاتورة مبيعات #{inv_num}
-            </div>
-            <div>
-              <span style="display: inline-block; background-color: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 700; color: #34d399;">✓ مدفوعة</span>
-              {branch_badge}
-            </div>
-          </td>
-          <td style="vertical-align: middle; text-align: left; width: 64px;">
-            <div style="width: 56px; height: 56px; background-color: #08060f; border: 1px solid #2b2342; border-radius: 12px; padding: 2px; box-sizing: border-box; display: inline-block; text-align: center;">
-              <img src="cid:rizon_logo" alt="Logo" width="50" height="50" style="display: block; width: 50px; height: 50px; border: 0; object-fit: contain; margin: auto;" />
-            </div>
-          </td>
-        </tr>
-      </table>
-
-      <!-- Invoice Info Table (Compact) -->
-      <table style="width: 100%; border-collapse: collapse; background-color: #16122a; border: 1px solid #292044; border-radius: 10px; overflow: hidden; margin-bottom: 16px;">
-        {branch_row}
-        <tr>
-          <td style="padding: 8px 14px; color: #94a3b8; font-size: 12px; border-bottom: 1px solid #201833;">التاريخ والوقت</td>
-          <td style="padding: 8px 14px; color: #ffffff; font-size: 12px; font-weight: 600; border-bottom: 1px solid #201833; text-align: left;">{datetime_formatted}</td>
-        </tr>
-        <tr>
-          <td style="padding: 8px 14px; color: #94a3b8; font-size: 12px; border-bottom: 1px solid #201833;">العميل</td>
-          <td style="padding: 8px 14px; color: #ffffff; font-size: 13px; font-weight: 700; border-bottom: 1px solid #201833; text-align: left;">{customer_name} {f"({phone})" if phone and phone != "-" else ""}</td>
-        </tr>
-        <tr>
-          <td style="padding: 8px 14px; color: #94a3b8; font-size: 12px;">الكاشير / طريقة الدفع</td>
-          <td style="padding: 8px 14px; color: #cbd5e1; font-size: 12px; text-align: left;">
-            <span style="font-weight: 600; color: #ffffff;">{cashier}</span> • <span style="color: #facc15; font-weight: 700;">{payment_method_arabic}</span>
-          </td>
-        </tr>
-      </table>
-
-      <!-- Items Table (Compact) -->
-      <table style="width: 100%; border-collapse: separate; border-spacing: 0; background-color: #16122a; border: 1px solid #292044; border-radius: 10px; overflow: hidden; margin-bottom: 14px;">
-        <thead>
-          <tr style="background-color: #21193d;">
-            <th style="padding: 10px 14px; text-align: right; color: #ffffff; font-size: 11px; font-weight: 700; border-bottom: 1px solid #2c2250;">الصنف</th>
-            <th style="padding: 10px 8px; text-align: center; color: #cbd5e1; font-size: 11px; font-weight: 700; border-bottom: 1px solid #2c2250;">الكمية</th>
-            <th style="padding: 10px 10px; text-align: center; color: #cbd5e1; font-size: 11px; font-weight: 700; border-bottom: 1px solid #2c2250;">السعر</th>
-            <th style="padding: 10px 14px; text-align: left; color: #facc15; font-size: 11px; font-weight: 700; border-bottom: 1px solid #2c2250;">الإجمالي</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items_html}
-        </tbody>
-      </table>
-
-      <!-- Subtotals & Discounts (Only if discount or tax exists) -->
-      {f"""<div style="margin-bottom: 10px; text-align: left; font-size: 12px; color: #94a3b8;">
-        المجموع الفرعي: <span style="color: #ffffff; font-weight: 600;">{subtotal:,.2f} ج.م</span>
-        {f' | الخصم: <span style="color: #f87171; font-weight: 600;">-{discount:,.2f} ج.م</span>' if discount > 0 else ''}
-        {f' | الضريبة: <span style="color: #cbd5e1; font-weight: 600;">+{tax:,.2f} ج.م</span>' if tax > 0 else ''}
-      </div>""" if (discount > 0 or tax > 0) else ""}
-
-      <!-- Final Total Box (Clean, High Contrast) -->
-      <div style="background-color: #1a1433; border: 1px solid rgba(250, 204, 21, 0.4); border-radius: 10px; padding: 14px 18px; margin-bottom: 16px;">
-        <table style="width: 100%; border-collapse: collapse;">
-          <tr>
-            <td style="text-align: right; vertical-align: middle;">
-              <span style="color: #94a3b8; font-size: 12px;">المبلغ الصافي:</span>
-              <div style="color: #ffffff; font-size: 16px; font-weight: 800;">إجمالي الفاتورة</div>
-            </td>
-            <td style="text-align: left; vertical-align: middle;">
-              <span style="color: #facc15; font-size: 24px; font-weight: 900; font-family: monospace;">{total:,.2f} ج.م</span>
-            </td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- Minimal Quiet Footer -->
-      <div style="text-align: center; color: #64748b; font-size: 11px; padding-top: 8px; border-top: 1px solid #1c1630;">
-        تم الإصدار آلياً بواسطة نظام Rizon Pro System Cashier
-      </div>
-
-    </div>
-  </div>
-</body>
-</html>"""
-
-    plain = f"""فاتورة مبيعات جديدة #{inv_num}
-الفرع: {branch_name or "الرئيسي"}
-العميل: {customer_name}
-الهاتف: {phone}
-التاريخ: {datetime_formatted}
-طريقة الدفع: {payment_method_arabic}
-الكاشير: {cashier}
-الإجمالي: {total:,.2f} ج.م
-"""
-
-    return {"subject": subject, "html": body_html, "plain": plain}
+    for p in (
+        Path(__file__).resolve().parent / "assets" / "email_logo.png",
+        Path(__file__).resolve().parent.parent / "public" / "logo.png",
+        Path(__file__).resolve().parent.parent / "logo.png",
+    ):
+        if p.exists():
+            try:
+                return p.read_bytes()
+            except Exception:
+                pass
+    return None
 
 
 def _attach_email_logo(msg: MIMEMultipart) -> None:
-    """إرفاق الشعار بصيغة CID لعرضه داخل الإيميل بدون روابط خارجية."""
     try:
-        if hasattr(assets_data, "RIZON_LOGO_BASE64") and assets_data.RIZON_LOGO_BASE64:
-            raw = base64.b64decode(assets_data.RIZON_LOGO_BASE64)
+        raw = _get_logo_bytes()
+        if raw:
             img = MIMEImage(raw, _subtype="png")
-            img.add_header("Content-ID", "<rizon_logo>")
-            img.add_header("Content-Disposition", "inline", filename="rizon_logo.png")
+            img.add_header("Content-ID", f"<{LOGO_CID}>")
+            img.add_header("Content-Disposition", "inline", filename="flare_one_logo.png")
             msg.attach(img)
     except Exception as exc:
         print(f"[EMAIL][LOGO_ATTACH_ERROR] {exc}")
 
 
-def send_invoice_notification(inv: Dict[str, Any]) -> Dict[str, str]:
-    """يبعت إشعار الفاتورة الجديدة. يرجّع {status, mode, error}."""
-    mode = config.email_mode()
-    mail = build_invoice_email(inv)
-    invoice_id = str(inv.get("id") or "")
-    recipient = config.EMAIL_TO
-    sender = config.EMAIL_FROM or config.SMTP_USER
-
-    if mode == "off":
-        database.log_email(invoice_id, recipient, mail["subject"], mail["plain"], "off", "skipped")
-        return {"status": "skipped", "mode": "off"}
-
-    if mode == "simulation" or not recipient:
-        database.log_email(invoice_id, recipient or "(غير محدد)", mail["subject"], mail["plain"],
-                           "simulation", "simulated")
-        print(f"[EMAIL][SIMULATION] {mail['subject']} -> {recipient or '(غير محدد)'}")
-        return {"status": "simulated", "mode": "simulation"}
-
-    try:
-        msg = MIMEMultipart("related")
-        msg["Subject"] = mail["subject"]
-        msg["From"] = formataddr(("Rizon Pro System Cashier", sender))
-        msg["To"] = recipient
-        msg["Date"] = formatdate(localtime=True)
-        msg["Message-ID"] = make_msgid(domain="gmail.com")
-        msg["Auto-Submitted"] = "auto-generated"
-        msg["X-Mailer"] = "Rizon Pro Notification Engine v2.0"
-
-        alt_part = MIMEMultipart("alternative")
-        alt_part.attach(MIMEText(mail["plain"], "plain", "utf-8"))
-        alt_part.attach(MIMEText(mail["html"], "html", "utf-8"))
-        msg.attach(alt_part)
-
-        _attach_email_logo(msg)
-
-        context = ssl.create_default_context()
-        with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=20) as server:
-            server.starttls(context=context)
-            server.login(config.SMTP_USER, config.SMTP_PASSWORD)
-            server.sendmail(msg["From"], [recipient], msg.as_string())
-
-        database.log_email(invoice_id, recipient, mail["subject"], mail["plain"], "live", "sent")
-        print(f"[EMAIL][SENT] {mail['subject']} -> {recipient}")
-        return {"status": "sent", "mode": "live"}
-    except Exception as exc:  # noqa: BLE001
-        database.log_email(invoice_id, recipient, mail["subject"], mail["plain"], "live", "failed", str(exc))
-        print(f"[EMAIL][FAILED] {exc}")
-        return {"status": "failed", "mode": "live", "error": str(exc)}
+def _info_rows(rows: List[Tuple[str, str, Optional[str]]]) -> str:
+    parts = []
+    total_rows = len(rows)
+    for idx, (label, value, color) in enumerate(rows):
+        border = "border-bottom:1px solid #1e293b;" if idx < total_rows - 1 else ""
+        val_color = color or "#f1f5f9"
+        parts.append(
+            f"""
+            <tr>
+              <td style="padding:7px 11px; font-size:12px; color:#94a3b8; font-weight:600; width:36%; {border} text-align:right; vertical-align:top;">{_esc(label)}</td>
+              <td style="padding:7px 11px; font-size:12px; color:{val_color}; font-weight:700; width:64%; {border} text-align:left; vertical-align:top; word-break:break-word;">{value}</td>
+            </tr>"""
+        )
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%; border-collapse:separate; border-spacing:0; background:#11192b; border:1px solid #1e293b; border-radius:10px; margin-bottom:10px;">
+      {''.join(parts)}
+    </table>"""
 
 
-def build_closing_email(rep: Dict[str, Any]) -> Dict[str, str]:
-    """تجهيز إيميل تقرير إقفال الوردية للمدير بنفس الهوية الداكنة الفاخرة."""
-    status = rep.get("status", "matched")
-    diff = float(rep.get("difference", 0) or 0)
-    actual = float(rep.get("actualCash", 0) or 0)
-    expected = float(rep.get("expectedCash", 0) or 0)
-    opening = float(rep.get("openingBalance", 0) or 0)
-    cash_sales = float(rep.get("cashSales", 0) or 0)
-    expenses = float(rep.get("totalExpenses", 0) or 0)
-    performed_by = rep.get("performedBy") or "غير محدد"
-    date_str = rep.get("date") or datetime.now().strftime("%Y-%m-%d")
+def _items_table(items: List[Dict[str, Any]], accent: str = "#34d399") -> str:
+    rows_html = []
+    for idx, it in enumerate(items or []):
+        name = _esc(it.get("name") or it.get("itemName") or it.get("item_name") or "خدمة / صنف")
+        qty = _num(it.get("quantity", it.get("qty", 1)), 1)
+        qty_str = str(int(qty)) if qty == int(qty) else f"{qty:.2f}"
+        price = _num(it.get("price", it.get("unitPrice", it.get("unit_price", 0))))
+        line_total = _num(it.get("total", it.get("refundAmount", it.get("refund_amount", price * qty))))
+        border = "border-bottom:1px solid #1e293b;" if idx < len(items) - 1 else ""
+        rows_html.append(
+            f"""
+            <tr>
+              <td style="padding:7px 8px; font-size:12px; color:#f1f5f9; font-weight:600; text-align:right; {border} word-break:break-word;">{name}</td>
+              <td style="padding:7px 4px; font-size:11.5px; color:#94a3b8; font-weight:600; text-align:center; {border} white-space:nowrap;">{qty_str}</td>
+              <td style="padding:7px 5px; font-size:11.5px; color:#94a3b8; text-align:left; {border} white-space:nowrap;" dir="ltr">{_money(price)}</td>
+              <td style="padding:7px 8px; font-size:12px; color:{accent}; font-weight:700; text-align:left; {border} white-space:nowrap;" dir="ltr">{_money(line_total)}</td>
+            </tr>"""
+        )
 
-    status_arabic = "متطابق تماماً بدون عجز" if status == "matched" else (
-        f"عجز بقيمة {abs(diff):,.2f} ج.م" if diff < 0 else f"زيادة بقيمة {diff:,.2f} ج.م"
-    )
-    status_color = "#10b981" if status == "matched" else ("#f43f5e" if diff < 0 else "#8b5cf6")
+    if not rows_html:
+        rows_html.append(
+            '<tr><td colspan="4" style="padding:10px; text-align:center; font-size:12px; color:#64748b;">لا توجد أصناف</td></tr>'
+        )
 
-    subject = f"[{config.EMAIL_SUBJECT_PREFIX.strip('[] ')}] تقرير إقفال وردية - {status_arabic} ({performed_by})"
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%; table-layout:fixed; border-collapse:separate; border-spacing:0; background:#11192b; border:1px solid #1e293b; border-radius:10px; overflow:hidden; margin-bottom:10px;">
+      <thead>
+        <tr style="background:#162036;">
+          <th style="width:45%; padding:7px 8px; font-size:11px; color:#94a3b8; font-weight:700; text-align:right; border-bottom:1px solid #1e293b;">الصنف</th>
+          <th style="width:13%; padding:7px 4px; font-size:11px; color:#94a3b8; font-weight:700; text-align:center; border-bottom:1px solid #1e293b;">الكمية</th>
+          <th style="width:20%; padding:7px 5px; font-size:11px; color:#94a3b8; font-weight:700; text-align:left; border-bottom:1px solid #1e293b;">السعر</th>
+          <th style="width:22%; padding:7px 8px; font-size:11px; color:{accent}; font-weight:700; text-align:left; border-bottom:1px solid #1e293b;">الإجمالي</th>
+        </tr>
+      </thead>
+      <tbody>
+        {''.join(rows_html)}
+      </tbody>
+    </table>"""
 
-    body_html = f"""<!DOCTYPE html>
+
+def _total_bar(
+    label: str,
+    amount_text: str,
+    bg: str = "#09211b",
+    border: str = "#115e46",
+    amount_color: str = "#34d399",
+) -> str:
+    return f"""
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%; background:{bg}; border:1px solid {border}; border-radius:10px;">
+      <tr>
+        <td style="padding:10px 13px; text-align:right; vertical-align:middle; font-size:13px; font-weight:800; color:#e2e8f0;">{_esc(label)}</td>
+        <td style="padding:10px 13px; text-align:left; vertical-align:middle; white-space:nowrap;" dir="ltr">
+          <span style="font-size:18px; font-weight:900; color:{amount_color};">{_esc(amount_text)}</span>
+          <span style="font-size:11px; font-weight:700; color:#94a3b8; margin-left:4px;">EGP</span>
+        </td>
+      </tr>
+    </table>"""
+
+
+def _wrap_email(
+    doc_title: str,
+    dt_text: str,
+    badge_text: str,
+    badge_bg: str,
+    badge_color: str,
+    accent_bar: str,
+    content_html: str,
+) -> str:
+    """قالب داكن مضغوط ومرتب يعرض محتويات المستند فقط بوضوح تام على الموبايل."""
+    return f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>تقرير إقفال وردية</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>{_esc(doc_title)} - {BRAND_NAME}</title>
 </head>
-<body style="margin: 0; padding: 24px 12px; background-color: #07060b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-  <div dir="rtl" style="max-width: 620px; margin: 0 auto; background-color: #0f0c1b; border: 1px solid #28203d; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);">
-    
-    <!-- Top Accent Gradient Bar -->
-    <div style="height: 4px; background: linear-gradient(90deg, #8b5cf6 0%, #ec4899 50%, #f59e0b 100%);"></div>
-
-    <div style="padding: 28px 24px;">
-      
-      <!-- Header Table -->
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-        <tr>
-          <td style="vertical-align: middle; text-align: right;">
-            <div style="color: #a855f7; font-size: 13px; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.5px;">نظام إدارة المبيعات الذكي</div>
-            <div style="color: #ffffff; font-size: 24px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.5px;">Rizon Pro System Cashier</div>
-            <div style="color: #94a3b8; font-size: 13px; margin-bottom: 12px;">إشعار تقرير إقفال الوردية اليومي</div>
-            <div>
-              <span style="display: inline-block; background-color: rgba(147, 51, 234, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); border-radius: 9999px; padding: 4px 14px; font-size: 11px; font-weight: 600; color: #d8b4fe;">🔒 تقرير مالي رسمي</span>
-            </div>
-          </td>
-          <td style="vertical-align: middle; text-align: left; width: 105px;">
-            <div style="width: 96px; height: 96px; background-color: #08060f; border: 1px solid #2b2342; border-radius: 16px; padding: 4px; box-sizing: border-box; display: inline-block; text-align: center;">
-              <img src="cid:rizon_logo" alt="Rizon Pro Logo" width="86" height="86" style="display: block; width: 86px; height: 86px; border: 0; object-fit: contain; margin: auto;" />
-            </div>
-          </td>
-        </tr>
-      </table>
-
-      <!-- Status Banner -->
-      <div style="margin-top: 10px; margin-bottom: 20px; text-align: right;">
-        <div style="color: #ffffff; font-size: 18px; font-weight: 800; margin-bottom: 6px;">
-          تم تسجيل إقفال الوردية <span style="color: {status_color};">✓</span>
-        </div>
-        <div style="color: #94a3b8; font-size: 13px; line-height: 1.6;">
-          ملخص الحسابات النقدية والمبيعات المسجلة في الخزينة.
-        </div>
-      </div>
-
-      <!-- Financial Breakdown Box -->
-      <div style="background-color: #131021; border: 1px solid #251d3b; border-radius: 12px; overflow: hidden; margin-bottom: 24px;">
-        <table style="width: 100%; border-collapse: collapse; text-align: right;">
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">تاريخ الوردية</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 13px; font-weight: 700; text-align: left;">{date_str}</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">مسؤول الإقفال</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 13px; font-weight: 700; text-align: left;">{performed_by}</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">رصيد بداية اليوم (العهدة)</td>
-            <td style="padding: 12px 18px; color: #cbd5e1; font-size: 13px; font-weight: 600; text-align: left;">{opening:,.2f} ج.م</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">المبيعات النقدية</td>
-            <td style="padding: 12px 18px; color: #10b981; font-size: 13px; font-weight: 700; text-align: left;">+{cash_sales:,.2f} ج.م</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">إجمالي المصروفات</td>
-            <td style="padding: 12px 18px; color: #f43f5e; font-size: 13px; font-weight: 700; text-align: left;">−{expenses:,.2f} ج.م</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">المبلغ المتوقع في الدرج</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 14px; font-weight: 800; text-align: left;">{expected:,.2f} ج.م</td>
-          </tr>
+<body style="margin:0; padding:0; background-color:#060a12; font-family:'Segoe UI', Tahoma, Arial, sans-serif; color:#f1f5f9;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="width:100%; background-color:#060a12; padding:12px 8px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="width:100%; max-width:500px; background:#0b1220; border-radius:14px; overflow:hidden; border:1px solid #1e293b;">
           <tr>
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">المبلغ الفعلي المستلم</td>
-            <td style="padding: 12px 18px; color: #facc15; font-size: 15px; font-weight: 900; text-align: left;">{actual:,.2f} ج.م</td>
+            <td style="height:3px; background:{accent_bar}; font-size:0; line-height:0;">&nbsp;</td>
           </tr>
-        </table>
-      </div>
 
-      <!-- Difference Status Card -->
-      <div style="background-color: #17122b; border: 1px solid {status_color}; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;">
-        <table style="width: 100%; border-collapse: collapse;">
+          <!-- الترويسة المختصرة: اللوجو + الاسم + الحالة -->
           <tr>
-            <td style="text-align: right; vertical-align: middle;">
-              <div style="color: #94a3b8; font-size: 12px; margin-bottom: 4px;">حالة الخزينة (الفرق)</div>
-              <div style="color: {status_color}; font-size: 16px; font-weight: 800;">{status_arabic}</div>
+            <td style="padding:12px 14px; border-bottom:1px solid #1e293b;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="width:100%;">
+                <tr>
+                  <td style="width:40px; vertical-align:middle; text-align:right; padding-left:10px;">
+                    <div style="width:36px; height:36px; background:#11192b; border:1px solid #1e293b; border-radius:9px; padding:4px; box-sizing:border-box;">
+                      <img src="cid:{LOGO_CID}" alt="Flare One" width="28" height="28" style="display:block; width:28px; height:28px; border:0; object-fit:contain; margin:0 auto;" />
+                    </div>
+                  </td>
+                  <td style="vertical-align:middle; text-align:right;">
+                    <div style="color:#ffffff; font-size:14px; font-weight:800; line-height:1.2;" dir="ltr">{BRAND_NAME}</div>
+                    <div style="color:#94a3b8; font-size:11px; margin-top:2px;">{_esc(doc_title)} • {_esc(dt_text)}</div>
+                  </td>
+                  <td style="vertical-align:middle; text-align:left; white-space:nowrap; padding-right:6px;">
+                    <span style="display:inline-block; background:{badge_bg}; color:{badge_color}; font-size:11px; font-weight:700; padding:4px 9px; border-radius:999px;">{_esc(badge_text)}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- محتوى المستند -->
+          <tr>
+            <td style="padding:12px 14px;">
+              {content_html}
+            </td>
+          </tr>
+
+          <!-- تذييل مختصر -->
+          <tr>
+            <td style="padding:8px 14px; border-top:1px solid #1e293b; text-align:center; font-size:10.5px; color:#64748b;" dir="ltr">
+              {BRAND_NAME}
             </td>
           </tr>
         </table>
-      </div>
-
-      {f'''
-      <div style="background-color: #131021; border: 1px solid #251d3b; border-radius: 10px; padding: 12px 16px; margin-bottom: 20px; text-align: right;">
-        <div style="color: #94a3b8; font-size: 11px; margin-bottom: 4px;">ملاحظات الكاشير:</div>
-        <div style="color: #ffffff; font-size: 13px;">{rep.get("notes")}</div>
-      </div>
-      ''' if rep.get("notes") else ''}
-
-      <!-- Footer Section -->
-      <div style="text-align: center; padding-top: 14px; border-top: 1px solid #1f1832;">
-        <div style="color: #94a3b8; font-size: 13px; margin-bottom: 4px;">
-          نظام <span style="color: #facc15; font-weight: 700;">Rizon Pro System Cashier</span>
-        </div>
-        <div style="color: #64748b; font-size: 11px; margin-bottom: 14px;">
-          إشعار مالي آلي لتقفيل وردية الكاشير
-        </div>
-        <div style="color: #475569; font-size: 11px;">
-          © Rizon Pro System Cashier جميع الحقوق محفوظة
-        </div>
-      </div>
-
-    </div>
-  </div>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>"""
 
-    plain = f"""تقرير إقفال وردية
-التاريخ: {date_str}
-المسؤول / الكاشير: {performed_by}
-الحالة: {status_arabic}
-الرصيد الافتتاحي: {opening:,.2f} ج.م
-مبيعات الكاش: {cash_sales:,.2f} ج.م
-إجمالي المصروفات: {expenses:,.2f} ج.م
-النقدية المتوقعة: {expected:,.2f} ج.م
-النقدية الفعلية: {actual:,.2f} ج.م
-الفارق: {diff:,.2f} ج.م
-"""
 
-    return {"subject": subject, "html": body_html, "plain": plain}
-
-
-def send_closing_notification(rep: Dict[str, Any]) -> Dict[str, str]:
-    """إرسال إشعار إقفال الوردية بالبريد الإلكتروني."""
-    mode = config.email_mode()
-    mail = build_closing_email(rep)
-    report_id = str(rep.get("id") or "")
-    recipient = config.EMAIL_TO
-    sender = config.EMAIL_FROM or config.SMTP_USER
-
-    if mode == "off":
-        database.log_email(report_id, recipient, mail["subject"], mail["plain"], "off", "skipped")
-        return {"status": "skipped", "mode": "off"}
-
-    if mode == "simulation" or not recipient:
-        database.log_email(report_id, recipient or "(غير محدد)", mail["subject"], mail["plain"],
-                           "simulation", "simulated")
-        print(f"[EMAIL][SIMULATION] {mail['subject']} -> {recipient or '(غير محدد)'}")
-        return {"status": "simulated", "mode": "simulation"}
-
-    try:
-        msg = MIMEMultipart("related")
-        msg["Subject"] = mail["subject"]
-        msg["From"] = formataddr(("Rizon Pro System Cashier", sender))
-        msg["To"] = recipient
-        msg["Date"] = formatdate(localtime=True)
-        msg["Message-ID"] = make_msgid(domain="gmail.com")
-        msg["Auto-Submitted"] = "auto-generated"
-        msg["X-Mailer"] = "Rizon Pro Notification Engine v2.0"
-
-        alt_part = MIMEMultipart("alternative")
-        alt_part.attach(MIMEText(mail["plain"], "plain", "utf-8"))
-        alt_part.attach(MIMEText(mail["html"], "html", "utf-8"))
-        msg.attach(alt_part)
-
-        _attach_email_logo(msg)
-
-        context = ssl.create_default_context()
-        with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=20) as server:
-            server.starttls(context=context)
-            server.login(config.SMTP_USER, config.SMTP_PASSWORD)
-            server.sendmail(msg["From"], [recipient], msg.as_string())
-
-        database.log_email(report_id, recipient, mail["subject"], mail["plain"], "live", "sent")
-        print(f"[EMAIL][SENT] {mail['subject']} -> {recipient}")
-        return {"status": "sent", "mode": "live"}
-    except Exception as exc:  # noqa: BLE001
-        database.log_email(report_id, recipient, mail["subject"], mail["plain"], "live", "failed", str(exc))
-        print(f"[EMAIL][FAILED] {exc}")
-        return {"status": "failed", "mode": "live", "error": str(exc)}
-
-
-def _dispatch_mime_email(mail: Dict[str, str], record_id: str, log_tag: str, attachments: Optional[List[Tuple[str, bytes, str]]] = None) -> Dict[str, str]:
-    """إرسال موحّد وآمن لكافة أنواع الإشعارات بالبريد الإلكتروني مع دعم المرفقات."""
+def _dispatch_mime_email(
+    mail: Dict[str, str],
+    record_id: str,
+    log_tag: str,
+    attachments: Optional[List[Tuple[str, bytes, str]]] = None,
+) -> Dict[str, str]:
     mode = config.email_mode()
     recipient = config.EMAIL_TO
     sender = config.EMAIL_FROM or config.SMTP_USER
@@ -535,8 +292,9 @@ def _dispatch_mime_email(mail: Dict[str, str], record_id: str, log_tag: str, att
         return {"status": "skipped", "mode": "off"}
 
     if mode == "simulation" or not recipient:
-        database.log_email(record_id, recipient or "(غير محدد)", mail["subject"], mail["plain"],
-                           "simulation", "simulated")
+        database.log_email(
+            record_id, recipient or "(غير محدد)", mail["subject"], mail["plain"], "simulation", "simulated"
+        )
         print(f"[EMAIL][SIMULATION] {mail['subject']} -> {recipient or '(غير محدد)'}")
         return {"status": "simulated", "mode": "simulation"}
 
@@ -551,8 +309,6 @@ def _dispatch_mime_email(mail: Dict[str, str], record_id: str, log_tag: str, att
             _attach_email_logo(related)
             msg.attach(related)
 
-            from email.mime.base import MIMEBase
-            from email import encoders
             for att_name, att_bytes, att_mime in attachments:
                 main_type, _, sub_type = att_mime.partition("/")
                 part = MIMEBase(main_type or "application", sub_type or "octet-stream")
@@ -569,18 +325,17 @@ def _dispatch_mime_email(mail: Dict[str, str], record_id: str, log_tag: str, att
             _attach_email_logo(msg)
 
         msg["Subject"] = mail["subject"]
-        msg["From"] = formataddr(("Rizon Pro System Cashier", sender))
+        msg["From"] = formataddr((BRAND_NAME, sender))
+        msg["Reply-To"] = sender
         msg["To"] = recipient
         msg["Date"] = formatdate(localtime=True)
         msg["Message-ID"] = make_msgid(domain="gmail.com")
-        msg["Auto-Submitted"] = "auto-generated"
-        msg["X-Mailer"] = "Rizon Pro Notification Engine v2.0"
 
         context = ssl.create_default_context()
         with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=20) as server:
             server.starttls(context=context)
             server.login(config.SMTP_USER, config.SMTP_PASSWORD)
-            server.sendmail(msg["From"], [recipient], msg.as_string())
+            server.sendmail(sender, [recipient], msg.as_string())
 
         database.log_email(record_id, recipient, mail["subject"], mail["plain"], "live", "sent")
         print(f"[EMAIL][SENT] {mail['subject']} -> {recipient}")
@@ -591,452 +346,272 @@ def _dispatch_mime_email(mail: Dict[str, str], record_id: str, log_tag: str, att
         return {"status": "failed", "mode": "live", "error": str(exc)}
 
 
+# =====================================================================
+# 1. فاتورة مبيعات
+# =====================================================================
+def build_invoice_email(inv: Dict[str, Any]) -> Dict[str, str]:
+    inv_id = str(inv.get("local_id") or inv.get("invoice_id") or inv.get("id") or "0")
+    customer = str(inv.get("customerName") or inv.get("customer_name") or "عميل نقدي")
+    phone = str(inv.get("customerPhone") or inv.get("customer_phone") or inv.get("phone") or "").strip()
+    cashier = str(inv.get("createdBy") or inv.get("created_by") or inv.get("cashier") or "الكاشير")
+    branch = str(inv.get("branchName") or inv.get("branch_name") or inv.get("locationName") or "").strip()
+    pay_key = str(inv.get("paymentMethod") or inv.get("payment_method") or "cash").lower()
+    pay_ar = PAYMENT_METHODS.get(pay_key, pay_key)
+    dt_ar = _format_datetime(inv.get("date"), inv.get("time"), inv.get("timestamp"))
+    items = inv.get("items") or []
+    total = _num(inv.get("total"))
+    discount = _num(inv.get("discountAmount") or inv.get("discount_amount") or inv.get("discount"))
+    tax = _num(inv.get("taxAmount") or inv.get("tax_amount") or inv.get("tax"))
+    notes = str(inv.get("notes") or "").strip()
+
+    cust_display = f"{_esc(customer)}" + (f" <span style='color:#94a3b8; font-weight:600;' dir='ltr'>({_esc(phone)})</span>" if phone else "")
+    info: List[Tuple[str, str, Optional[str]]] = [
+        ("العميل", cust_display, None),
+        ("الكاشير / الدفع", f"{_esc(cashier)} • <span style='color:#34d399;'>{_esc(pay_ar)}</span>", None),
+    ]
+    if branch:
+        info.append(("الفرع", _esc(branch), None))
+    if discount > 0:
+        info.append(("الخصم", f"<span dir='ltr'>-{_money(discount)} EGP</span>", "#fbbf24"))
+    if tax > 0:
+        info.append(("الضريبة", f"<span dir='ltr'>{_money(tax)} EGP</span>", None))
+    if notes:
+        info.append(("ملاحظات", _esc(notes), "#cbd5e1"))
+
+    content = _info_rows(info) + _items_table(items, accent="#34d399") + _total_bar("الإجمالي الصافي", _money(total))
+
+    body_html = _wrap_email(
+        doc_title=f"فاتورة #{inv_id}",
+        dt_text=dt_ar,
+        badge_text="✓ مدفوعة",
+        badge_bg="rgba(16,185,129,0.16)",
+        badge_color="#34d399",
+        accent_bar="#10b981",
+        content_html=content,
+    )
+
+    subject = f"{config.EMAIL_SUBJECT_PREFIX} فاتورة #{inv_id} • {_money(total)} ج.م"
+    plain = f"{BRAND_NAME} | فاتورة #{inv_id} | {dt_ar} | {customer} | الإجمالي: {_money(total)} ج.م\n"
+    return {"subject": subject, "html": body_html, "plain": plain}
+
+
+def send_invoice_notification(inv: Dict[str, Any]) -> Dict[str, str]:
+    return _dispatch_mime_email(build_invoice_email(inv), str(inv.get("id") or ""), "INVOICE")
+
+
+# =====================================================================
+# 2. تقفيل الوردية
+# =====================================================================
+def build_closing_email(rep: Dict[str, Any]) -> Dict[str, str]:
+    rep_id = str(rep.get("id") or "CLOSE")
+    performed_by = str(rep.get("performedBy") or "الكاشير")
+    branch = str(rep.get("branchName") or rep.get("locationName") or "").strip()
+    dt_ar = _format_datetime(rep.get("date"), None, rep.get("timestamp"))
+    opening = _num(rep.get("openingBalance"))
+    cash_sales = _num(rep.get("cashSales"))
+    card_sales = _num(rep.get("cardSales"))
+    wallet_sales = _num(rep.get("walletSales"))
+    expenses = _num(rep.get("totalExpenses"))
+    expected = _num(rep.get("expectedCash"))
+    actual = _num(rep.get("actualCash"))
+    diff = _num(rep.get("difference", actual - expected))
+    status = str(rep.get("status") or ("matched" if abs(diff) < 0.01 else ("surplus" if diff > 0 else "shortage"))).lower()
+    notes = str(rep.get("notes") or "").strip()
+
+    if status == "matched" or abs(diff) < 0.01:
+        badge_text, badge_bg, badge_color, accent = "✓ مطابق", "rgba(16,185,129,0.16)", "#34d399", "#10b981"
+        diff_label, diff_color = "0.00 EGP", "#34d399"
+        t_bg, t_border, t_col = "#09211b", "#115e46", "#34d399"
+    elif status == "surplus" or diff > 0:
+        badge_text, badge_bg, badge_color, accent = "▲ زيادة", "rgba(56,189,248,0.16)", "#38bdf8", "#0ea5e9"
+        diff_label, diff_color = f"+{_money(diff)} EGP", "#38bdf8"
+        t_bg, t_border, t_col = "#082032", "#0369a1", "#38bdf8"
+    else:
+        badge_text, badge_bg, badge_color, accent = "! عجز", "rgba(244,63,94,0.16)", "#fb7185", "#e11d48"
+        diff_label, diff_color = f"{_money(diff)} EGP", "#fb7185"
+        t_bg, t_border, t_col = "#240b14", "#881337", "#fb7185"
+
+    rows: List[Tuple[str, str, Optional[str]]] = [
+        ("المسؤول", _esc(performed_by) + (f" • {_esc(branch)}" if branch else ""), None),
+        ("الافتتاحي", f"<span dir='ltr'>{_money(opening)} EGP</span>", None),
+        ("مبيعات نقدية", f"<span dir='ltr'>{_money(cash_sales)} EGP</span>", "#34d399"),
+    ]
+    if card_sales > 0:
+        rows.append(("تحويل / إنستاباي", f"<span dir='ltr'>{_money(card_sales)} EGP</span>", "#38bdf8"))
+    if wallet_sales > 0:
+        rows.append(("محافظ", f"<span dir='ltr'>{_money(wallet_sales)} EGP</span>", "#a78bfa"))
+    rows.extend([
+        ("المصروفات", f"<span dir='ltr'>-{_money(expenses)} EGP</span>", "#fbbf24"),
+        ("المتوقع بالدرج", f"<span dir='ltr'>{_money(expected)} EGP</span>", None),
+        ("الفرق", f"<span dir='ltr'>{diff_label}</span>", diff_color),
+    ])
+    if notes:
+        rows.append(("ملاحظات", _esc(notes), "#cbd5e1"))
+
+    content = _info_rows(rows) + _total_bar("النقد الفعلي بالدرج", _money(actual), t_bg, t_border, t_col)
+
+    body_html = _wrap_email(
+        doc_title=f"تقفيل #{rep_id}",
+        dt_text=dt_ar,
+        badge_text=badge_text,
+        badge_bg=badge_bg,
+        badge_color=badge_color,
+        accent_bar=accent,
+        content_html=content,
+    )
+
+    subject = f"{config.EMAIL_SUBJECT_PREFIX} تقفيل وردية ({badge_text}) • {_money(actual)} ج.م"
+    plain = f"{BRAND_NAME} | تقفيل #{rep_id} | {dt_ar} | الفعلي: {_money(actual)} | المتوقع: {_money(expected)} | الفرق: {diff_label}\n"
+    return {"subject": subject, "html": body_html, "plain": plain}
+
+
+def send_closing_notification(rep: Dict[str, Any]) -> Dict[str, str]:
+    return _dispatch_mime_email(build_closing_email(rep), str(rep.get("id") or "CLOSE"), "CLOSING")
+
+
+# =====================================================================
+# 3. مرتجع مالي
+# =====================================================================
 def build_return_email(ret: Dict[str, Any]) -> Dict[str, str]:
-    """بناء إيميل إشعار المرتجع والاسترداد المالي بنفس الهوية الفاخرة."""
-    inv_num = str(ret.get("invoice_id") or ret.get("invoice_uid") or "-")
-    refund_amount = float(ret.get("refund_amount", 0) or ret.get("cash_refund", 0) or 0)
-    customer_name = ret.get("customer_name") or "عميل نقدي"
-    staff = ret.get("staff_name") or ret.get("created_by") or "كاشير المحل"
-    reason = ret.get("reason") or ret.get("notes") or "طلب العميل / مرتجع رسمي"
-    ret_type = "مرتجع كامل" if ret.get("type") == "full" else "مرتجع جزئي"
-    datetime_formatted = _format_datetime(ret.get("date"), None, ret.get("timestamp"))
-
+    orig_id = str(
+        ret.get("originalInvoiceId")
+        or ret.get("invoice_id")
+        or ret.get("invoiceId")
+        or ret.get("local_id")
+        or "0"
+    )
+    customer = str(ret.get("customerName") or ret.get("customer_name") or "عميل نقدي")
+    cashier = str(ret.get("performedBy") or ret.get("createdBy") or ret.get("created_by") or "الكاشير")
+    reason = str(ret.get("reason") or "مرتجع")
+    refund_parts = ret.get("refundParts") or ret.get("refund_parts") or []
+    if isinstance(refund_parts, list) and len(refund_parts) > 0:
+        methods_ar = [
+            PAYMENT_METHODS.get(str(p.get("method") or "cash").lower(), str(p.get("method") or ""))
+            for p in refund_parts
+            if isinstance(p, dict) and _num(p.get("amount")) > 0
+        ]
+        pay_ar = " + ".join(dict.fromkeys(m for m in methods_ar if m)) or "نقداً"
+    else:
+        pay_key = str(ret.get("refundMethod") or ret.get("refund_method") or ret.get("paymentMethod") or ret.get("payment_method") or "cash").lower()
+        pay_ar = PAYMENT_METHODS.get(pay_key, pay_key)
+    dt_ar = _format_datetime(ret.get("date"), None, ret.get("timestamp"))
     items = ret.get("items") or []
-    items_html = _format_items_rows(items)
+    refund_total = _num(ret.get("totalRefund") or ret.get("refund_amount") or ret.get("refundAmount") or ret.get("total"))
+    raw_type = str(ret.get("type") or ret.get("return_type") or "full").lower()
+    ret_type = "مرتجع كامل" if raw_type == "full" else "مرتجع جزئي"
 
-    subject = f"[{config.EMAIL_SUBJECT_PREFIX.strip('[] ')}] إشعار مرتجع واسترداد فاتورة #{inv_num} - {refund_amount:,.2f} ج.م"
+    info: List[Tuple[str, str, Optional[str]]] = [
+        ("العميل", _esc(customer), None),
+        ("المسؤول / الرد", f"{_esc(cashier)} • {_esc(pay_ar)}", None),
+        ("السبب", _esc(reason), "#cbd5e1"),
+    ]
 
-    body_html = f"""<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>إشعار مرتجع فاتورة #{inv_num}</title>
-</head>
-<body style="margin: 0; padding: 24px 12px; background-color: #07060b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-  <div dir="rtl" style="max-width: 620px; margin: 0 auto; background-color: #0f0c1b; border: 1px solid #28203d; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);">
-    
-    <!-- Top Accent Bar: Rose to Amber -->
-    <div style="height: 4px; background: linear-gradient(90deg, #f43f5e 0%, #ec4899 50%, #f59e0b 100%);"></div>
+    content = (
+        _info_rows(info)
+        + _items_table(items, accent="#fb7185")
+        + _total_bar("إجمالي المسترد", f"-{_money(refund_total)}", "#240b14", "#881337", "#fb7185")
+    )
 
-    <div style="padding: 28px 24px;">
-      
-      <!-- Header Table -->
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-        <tr>
-          <td style="vertical-align: middle; text-align: right;">
-            <div style="color: #f43f5e; font-size: 13px; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.5px;">نظام إدارة المبيعات والرقابة المالية</div>
-            <div style="color: #ffffff; font-size: 24px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.5px;">Rizon Pro System Cashier</div>
-            <div style="color: #94a3b8; font-size: 13px; margin-bottom: 12px;">إشعار تسجيل عملية استرداد / مرتجع رسمي</div>
-            <div>
-              <span style="display: inline-block; background-color: rgba(244, 63, 94, 0.15); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 9999px; padding: 4px 14px; font-size: 11px; font-weight: 600; color: #fda4af;">🔄 عملية استرجاع مالي</span>
-            </div>
-          </td>
-          <td style="vertical-align: middle; text-align: left; width: 105px;">
-            <div style="width: 96px; height: 96px; background-color: #08060f; border: 1px solid #2b2342; border-radius: 16px; padding: 4px; box-sizing: border-box; display: inline-block; text-align: center;">
-              <img src="cid:rizon_logo" alt="Rizon Pro Logo" width="86" height="86" style="display: block; width: 86px; height: 86px; border: 0; object-fit: contain; margin: auto;" />
-            </div>
-          </td>
-        </tr>
-      </table>
+    body_html = _wrap_email(
+        doc_title=f"مرتجع فاتورة #{orig_id}",
+        dt_text=dt_ar,
+        badge_text=f"↺ {ret_type}",
+        badge_bg="rgba(244,63,94,0.16)",
+        badge_color="#fb7185",
+        accent_bar="#e11d48",
+        content_html=content,
+    )
 
-      <!-- Banner -->
-      <div style="margin-top: 10px; margin-bottom: 20px; text-align: right;">
-        <div style="color: #ffffff; font-size: 18px; font-weight: 800; margin-bottom: 6px;">
-          تم تسجيل استرداد مالي <span style="color: #f43f5e;">⚠</span>
-        </div>
-        <div style="color: #94a3b8; font-size: 13px; line-height: 1.6;">
-          تم خصم المبلغ المسترد من الخزينة وإعادة الأصناف إلى المخزون تلقائياً.
-        </div>
-      </div>
-
-      <!-- Return Card -->
-      <div style="background-color: #151124; border: 1px solid #3b1d2c; border-radius: 12px; padding: 16px 20px; margin-bottom: 24px;">
-        <table style="width: 100%; border-collapse: collapse;">
-          <tr>
-            <td style="text-align: right; vertical-align: middle;">
-              <div style="color: #94a3b8; font-size: 12px; margin-bottom: 4px;">الفاتورة الأصلية</div>
-              <div style="color: #f43f5e; font-size: 26px; font-weight: 900; font-family: monospace;">#{inv_num}</div>
-            </td>
-            <td style="text-align: left; vertical-align: middle;">
-              <span style="display: inline-block; background-color: rgba(244, 63, 94, 0.2); border: 1px solid rgba(244, 63, 94, 0.4); border-radius: 9999px; padding: 5px 14px; font-size: 12px; font-weight: 700; color: #fecdd3;">{ret_type}</span>
-            </td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- Details -->
-      <div style="text-align: right; margin-bottom: 10px;">
-        <span style="color: #ffffff; font-size: 16px; font-weight: 800;">بيانات عملية الإرجاع</span>
-      </div>
-      <div style="background-color: #131021; border: 1px solid #251d3b; border-radius: 12px; overflow: hidden; margin-bottom: 24px;">
-        <table style="width: 100%; border-collapse: collapse; text-align: right;">
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px; width: 40%;">اسم العميل</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 13px; font-weight: 700; text-align: left;">{customer_name}</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">المسؤول عن الإرجاع</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 13px; font-weight: 700; text-align: left;">{staff}</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">تاريخ ووقت المرتجع</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 13px; font-weight: 600; text-align: left;">{datetime_formatted}</td>
-          </tr>
-          <tr>
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">سبب الإرجاع</td>
-            <td style="padding: 12px 18px; color: #fbbf24; font-size: 13px; font-weight: 600; text-align: left;">{reason}</td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- Items Section -->
-      {f"""
-      <div style="text-align: right; margin-bottom: 10px;">
-        <span style="color: #ffffff; font-size: 16px; font-weight: 800;">الأصناف المرتجعة</span>
-      </div>
-      <table style="width: 100%; border-collapse: separate; border-spacing: 0; background-color: #131021; border: 1px solid #251d3b; border-radius: 12px; overflow: hidden; margin-bottom: 20px;">
-        <thead>
-          <tr style="background-color: #3b1424;">
-            <th style="padding: 12px 16px; text-align: right; color: #ffffff; font-size: 12px; font-weight: 700; border-bottom: 1px solid #4a192e;">الصنف / الخدمة</th>
-            <th style="padding: 12px 10px; text-align: center; color: #ffffff; font-size: 12px; font-weight: 700; border-bottom: 1px solid #4a192e;">الكمية المسترجعة</th>
-            <th style="padding: 12px 14px; text-align: center; color: #ffffff; font-size: 12px; font-weight: 700; border-bottom: 1px solid #4a192e;">السعر</th>
-            <th style="padding: 12px 16px; text-align: left; color: #f43f5e; font-size: 12px; font-weight: 700; border-bottom: 1px solid #4a192e;">المبلغ المسترد</th>
-          </tr>
-        </thead>
-        <tbody>
-          {items_html}
-        </tbody>
-      </table>
-      """ if items else ""}
-
-      <!-- Refund Total Box -->
-      <div style="background-color: #1a0e1c; border: 1px solid #f43f5e; border-radius: 12px; padding: 18px 24px; margin-bottom: 24px;">
-        <table style="width: 100%; border-collapse: collapse;">
-          <tr>
-            <td style="text-align: right; vertical-align: middle;">
-              <span style="color: #ffffff; font-size: 17px; font-weight: 800;">إجمالي المبلغ المسترد للعميل</span>
-            </td>
-            <td style="text-align: left; vertical-align: middle;">
-              <span style="color: #f43f5e; font-size: 26px; font-weight: 900;">−{refund_amount:,.2f} ج.م</span>
-            </td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- Automated Notice Box -->
-      <div style="background-color: #131021; border: 1px solid #251d3b; border-radius: 12px; padding: 14px 18px; margin-bottom: 24px; text-align: right;">
-        <div style="color: #ffffff; font-size: 13px; font-weight: 700; margin-bottom: 5px;">
-          ✓ إشعار رقابي آلي من Rizon Pro System Cashier
-        </div>
-        <div style="color: #94a3b8; font-size: 11px; line-height: 1.6;">
-          تم تسجيل عملية الاسترجاع وتحديث القيود المحاسبية ورصيد الخزينة تلقائياً.
-        </div>
-      </div>
-
-      <!-- Footer Section -->
-      <div style="text-align: center; padding-top: 14px; border-top: 1px solid #1f1832;">
-        <div style="color: #94a3b8; font-size: 13px; margin-bottom: 4px;">
-          نظام <span style="color: #facc15; font-weight: 700;">Rizon Pro System Cashier</span>
-        </div>
-        <div style="color: #475569; font-size: 11px;">
-          © Rizon Pro System Cashier جميع الحقوق محفوظة
-        </div>
-      </div>
-
-    </div>
-  </div>
-</body>
-</html>"""
-
-    plain = f"إشعار مرتجع واسترداد مالي - فاتورة #{inv_num}\nالعميل: {customer_name}\nالمبلغ: {refund_amount:,.2f} ج.م\nالمسؤول: {staff}\nالسبب: {reason}\nالتاريخ: {datetime_formatted}"
-
+    subject = f"{config.EMAIL_SUBJECT_PREFIX} مرتجع #{orig_id} • -{_money(refund_total)} ج.م"
+    plain = f"{BRAND_NAME} | {ret_type} للفاتورة #{orig_id} | {dt_ar} | المسترد: -{_money(refund_total)} ج.م\n"
     return {"subject": subject, "html": body_html, "plain": plain}
 
 
 def send_return_notification(ret: Dict[str, Any]) -> Dict[str, str]:
-    """إرسال إشعار المرتجع للمدير."""
-    if not getattr(config, "NOTIFY_ON_RETURN", True):
-        return {"status": "skipped", "mode": config.email_mode()}
-    mail = build_return_email(ret)
-    record_id = str(ret.get("uid") or ret.get("id") or "")
-    return _dispatch_mime_email(mail, record_id, "RETURN")
+    return _dispatch_mime_email(build_return_email(ret), str(ret.get("id") or "RET"), "RETURN")
 
 
+# =====================================================================
+# 4. مصروف مالي
+# =====================================================================
 def build_expense_email(exp: Dict[str, Any]) -> Dict[str, str]:
-    """بناء إيميل إشعار المصروفات النقدية المسحوبة من الخزينة."""
-    title = exp.get("title") or "مصروف نقدي"
-    amount = float(exp.get("amount", 0) or 0)
-    category = exp.get("category") or "مصروفات عامة"
-    created_by = exp.get("created_by") or exp.get("user") or "الكاشير"
-    notes = exp.get("notes") or exp.get("description") or "-"
-    datetime_formatted = _format_datetime(exp.get("date"), exp.get("time"), exp.get("timestamp"))
+    exp_id = str(exp.get("id") or "EXP")
+    title = str(exp.get("title") or exp.get("description") or "مصروف")
+    cat_key = str(exp.get("category") or "other").lower()
+    cat_ar = EXPENSE_CATEGORIES.get(cat_key, cat_key)
+    pay_key = str(exp.get("method") or exp.get("paymentMethod") or "cash").lower()
+    pay_ar = PAYMENT_METHODS.get(pay_key, pay_key)
+    created_by = str(exp.get("createdBy") or exp.get("created_by") or "الكاشير")
+    dt_ar = _format_datetime(exp.get("date"), exp.get("time"), exp.get("timestamp"))
+    amount = _num(exp.get("amount"))
+    notes = str(exp.get("notes") or "").strip()
 
-    subject = f"[{config.EMAIL_SUBJECT_PREFIX.strip('[] ')}] إشعار صرف نقدي: {title} - {amount:,.2f} ج.م"
+    info: List[Tuple[str, str, Optional[str]]] = [
+        ("البند", _esc(title), None),
+        ("التصنيف", _esc(cat_ar), "#fbbf24"),
+        ("المسؤول / الصرف", f"{_esc(created_by)} • {_esc(pay_ar)}", None),
+    ]
+    if notes:
+        info.append(("ملاحظات", _esc(notes), "#cbd5e1"))
 
-    body_html = f"""<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>إشعار صرف نقدي</title>
-</head>
-<body style="margin: 0; padding: 24px 12px; background-color: #07060b; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Tahoma, Arial, sans-serif; -webkit-font-smoothing: antialiased;">
-  <div dir="rtl" style="max-width: 620px; margin: 0 auto; background-color: #0f0c1b; border: 1px solid #28203d; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);">
-    
-    <!-- Top Accent Bar: Amber to Orange -->
-    <div style="height: 4px; background: linear-gradient(90deg, #f59e0b 0%, #ea580c 100%);"></div>
+    content = _info_rows(info) + _total_bar("قيمة المصروف", _money(amount), "#251a07", "#92400e", "#fbbf24")
 
-    <div style="padding: 28px 24px;">
-      
-      <!-- Header Table -->
-      <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">
-        <tr>
-          <td style="vertical-align: middle; text-align: right;">
-            <div style="color: #f59e0b; font-size: 13px; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.5px;">نظام إدارة ومراقبة الخزينة</div>
-            <div style="color: #ffffff; font-size: 24px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.5px;">Rizon Pro System Cashier</div>
-            <div style="color: #94a3b8; font-size: 13px; margin-bottom: 12px;">إشعار تسجيل وخروج مصروف نقدي من الدرج</div>
-            <div>
-              <span style="display: inline-block; background-color: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 9999px; padding: 4px 14px; font-size: 11px; font-weight: 600; color: #fde68a;">💸 سحب نقدي مسجل</span>
-            </div>
-          </td>
-          <td style="vertical-align: middle; text-align: left; width: 105px;">
-            <div style="width: 96px; height: 96px; background-color: #08060f; border: 1px solid #2b2342; border-radius: 16px; padding: 4px; box-sizing: border-box; display: inline-block; text-align: center;">
-              <img src="cid:rizon_logo" alt="Rizon Pro Logo" width="86" height="86" style="display: block; width: 86px; height: 86px; border: 0; object-fit: contain; margin: auto;" />
-            </div>
-          </td>
-        </tr>
-      </table>
+    body_html = _wrap_email(
+        doc_title=f"مصروف #{exp_id}",
+        dt_text=dt_ar,
+        badge_text="مصروف",
+        badge_bg="rgba(245,158,11,0.16)",
+        badge_color="#fbbf24",
+        accent_bar="#f59e0b",
+        content_html=content,
+    )
 
-      <!-- Banner -->
-      <div style="margin-top: 10px; margin-bottom: 20px; text-align: right;">
-        <div style="color: #ffffff; font-size: 18px; font-weight: 800; margin-bottom: 6px;">
-          تم تسجيل مصروف نقدي <span style="color: #f59e0b;">✓</span>
-        </div>
-        <div style="color: #94a3b8; font-size: 13px; line-height: 1.6;">
-          تم خصم المبلغ من رصيد الدرج النقدي الحالي وتسجيل العملية في الحسابات.
-        </div>
-      </div>
-
-      <!-- Expense Summary Box -->
-      <div style="background-color: #171321; border: 1px solid #3d2b15; border-radius: 12px; padding: 18px 24px; margin-bottom: 24px;">
-        <table style="width: 100%; border-collapse: collapse;">
-          <tr>
-            <td style="text-align: right; vertical-align: middle;">
-              <div style="color: #94a3b8; font-size: 12px; margin-bottom: 4px;">بند المصروف</div>
-              <div style="color: #ffffff; font-size: 20px; font-weight: 800;">{title}</div>
-            </td>
-            <td style="text-align: left; vertical-align: middle;">
-              <div style="color: #f59e0b; font-size: 26px; font-weight: 900; font-family: -apple-system, BlinkMacSystemFont, Tahoma, Arial, sans-serif;">−{amount:,.2f} ج.م</div>
-            </td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- Details Box -->
-      <div style="background-color: #131021; border: 1px solid #251d3b; border-radius: 12px; overflow: hidden; margin-bottom: 24px;">
-        <table style="width: 100%; border-collapse: collapse; text-align: right;">
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px; width: 35%;">التصنيف</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 13px; font-weight: 700; text-align: left;">{category}</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">المسؤول عن الصرف</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 13px; font-weight: 700; text-align: left;">{created_by}</td>
-          </tr>
-          <tr style="border-bottom: 1px solid #201833;">
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">التاريخ والوقت</td>
-            <td style="padding: 12px 18px; color: #ffffff; font-size: 13px; font-weight: 600; text-align: left;">{datetime_formatted}</td>
-          </tr>
-          <tr>
-            <td style="padding: 12px 18px; color: #94a3b8; font-size: 12px;">البيان / الملاحظات</td>
-            <td style="padding: 12px 18px; color: #cbd5e1; font-size: 13px; text-align: left;">{notes}</td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- Automated Notice Box -->
-      <div style="background-color: #131021; border: 1px solid #251d3b; border-radius: 12px; padding: 14px 18px; margin-bottom: 24px; text-align: right;">
-        <div style="color: #ffffff; font-size: 13px; font-weight: 700; margin-bottom: 5px;">
-          ✓ إشعار مالي آلي من Rizon Pro System Cashier
-        </div>
-        <div style="color: #94a3b8; font-size: 11px; line-height: 1.6;">
-          تم تسجيل المصروف في حركة الخزينة اليومية وسيظهر في تقرير التقفيل النهائي.
-        </div>
-      </div>
-
-      <!-- Footer Section -->
-      <div style="text-align: center; padding-top: 14px; border-top: 1px solid #1f1832;">
-        <div style="color: #94a3b8; font-size: 13px; margin-bottom: 4px;">
-          نظام <span style="color: #facc15; font-weight: 700;">Rizon Pro System Cashier</span>
-        </div>
-        <div style="color: #475569; font-size: 11px;">
-          © Rizon Pro System Cashier جميع الحقوق محفوظة
-        </div>
-      </div>
-
-    </div>
-  </div>
-</body>
-</html>"""
-
-    plain = f"إشعار صرف نقدي: {title}\nالمبلغ: {amount:,.2f} ج.م\nالتصنيف: {category}\nالمسؤول: {created_by}\nالتاريخ: {datetime_formatted}\nالبيان: {notes}"
-
+    subject = f"{config.EMAIL_SUBJECT_PREFIX} مصروف: {title} • {_money(amount)} ج.م"
+    plain = f"{BRAND_NAME} | مصروف: {title} ({cat_ar}) | {dt_ar} | {_money(amount)} ج.م\n"
     return {"subject": subject, "html": body_html, "plain": plain}
 
 
 def send_expense_notification(exp: Dict[str, Any]) -> Dict[str, str]:
-    """إرسال إشعار المصروف للمدير."""
-    if not getattr(config, "NOTIFY_ON_EXPENSE", True):
-        return {"status": "skipped", "mode": config.email_mode()}
-    mail = build_expense_email(exp)
-    record_id = str(exp.get("id") or "")
-    return _dispatch_mime_email(mail, record_id, "EXPENSE")
+    return _dispatch_mime_email(build_expense_email(exp), str(exp.get("id") or "EXP"), "EXPENSE")
 
 
+# =====================================================================
+# 5. نسخة احتياطية
+# =====================================================================
 def build_backup_email(summary: Dict[str, Any]) -> Dict[str, str]:
-    """بناء إيميل النسخة الاحتياطية السحابية المرفقة بنفس الطراز الملكي الفاخر."""
-    filename = str(summary.get("filename") or "procashier_backup.json")
-    size_kb = float(summary.get("size_kb") or 0.0)
-    invoices_count = int(summary.get("invoices_count") or 0)
-    items_count = int(summary.get("items_count") or 0)
-    customers_count = int(summary.get("customers_count") or 0)
-    performed_by = str(summary.get("performed_by") or "مدير النظام")
-    datetime_formatted = _format_datetime(None, None, int(time.time() * 1000))
-    subject = f"[{config.EMAIL_SUBJECT_PREFIX.strip('[] ')}] نسخة احتياطية سحابية للنظام - {datetime_formatted.split(' - ')[0]}"
+    dt_ar = _format_datetime(None, None, summary.get("timestamp"))
+    filename = str(summary.get("filename") or "flare_one_backup.json")
+    size_kb = _num(summary.get("sizeKb") or summary.get("size_kb"))
+    inv_count = int(_num(summary.get("invoicesCount") or summary.get("invoices_count")))
+    cust_count = int(_num(summary.get("customersCount") or summary.get("customers_count")))
 
-    body_html = f"""<!DOCTYPE html>
-<html dir="rtl" lang="ar">
-<head>
-  <meta charset="UTF-8">
-  <title>{subject}</title>
-</head>
-<body style="margin: 0; padding: 24px 10px; background-color: #0b0914; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; direction: rtl; text-align: right;">
-  <div style="max-width: 600px; margin: 0 auto; background-color: #0f0c1b; border-radius: 20px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.6); border: 1px solid #231b38;">
-    
-    <!-- Top Gradient Bar -->
-    <div style="height: 4px; background: linear-gradient(90deg, #ec4899, #8b5cf6, #3b82f6, #eab308);"></div>
+    info: List[Tuple[str, str, Optional[str]]] = [
+        ("الملف", f"<span dir='ltr'>{_esc(filename)}</span>", "#34d399"),
+        ("الحجم", f"<span dir='ltr'>{size_kb:,.1f} KB</span>", None),
+        ("البيانات", f"{inv_count} فاتورة • {cust_count} عميل", None),
+    ]
 
-    <!-- Header Section -->
-    <div style="padding: 24px 24px 18px 24px; text-align: right;">
-      <table style="width: 100%; border-collapse: collapse;">
-        <tr>
-          <td style="vertical-align: middle; text-align: right;">
-            <div style="color: #a78bfa; font-size: 11px; font-weight: 700; margin-bottom: 4px; letter-spacing: 0.5px;">
-              نظام إدارة المبيعات والنسخ السحابي
-            </div>
-            <div style="color: #ffffff; font-size: 20px; font-weight: 900; margin-bottom: 2px;">
-              Rizon Pro System Cashier
-            </div>
-            <div style="color: #94a3b8; font-size: 12px;">
-              إشعار إنشاء نسخة احتياطية سحابية ومحلية
-            </div>
-            <div style="margin-top: 10px;">
-              <span style="display: inline-block; background-color: #1e1533; border: 1px solid #7c3aed; color: #c4b5fd; font-size: 11px; font-weight: 700; padding: 4px 12px; rounded-full: 9999px; border-radius: 20px;">
-                ✓ تم إرفاق ملف النسخة الاحتياطية بالرسالة
-              </span>
-            </div>
-          </td>
-          <td style="width: 76px; text-align: left; vertical-align: middle;">
-            <img src="cid:rizon_logo" alt="Rizon Logo" style="width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(139, 92, 246, 0.45));">
-          </td>
-        </tr>
-      </table>
-    </div>
+    body_html = _wrap_email(
+        doc_title="نسخة احتياطية",
+        dt_text=dt_ar,
+        badge_text="✓ مكتملة",
+        badge_bg="rgba(16,185,129,0.16)",
+        badge_color="#34d399",
+        accent_bar="#10b981",
+        content_html=_info_rows(info),
+    )
 
-    <!-- Divider -->
-    <div style="height: 1px; background-color: #1f1832; margin: 0 24px;"></div>
-
-    <div style="padding: 24px;">
-      
-      <!-- Success Banner -->
-      <div style="margin-bottom: 20px;">
-        <div style="color: #ffffff; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px;">
-          تم إنشاء النسخة الاحتياطية بنجاح 💾
-        </div>
-        <div style="color: #94a3b8; font-size: 12px; margin-top: 4px;">
-          نؤكد لك أنه تم توليد لقطة كاملة لقاعدة بيانات المحل وتضمين الملف كاملاً بهذه الرسالة.
-        </div>
-      </div>
-
-      <!-- File Highlight Card -->
-      <div style="background-color: #130f24; border: 1px solid #2d2249; border-radius: 14px; padding: 16px; margin-bottom: 18px;">
-        <div style="color: #a78bfa; font-size: 11px; font-weight: 700; margin-bottom: 4px;">
-          اسم الملف المرفق وحجمه
-        </div>
-        <div style="color: #facc15; font-size: 16px; font-weight: 900; font-family: monospace; direction: ltr; text-align: right;">
-          {filename}
-        </div>
-        <div style="color: #38bdf8; font-size: 13px; font-weight: 800; margin-top: 4px;">
-          حجم البيانات: {size_kb:,.1f} كيلوبايت
-        </div>
-      </div>
-
-      <!-- Meta Info Box -->
-      <div style="background-color: #141026; border: 1px solid #231b38; border-radius: 14px; padding: 14px; margin-bottom: 20px;">
-        <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
-          <tr>
-            <td style="padding: 6px 4px; color: #94a3b8;">إجمالي الفواتير:</td>
-            <td style="padding: 6px 4px; color: #ffffff; font-weight: 700; text-align: left;">{invoices_count:,} فاتورة</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 4px; color: #94a3b8;">إجمالي الأصناف بالمخزون:</td>
-            <td style="padding: 6px 4px; color: #ffffff; font-weight: 700; text-align: left;">{items_count:,} صنف</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 4px; color: #94a3b8;">سجل العملاء:</td>
-            <td style="padding: 6px 4px; color: #ffffff; font-weight: 700; text-align: left;">{customers_count:,} عميل</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 4px; color: #94a3b8;">توقيت الحفظ:</td>
-            <td style="padding: 6px 4px; color: #ffffff; font-weight: 700; text-align: left;">{datetime_formatted}</td>
-          </tr>
-          <tr>
-            <td style="padding: 6px 4px; color: #94a3b8;">تم الحفظ بواسطة:</td>
-            <td style="padding: 6px 4px; color: #ffffff; font-weight: 700; text-align: left;">{performed_by}</td>
-          </tr>
-        </table>
-      </div>
-
-      <!-- Cloud Storage Guarantee Note -->
-      <div style="background-color: #17122a; border: 1px dashed #7c3aed; border-radius: 12px; padding: 14px; margin-bottom: 22px;">
-        <div style="color: #facc15; font-size: 12px; font-weight: 800; margin-bottom: 4px;">
-          ☁️ الحفظ السحابي الآمن على بريدك:
-        </div>
-        <div style="color: #cbd5e1; font-size: 11px; line-height: 1.6;">
-          تم إرفاق ملف النسخة الاحتياطية (.json) بهذه الرسالة. طالما هذه الرسالة في بريدك، فإن كامل بيانات متجرك محفوظة سحابياً بأمان ويمكنك تحميلها واستعادتها بضغطة زر واحدة في أي وقت أو عند تغيير جهاز الكمبيوتر.
-        </div>
-      </div>
-
-      <!-- Security Notice -->
-      <div style="background-color: #120e21; border: 1px solid #1f1832; border-radius: 10px; padding: 12px; margin-bottom: 24px; text-align: center;">
-        <div style="color: #94a3b8; font-size: 11px;">
-          ✓ إشعار آلي صادر من نظام Rizon Pro System Cashier • نسخة احتياطية رسمية
-        </div>
-      </div>
-
-      <!-- Footer Section -->
-      <div style="text-align: center; padding-top: 14px; border-top: 1px solid #1f1832;">
-        <div style="color: #94a3b8; font-size: 13px; margin-bottom: 4px;">
-          نظام <span style="color: #facc15; font-weight: 700;">Rizon Pro System Cashier</span>
-        </div>
-        <div style="color: #475569; font-size: 11px;">
-          © Rizon Pro System Cashier جميع الحقوق محفوظة
-        </div>
-      </div>
-
-    </div>
-  </div>
-</body>
-</html>"""
-
-    plain = f"نسخة احتياطية سحابية للنظام - {datetime_formatted} - الملف: {filename}"
-
+    subject = f"{config.EMAIL_SUBJECT_PREFIX} نسخة احتياطية • {dt_ar}"
+    plain = f"{BRAND_NAME} | نسخة احتياطية: {filename} ({size_kb:.1f} KB) | {dt_ar}\n"
     return {"subject": subject, "html": body_html, "plain": plain}
 
 
 def send_backup_notification(backup_bytes: bytes, filename: str, summary: Dict[str, Any]) -> Dict[str, str]:
-    """إرسال ملف النسخة الاحتياطية كمرفق رسمي إلى بريد المدير."""
-    mail = build_backup_email(summary)
-    attachments = [(filename, backup_bytes, "application/json")]
-    return _dispatch_mime_email(mail, f"BACKUP-{filename}", "BACKUP", attachments=attachments)
+    summary_with_file = {**summary, "filename": filename, "sizeKb": round(len(backup_bytes) / 1024, 1)}
+    mail = build_backup_email(summary_with_file)
+    return _dispatch_mime_email(
+        mail,
+        f"BACKUP-{int(datetime.now().timestamp())}",
+        "BACKUP",
+        attachments=[(filename, backup_bytes, "application/json")],
+    )

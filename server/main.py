@@ -548,7 +548,6 @@ def emails(limit: int = Query(default=50, ge=1, le=200)):
     return {"mode": email_mode(), "log": database.list_email_log(limit)}
 
 
-@app.get("/api/email/config", dependencies=[Depends(require_api_key)])
 class ExpenseIn(BaseModel):
     id: Optional[str] = None
     title: str = ""
@@ -558,6 +557,8 @@ class ExpenseIn(BaseModel):
     time: Optional[str] = None
     notes: Optional[str] = None
     created_by: Optional[str] = None
+    method: Optional[str] = None
+    paymentMethod: Optional[str] = None
     timestamp: Optional[int] = None
 
 
@@ -574,6 +575,7 @@ def submit_expense(expense: ExpenseIn):
     return {"ok": True, "email": res}
 
 
+@app.get("/api/email/config", dependencies=[Depends(require_api_key)])
 def get_email_config(request: Request):
     import config
     client_host = request.client.host if request.client else ""
