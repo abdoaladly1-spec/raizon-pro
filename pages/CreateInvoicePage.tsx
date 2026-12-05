@@ -1453,19 +1453,7 @@ export const CreateInvoice = ({ onClose }: any) => {
         return;
       }
     }
-    let curPhone = phone;
-    let curName = customerName;
-    if (!curName.trim() && !curPhone.trim()) {
-      const nextNum = getNextCashCustomerNum();
-      const nextName = language === 'ar' ? `عميل نقدي ${nextNum}` : `Cash Customer ${nextNum}`;
-      curPhone = '--';
-      curName = nextName;
-      setCustomerName(nextName);
-      setPhone('--');
-      setCustomerIdInput(String(nextNum));
-      setShowCustomerDropdown(false);
-    }
-    handleSave(curPhone, curName);
+    handleSave(phone, customerName);
   };
 
   useEffect(() => {
@@ -2558,17 +2546,7 @@ export const CreateInvoice = ({ onClose }: any) => {
                                     return;
                                 }
                             }
-                            let curPhone = phone;
-                            let curName = customerName;
-                            if (!curName.trim() && !curPhone.trim()) {
-                                const nextNum = getNextCashCustomerNum();
-                                curName = language === 'ar' ? `عميل نقدي ${nextNum}` : `Cash Customer ${nextNum}`;
-                                curPhone = '--';
-                                setCustomerName(curName);
-                                setPhone(curPhone);
-                                setCustomerIdInput(String(nextNum));
-                            }
-                            handleSave(curPhone, curName);
+                            handleSave(phone, customerName);
                         }}
                         disabled={selectedItems.length === 0}
                         className="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black shadow-xl shadow-emerald-600/25 flex items-center justify-between transition-all active:scale-[0.98] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed group"
