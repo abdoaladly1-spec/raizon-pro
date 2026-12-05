@@ -465,17 +465,15 @@ export const Inventory = () => {
         setWasteNotes('');
     };
 
-    // Export Inventory to CSV
+    // Export Inventory to CSV (منظم بدون تكرار)
     const handleExportCSV = () => {
-        const headers = ['ID', 'Barcode', 'اسم الصنف', 'Item Name', 'التصنيف', 'النوع', 'سعر البيع', 'التكلفة', 'الكمية الحالية', 'حد التنبيه', 'إجمالي القيمة'];
-        const rows = filtered.map(item => {
+        const headers = ['م', 'الباركود', 'اسم الصنف', 'النوع', 'سعر البيع', 'التكلفة', 'الكمية الحالية', 'حد التنبيه', 'إجمالي القيمة'];
+        const rows = filtered.map((item, idx) => {
             const bQty = getItemBranchStock(item, curBranchId);
             return [
-                item.id,
+                idx + 1,
                 item.barcode || '-',
-                item.nameAr || '',
-                item.nameEn || '',
-                state.categories.find(c => c.id === item.categoryId)?.nameAr || '-',
+                item.nameAr || item.nameEn || '',
                 item.type === 'service' ? 'خدمة' : 'منتج',
                 item.price,
                 item.cost || 0,
@@ -486,6 +484,97 @@ export const Inventory = () => {
         });
         exportToCSV(`المخزون_${new Date().toISOString().split('T')[0]}`, headers, rows);
         addToast(language === 'ar' ? 'تم تصدير المخزون بنجاح' : 'Exported inventory successfully', 'success');
+    };
+
+    // Export Inventory to PDF (جدول منسق بنفس خط طباعة الفواتير)
+    const handleExportPDF = () => {
+        const printWindow = window.open('', '', 'width=960,height=700');
+        if (!printWindow) {
+            addToast(language === 'ar' ? 'يرجى السماح بالنوافذ المنبثقة للطباعة' : 'Please allow popups to print', 'error');
+            return;
+        }
+        const activeBranchName = state.locations.find(l => String(l.id) === String(curBranchId))?.name || state.settings.storeName || 'Flare One';
+        const esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        let totalValueSum = 0;
+        const rowsHtml = filtered.map((item, idx) => {
+            const bQty = getItemBranchStock(item, curBranchId);
+            const rowVal = item.trackStock ? (bQty * Number(item.price || 0)) : 0;
+            totalValueSum += rowVal;
+            return `
+                <tr>
+                    <td class="num">${idx + 1}</td>
+                    <td class="num">${esc(item.barcode || '—')}</td>
+                    <td>${esc(item.nameAr || item.nameEn || '—')}</td>
+                    <td>${item.type === 'service' ? 'خدمة' : 'منتج'}</td>
+                    <td class="num">${Number(item.price || 0).toLocaleString('en-US')}</td>
+                    <td class="num">${Number(item.cost || 0).toLocaleString('en-US')}</td>
+                    <td class="num">${item.trackStock ? bQty : '—'}</td>
+                    <td class="num">${item.trackStock ? item.alertThreshold : '—'}</td>
+                    <td class="num bold">${rowVal.toLocaleString('en-US')}</td>
+                </tr>
+            `;
+        }).join('');
+
+        const html = `
+            <!doctype html>
+            <html dir="${language === 'ar' ? 'rtl' : 'ltr'}">
+            <head>
+                <meta charset="utf-8" />
+                <title>${language === 'ar' ? 'تقرير المخزون' : 'Inventory Report'}</title>
+                <style>
+                    @page { size: A4; margin: 7mm; }
+                    * { box-sizing: border-box; }
+                    body { font-family: 'Tahoma', 'Cairo', Arial, sans-serif; font-weight: 700; padding: 8px; margin: 0; color: #000000; background: #ffffff; font-size: 13px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                    .header { border-bottom: 2.5px solid #000000; padding-bottom: 10px; margin-bottom: 12px; }
+                    .header h2 { margin: 0; font-size: 20px; font-weight: 800; color: #000000; }
+                    .meta { font-size: 12px; color: #1e293b; margin-top: 4px; font-weight: 700; }
+                    table { width: 100%; border-collapse: collapse; border: 1.5px solid #000000; }
+                    th, td { border: 1px solid #334155; padding: 8px 9px; text-align: ${language === 'ar' ? 'right' : 'left'}; color: #000000; font-weight: 700; }
+                    th { background-color: #e2e8f0; font-size: 13px; font-weight: 800; border-bottom: 2px solid #000000; }
+                    tbody tr:nth-child(even) { background-color: #f8fafc; }
+                    tfoot td { background-color: #ecfdf5; font-size: 14px; font-weight: 800; border-top: 2px solid #000000; }
+                    .num { font-family: 'Tahoma', Arial, sans-serif; white-space: nowrap; }
+                    .bold { font-weight: 800; }
+                </style>
+            </head>
+            <body>
+                <div class="header">
+                    <h2>${language === 'ar' ? 'تقرير جرد المخزون والأصناف' : 'Inventory Report'} — ${esc(activeBranchName)}</h2>
+                    <div class="meta">${language === 'ar' ? 'تاريخ التصدير:' : 'Exported:'} ${new Date().toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US')} — ${new Date().toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true })} • ${language === 'ar' ? 'عدد الأصناف:' : 'Items:'} ${filtered.length}</div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>م</th>
+                            <th>الباركود</th>
+                            <th>اسم الصنف</th>
+                            <th>النوع</th>
+                            <th>سعر البيع</th>
+                            <th>التكلفة</th>
+                            <th>الكمية</th>
+                            <th>حد التنبيه</th>
+                            <th>إجمالي القيمة</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml || '<tr><td colspan="9" style="text-align:center;padding:16px;">لا توجد أصناف</td></tr>'}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="8">${language === 'ar' ? 'إجمالي قيمة المخزون' : 'Total Inventory Value'}</td>
+                            <td class="num">${totalValueSum.toLocaleString('en-US')} ${esc(t('currency'))}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </body>
+            </html>
+        `;
+        printWindow.document.write(html);
+        printWindow.document.close();
+        printWindow.onload = () => {
+            try { printWindow.focus(); printWindow.print(); } catch { /* ignore */ }
+            setTimeout(() => { try { printWindow.close(); } catch { /* ignore */ } }, 500);
+        };
     };
 
     // Print Barcode Label Sheet
@@ -634,6 +723,14 @@ export const Inventory = () => {
                             >
                                 <FileText size={14} />
                                 <span>{language === 'ar' ? 'تصدير Excel' : 'Export Excel'}</span>
+                            </Button>
+                            <Button 
+                                variant="secondary" 
+                                onClick={handleExportPDF}
+                                className="flex items-center gap-1.5 text-xs py-2 px-3 whitespace-nowrap font-semibold"
+                            >
+                                <Printer size={14} />
+                                <span>{language === 'ar' ? 'تصدير PDF' : 'Export PDF'}</span>
                             </Button>
                         </div>
                     )}
