@@ -199,7 +199,7 @@ export const NotesPage: React.FC = () => {
                         }
                         * { box-sizing: border-box; }
                         body { 
-                            font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif; 
+                            font-family: 'Tahoma', 'Cairo', Arial, sans-serif; font-weight: 700;
                             padding: 8px 4px; 
                             width: 76mm; 
                             margin: 0 auto; 
@@ -266,7 +266,7 @@ export const NotesPage: React.FC = () => {
             content = `
                 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
                 <head><meta charset='utf-8'><title>${escapeHtml(selectedNote.title)}</title></head>
-                <body dir='rtl' style='font-family: Arial; padding: 20px;'>
+                <body dir='rtl' style="font-family: 'Tahoma', 'Cairo', Arial, sans-serif; font-weight: 700; padding: 20px;">
                     <h2 style='color: #d97706;'>${escapeHtml(selectedNote.title)}</h2>
                     <p style='color: #666; font-size: 11px;'>${escapeHtml(formatDateTime(selectedNote.updatedAt))} - ${escapeHtml(selectedNote.createdBy)}</p>
                     <hr />

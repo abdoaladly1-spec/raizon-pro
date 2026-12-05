@@ -1314,7 +1314,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                         body { margin: 0; padding: 6px; width: 76mm; }
                     }
                     * { box-sizing: border-box; margin: 0; padding: 0; }
-                    body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; padding: 10px 8px; width: 76mm; margin: 0 auto; color: #111; font-size: 11px; text-align: center; background: #fff; }
+                    body { font-family: 'Tahoma', 'Cairo', Arial, sans-serif; font-weight: 700; padding: 10px 8px; width: 76mm; margin: 0 auto; color: #000; font-size: 11px; text-align: center; background: #fff; }
                     .header { border-bottom: 2px dashed #333; padding-bottom: 8px; margin-bottom: 8px; }
                     .salon-name { font-size: 15px; font-weight: 900; letter-spacing: 0.5px; }
                     .salon-sub { font-size: 9px; color: #555; margin-top: 2px; }
@@ -1437,7 +1437,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                         body { margin: 0; padding: 4px; width: 76mm; }
                     }
                     * { box-sizing: border-box; }
-                    body { font-family: Tahoma, Arial, sans-serif; padding: 6px 4px; width: 76mm; margin: 0 auto; color: #000; font-size: 10px; }
+                    body { font-family: 'Tahoma', 'Cairo', Arial, sans-serif; font-weight: 700; padding: 6px 4px; width: 76mm; margin: 0 auto; color: #000; font-size: 10px; }
                     table { width: 100%; border-collapse: collapse; margin-top: 8px; border: 1px solid #000; font-size: 9.5px; }
                     th, td { border: 1px solid #000; padding: 4px 2px; text-align: center; }
                     th { background-color: #f0f0f0; font-weight: bold; }
