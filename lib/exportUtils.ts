@@ -3,12 +3,23 @@
  */
 
 export function exportToCSV(filename: string, headers: string[], rows: (string | number)[][]) {
-  const bom = '\uFEFF'; // لدعم اللغة العربية في Excel
-  const sepHint = 'sep=,\r\n';
-  const csvContent = rows.map(r => r.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-  const fullCsv = bom + sepHint + headers.map(h => `"${String(h ?? '').replace(/"/g, '""')}"`).join(',') + '\r\n' + csvContent;
-  
-  const blob = new Blob([fullCsv], { type: 'text/csv;charset=utf-8;' });
+  // استخدام UTF-16LE مع Tab (\t) — المعيار الرسمي لفتح اللغة العربية والأعمدة المنفصلة في Excel بدون رموز تالفة
+  const escapeCell = (val: string | number) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+  const headerLine = headers.map(escapeCell).join('\t');
+  const bodyLines = rows.map(r => r.map(escapeCell).join('\t')).join('\r\n');
+  const text = headerLine + '\r\n' + bodyLines;
+
+  // تحويل النص إلى بايتات UTF-16LE مع BOM (0xFF, 0xFE)
+  const buf = new Uint8Array(2 + text.length * 2);
+  buf[0] = 0xff;
+  buf[1] = 0xfe;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    buf[2 + i * 2] = code & 0xff;
+    buf[2 + i * 2 + 1] = (code >> 8) & 0xff;
+  }
+
+  const blob = new Blob([buf], { type: 'text/csv;charset=utf-16le;' });
   const link = document.createElement('a');
   const url = URL.createObjectURL(blob);
   link.setAttribute('href', url);
@@ -16,6 +27,7 @@ export function exportToCSV(filename: string, headers: string[], rows: (string |
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export function parseCSV(text: string): string[][] {
@@ -23,6 +35,7 @@ export function parseCSV(text: string): string[][] {
     .replace(/^\uFEFF/, '')
     .split(/\r?\n/)
     .filter(line => line.trim().length > 0 && !/^sep=,/i.test(line.trim()));
+  const delimiter = lines[0]?.includes('\t') && !lines[0]?.includes(',') ? '\t' : ',';
   return lines.map(line => {
     const row: string[] = [];
     let insideQuotes = false;
@@ -36,7 +49,7 @@ export function parseCSV(text: string): string[][] {
         } else {
           insideQuotes = !insideQuotes;
         }
-      } else if (char === ',' && !insideQuotes) {
+      } else if (char === delimiter && !insideQuotes) {
         row.push(entry.trim());
         entry = '';
       } else {
