@@ -3,7 +3,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows.Forms;
 
-namespace RaiZonPro
+namespace FlareOne
 {
     static class PatcherLauncher
     {
@@ -13,18 +13,20 @@ namespace RaiZonPro
             try
             {
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                string exePath = Path.Combine(baseDir, "RaiZon Pro.exe");
+                string exeName = "Flare One.exe";
+                string exePath = Path.Combine(baseDir, exeName);
 
                 if (!File.Exists(exePath))
                 {
                     string[] candidates = new string[]
                     {
-                        Path.Combine(baseDir, "..", "RaiZon Pro.exe"),
-                        Path.Combine(baseDir, "win-unpacked", "RaiZon Pro.exe"),
-                        Path.Combine(baseDir, "..", "win-unpacked", "RaiZon Pro.exe"),
-                        Path.Combine(baseDir, "release", "win-unpacked", "RaiZon Pro.exe"),
-                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RaiZon Pro", "RaiZon Pro.exe"),
-                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "RaiZon Pro", "RaiZon Pro.exe")
+                        Path.Combine(baseDir, "..", exeName),
+                        Path.Combine(baseDir, "win-unpacked", exeName),
+                        Path.Combine(baseDir, "..", "win-unpacked", exeName),
+                        Path.Combine(baseDir, "release", "win-unpacked", exeName),
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Flare One", exeName),
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Flare One", exeName),
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "procashier-system", exeName)
                     };
 
                     foreach (var c in candidates)
@@ -40,8 +42,8 @@ namespace RaiZonPro
                 if (!File.Exists(exePath))
                 {
                     MessageBox.Show(
-                        "لم يتم العثور على الملف الرئيسي للنظام (RaiZon Pro.exe).\nيرجى التأكد من تشغيل الباتشر من نفس مجلد البرنامج.",
-                        "RaiZon Patcher",
+                        "لم يتم العثور على الملف الرئيسي للنظام (Flare One.exe).\nيرجى التأكد من تشغيل الباتشر من نفس مجلد البرنامج.",
+                        "Flare One Patcher",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return;
@@ -59,7 +61,7 @@ namespace RaiZonPro
             {
                 MessageBox.Show(
                     "حدث خطأ أثناء تشغيل أداة الباتشر:\n" + ex.Message,
-                    "RaiZon Patcher Error",
+                    "Flare One Patcher Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }

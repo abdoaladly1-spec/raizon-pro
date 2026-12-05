@@ -43,7 +43,17 @@ export default defineConfig({
     },
     watch: {
       // ملفات يكتبها السيرفر/البناء لا تُسبب إعادة تحميل الصفحة أثناء التطوير
-      ignored: ['**/server/backups/**', '**/server/*.db', '**/release/**', '**/node_modules/**', '**/website/**'],
+      ignored: [
+        '**/server/**',
+        '**/assets/**',
+        '**/release/**',
+        '**/dist/**',
+        '**/electron/resources/**',
+        '**/node_modules/**',
+        '**/website/**',
+        '**/android_app/**',
+        '**/flutter_app/**',
+      ],
     },
   },
   preview: {

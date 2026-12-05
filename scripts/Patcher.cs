@@ -3,7 +3,7 @@ using System.IO;
 using System.Diagnostics;
 using System.Windows.Forms;
 
-namespace RaiZonPro.PatcherLauncher
+namespace FlareOne.PatcherLauncher
 {
     static class Program
     {
@@ -13,15 +13,16 @@ namespace RaiZonPro.PatcherLauncher
             try
             {
                 string baseDir = AppDomain.CurrentDomain.BaseDirectory;
-                string exeName = "RaiZon Pro.exe";
+                string exeName = "Flare One.exe";
 
                 string[] candidatePaths = new string[]
                 {
                     Path.Combine(baseDir, exeName),
                     Path.Combine(baseDir, "..", exeName),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Flare One", exeName),
                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "procashier-system", exeName),
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "RaiZon Pro", exeName),
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "RaiZon Pro", exeName),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Flare One", exeName),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Flare One", exeName),
                     Path.Combine(baseDir, "release", "win-unpacked", exeName)
                 };
 
@@ -38,8 +39,8 @@ namespace RaiZonPro.PatcherLauncher
                 if (string.IsNullOrEmpty(targetExe))
                 {
                     MessageBox.Show(
-                        "تعذر العثور على ملف تشغيل التطبيق (RaiZon Pro.exe).\nيرجى التأكد من تثبيت النظام أولاً أو وضع Patcher بجانب ملف التطبيق.",
-                        "RaiZon Patcher Pro",
+                        "تعذر العثور على ملف تشغيل التطبيق (Flare One.exe).\nيرجى التأكد من تثبيت النظام أولاً أو وضع Patcher بجانب ملف التطبيق.",
+                        "Flare One Patcher",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning
                     );
@@ -58,7 +59,7 @@ namespace RaiZonPro.PatcherLauncher
             {
                 MessageBox.Show(
                     "حدث خطأ أثناء تشغيل Patcher:\n" + ex.Message,
-                    "RaiZon Patcher Error",
+                    "Flare One Patcher Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );

@@ -9,9 +9,13 @@ $art = Join-Path $PSScriptRoot "..\tools\left_art.png"
 $appIconPng = Join-Path $PSScriptRoot "..\public\logo.png"
 $payload = Join-Path $PSScriptRoot "..\release\payload.zip"
 
-if (-not (Test-Path $payload)) {
-    Write-Host "Creating payload.zip first..."
+$unpackedDir = Join-Path $PSScriptRoot "..\release\win-unpacked"
+if (Test-Path $unpackedDir) {
+    Write-Host "Rebuilding fresh payload.zip from release\win-unpacked..."
     & (Join-Path $PSScriptRoot "pack-payload.ps1")
+} elseif (-not (Test-Path $payload)) {
+    Write-Host "Error: release\win-unpacked not found and no payload.zip exists." -ForegroundColor Red
+    exit 1
 }
 
 Write-Host "Compiling Flare One Setup Wizard..."

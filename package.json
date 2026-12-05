@@ -52,7 +52,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "dolaa2",
+        "owner": "abdoaladly1-spec",
         "repo": "raizon-pro"
       }
     ],
@@ -64,9 +64,9 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Flare One",
       "runAfterFinish": false,
-      "installerIcon": "public/icon.ico",
-      "uninstallerIcon": "public/icon.ico",
-      "installerHeaderIcon": "public/icon.ico",
+      "installerIcon": "public/installer.ico",
+      "uninstallerIcon": "public/installer.ico",
+      "installerHeaderIcon": "public/installer.ico",
       "deleteAppDataOnUninstall": false,
       "differentialPackage": false
     }
