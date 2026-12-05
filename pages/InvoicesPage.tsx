@@ -275,8 +275,19 @@ export const InvoicesList = () => {
         if (!printWindow) return;
 
         const rowsHtml = filtered.map((inv) => {
-            const dStr = (inv.date || '').slice(0, 10);
-            const tStr = inv.time ? ` ${inv.time}` : '';
+            const rawDate = inv.date || '';
+            const dStr = rawDate.slice(0, 10);
+            let tStr = (inv.time || '').trim();
+            if (!tStr && rawDate.includes('T')) {
+                const parsed = new Date(rawDate);
+                if (!isNaN(parsed.getTime())) {
+                    tStr = parsed.toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: true,
+                    });
+                }
+            }
             const statusText = inv.status === 'cancelled'
                 ? (language === 'ar' ? 'ملغاة' : 'Cancelled')
                 : inv.status === 'returned'
@@ -294,7 +305,7 @@ export const InvoicesList = () => {
             return `
                 <tr>
                     <td class="num">#${inv.id}</td>
-                    <td dir="ltr" class="date">${dStr}${tStr}</td>
+                    <td dir="ltr" class="date">${escapeHtml(dStr)}${tStr ? `<span class="time"> • ${escapeHtml(tStr)}</span>` : ''}</td>
                     <td>${escapeHtml(inv.customerName || '—')}</td>
                     <td>${escapeHtml(staffName)}</td>
                     <td>${escapeHtml(payText)}</td>
@@ -315,18 +326,30 @@ export const InvoicesList = () => {
                 <meta charset="utf-8" />
                 <title>${t('invoices_list_title')}</title>
                 <style>
-                    @page { size: A4; margin: 12mm; }
-                    body { font-family: 'Cairo', 'Tahoma', Arial, sans-serif; padding: 16px; color: #0f172a; background: #fff; font-size: 12px; }
-                    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
-                    .header h2 { margin: 0; font-size: 18px; }
-                    .meta { font-size: 11px; color: #475569; }
-                    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-                    th, td { border: 1px solid #cbd5e1; padding: 7px 9px; text-align: ${language === 'ar' ? 'right' : 'left'}; }
-                    th { background-color: #f1f5f9; font-weight: 800; color: #0f172a; }
+                    @page { size: A4; margin: 7mm; }
+                    * { box-sizing: border-box; }
+                    body {
+                        font-family: 'Tahoma', 'Cairo', Arial, sans-serif;
+                        font-weight: 700;
+                        padding: 8px;
+                        margin: 0;
+                        color: #000000;
+                        background: #ffffff;
+                        font-size: 13.5px;
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                    }
+                    .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2.5px solid #000000; padding-bottom: 10px; margin-bottom: 12px; }
+                    .header h2 { margin: 0; font-size: 20px; font-weight: 800; color: #000000; }
+                    .meta { font-size: 12.5px; color: #1e293b; margin-top: 4px; font-weight: 700; }
+                    table { width: 100%; border-collapse: collapse; margin-top: 6px; border: 1.5px solid #000000; }
+                    th, td { border: 1px solid #334155; padding: 9px 10px; text-align: ${language === 'ar' ? 'right' : 'left'}; color: #000000; font-weight: 700; }
+                    th { background-color: #e2e8f0; font-size: 13.5px; font-weight: 800; border-bottom: 2px solid #000000; }
                     tbody tr:nth-child(even) { background-color: #f8fafc; }
-                    tfoot td { background-color: #ecfdf5; font-weight: 800; border-top: 2px solid #10b981; }
-                    .num { font-family: monospace; white-space: nowrap; }
-                    .date { font-family: monospace; font-size: 11px; white-space: nowrap; }
+                    tfoot td { background-color: #ecfdf5; font-size: 14.5px; font-weight: 800; border-top: 2px solid #000000; }
+                    .num { font-family: 'Tahoma', Arial, sans-serif; white-space: nowrap; font-weight: 800; }
+                    .date { font-family: 'Tahoma', Arial, sans-serif; font-size: 12.5px; white-space: nowrap; font-weight: 700; }
+                    .time { color: #1e293b; font-size: 12px; }
                     .bold { font-weight: 800; }
                 </style>
             </head>
@@ -334,14 +357,14 @@ export const InvoicesList = () => {
                 <div class="header">
                     <div>
                         <h2>${language === 'ar' ? 'تقرير المبيعات والفواتير' : 'Sales & Invoices Report'} — ${escapeHtml(activeBranch?.name || state.settings.storeName || 'Flare One')}</h2>
-                        <div class="meta">${language === 'ar' ? 'تاريخ التصدير:' : 'Exported:'} ${new Date().toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US')} • ${language === 'ar' ? 'عدد الفواتير:' : 'Count:'} ${filtered.length}</div>
+                        <div class="meta">${language === 'ar' ? 'تاريخ التصدير:' : 'Exported:'} ${new Date().toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US')} — ${new Date().toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true })} • ${language === 'ar' ? 'عدد الفواتير:' : 'Count:'} ${filtered.length}</div>
                     </div>
                 </div>
                 <table>
                     <thead>
                         <tr>
                             <th>${language === 'ar' ? 'رقم الفاتورة' : 'Invoice #'}</th>
-                            <th>${language === 'ar' ? 'التاريخ' : 'Date'}</th>
+                            <th>${language === 'ar' ? 'التاريخ والوقت' : 'Date & Time'}</th>
                             <th>${language === 'ar' ? 'العميل' : 'Customer'}</th>
                             <th>${language === 'ar' ? 'الموظف' : 'Staff'}</th>
                             <th>${language === 'ar' ? 'طريقة الدفع' : 'Payment'}</th>
