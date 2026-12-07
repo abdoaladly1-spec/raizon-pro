@@ -921,6 +921,48 @@ def restore_backup_by_filename(filename: str):
     return {"ok": True, "state": state, "filename": clean_name}
 
 
+class DeleteBackupsPayload(BaseModel):
+    filenames: list[str]
+
+
+@app.delete("/api/backup/delete/{filename}", dependencies=[Depends(require_api_key)])
+def delete_backup_by_filename(filename: str):
+    """حذف ملف نسخة احتياطية محدد من مجلد Backup."""
+    clean_name = Path(filename).name
+    if not clean_name.endswith(".json") or clean_name == "appstate-latest.json":
+        raise HTTPException(status_code=400, detail="اسم الملف غير مسموح بحذفه")
+    path = BACKUP_DIR / clean_name
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="الملف غير موجود")
+    try:
+        path.unlink()
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"فشل حذف الملف: {exc}") from exc
+    return {"ok": True, "deleted": clean_name}
+
+
+@app.post("/api/backup/delete-batch", dependencies=[Depends(require_api_key)])
+def delete_backups_batch(payload: DeleteBackupsPayload):
+    """حذف مجموعة من ملفات النسخ الاحتياطية المحددة من مجلد Backup."""
+    deleted = []
+    failed = []
+    for raw_name in payload.filenames:
+        clean_name = Path(raw_name).name
+        if not clean_name.endswith(".json") or clean_name == "appstate-latest.json":
+            failed.append(clean_name)
+            continue
+        path = BACKUP_DIR / clean_name
+        if path.exists():
+            try:
+                path.unlink()
+                deleted.append(clean_name)
+            except OSError:
+                failed.append(clean_name)
+        else:
+            failed.append(clean_name)
+    return {"ok": True, "deleted": deleted, "deleted_count": len(deleted), "failed": failed}
+
+
 if __name__ == "__main__":
     import uvicorn
 

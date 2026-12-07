@@ -533,7 +533,62 @@ export const SettingsPage = () => {
     const [backupBusy, setBackupBusy] = useState(false);
     const [backupFiles, setBackupFiles] = useState<Array<{ filename: string; size_kb: number; date_str: string; modified_at: number }>>([]);
     const [isLoadingBackups, setIsLoadingBackups] = useState(false);
+    const [selectModeBackups, setSelectModeBackups] = useState(false);
+    const [selectedBackupFiles, setSelectedBackupFiles] = useState<string[]>([]);
+    const [confirmDeleteBackups, setConfirmDeleteBackups] = useState<string[] | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const toggleBackupSelection = (filename: string) => {
+        setSelectedBackupFiles(prev =>
+            prev.includes(filename) ? prev.filter(f => f !== filename) : [...prev, filename]
+        );
+    };
+
+    const handleToggleSelectAllBackups = () => {
+        if (backupFiles.length === 0) return;
+        setSelectModeBackups(true);
+        if (selectedBackupFiles.length === backupFiles.length) {
+            setSelectedBackupFiles([]);
+        } else {
+            setSelectedBackupFiles(backupFiles.map(b => b.filename));
+        }
+    };
+
+    const executeDeleteBackups = async (filenames: string[]) => {
+        if (!filenames.length) return;
+        setBackupBusy(true);
+        try {
+            const serverUrl = form.serverUrl || 'http://127.0.0.1:8087';
+            const apiKey = form.serverApiKey || '';
+            const res = await fetch(`${serverUrl}/api/backup/delete-batch`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-Key': apiKey
+                },
+                body: JSON.stringify({ filenames })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (res.ok && data.ok) {
+                const count = Number(data.deleted_count ?? filenames.length);
+                addToast(
+                    language === 'ar'
+                        ? `تم حذف ${count} ${count === 1 ? 'نسخة احتياطية' : 'نسخ احتياطية'} بنجاح`
+                        : `Deleted ${count} backup file(s)`,
+                    'success'
+                );
+                setSelectedBackupFiles(prev => prev.filter(f => !filenames.includes(f)));
+                await fetchBackupFiles();
+            } else {
+                addToast(data.detail || (language === 'ar' ? 'تعذر حذف النسخ المحددة' : 'Failed to delete backups'), 'error');
+            }
+        } catch (e: any) {
+            addToast(e?.message || (language === 'ar' ? 'تعذر الاتصال بخادم النسخ الاحتياطي' : 'Server connection error'), 'error');
+        } finally {
+            setBackupBusy(false);
+            setConfirmDeleteBackups(null);
+        }
+    };
 
     const fetchBackupFiles = async () => {
         setIsLoadingBackups(true);
@@ -2073,7 +2128,7 @@ export const SettingsPage = () => {
 
             {/* جدول النسخ الاحتياطية المتوفرة في مجلد Backup */}
             <Card>
-                <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/60">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-slate-700/60">
                     <div className="flex items-center gap-2">
                         <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><Package size={20} /></span>
                         <div>
@@ -2085,9 +2140,62 @@ export const SettingsPage = () => {
                             </p>
                         </div>
                     </div>
-                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl shadow-xs">
-                        {backupFiles.length} {language === 'ar' ? 'نسخ محفوظة' : 'backups'}
-                    </span>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        {backupFiles.length > 0 && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        if (selectModeBackups) {
+                                            setSelectModeBackups(false);
+                                            setSelectedBackupFiles([]);
+                                        } else {
+                                            setSelectModeBackups(true);
+                                        }
+                                    }}
+                                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                                        selectModeBackups
+                                            ? 'bg-primary-600 text-white border-primary-600'
+                                            : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                                    }`}
+                                >
+                                    <Check size={13} />
+                                    <span>{selectModeBackups ? (language === 'ar' ? 'إلغاء التحديد' : 'Cancel Select') : (language === 'ar' ? 'تحديد' : 'Select')}</span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={handleToggleSelectAllBackups}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                                >
+                                    <span>
+                                        {selectedBackupFiles.length === backupFiles.length && backupFiles.length > 0
+                                            ? (language === 'ar' ? 'إلغاء تحديد الكل' : 'Unselect All')
+                                            : (language === 'ar' ? 'تحديد الكل' : 'Select All')}
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    disabled={selectedBackupFiles.length === 0 || backupBusy}
+                                    onClick={() => setConfirmDeleteBackups([...selectedBackupFiles])}
+                                    className="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 transition-colors cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-xs"
+                                >
+                                    <Trash2 size={13} />
+                                    <span>
+                                        {language === 'ar'
+                                            ? (selectedBackupFiles.length > 0 ? `حذف (${selectedBackupFiles.length})` : 'حذف')
+                                            : (selectedBackupFiles.length > 0 ? `Delete (${selectedBackupFiles.length})` : 'Delete')}
+                                    </span>
+                                </button>
+                            </>
+                        )}
+
+                        <span className="text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl shadow-xs">
+                            {backupFiles.length} {language === 'ar' ? 'نسخ محفوظة' : 'backups'}
+                        </span>
+                    </div>
                 </div>
 
                 {isLoadingBackups ? (
@@ -2104,6 +2212,17 @@ export const SettingsPage = () => {
                         <table className="w-full text-right text-xs">
                             <thead>
                                 <tr className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-bold">
+                                    {(selectModeBackups || selectedBackupFiles.length > 0) && (
+                                        <th className="py-2.5 px-3 w-10 text-center">
+                                            <input
+                                                type="checkbox"
+                                                checked={backupFiles.length > 0 && selectedBackupFiles.length === backupFiles.length}
+                                                onChange={handleToggleSelectAllBackups}
+                                                className="w-4 h-4 rounded accent-primary-600 cursor-pointer"
+                                                aria-label={language === 'ar' ? 'تحديد الكل' : 'Select All'}
+                                            />
+                                        </th>
+                                    )}
                                     <th className="py-2.5 px-3">{language === 'ar' ? 'اسم الملف' : 'Filename'}</th>
                                     <th className="py-2.5 px-3">{language === 'ar' ? 'الحجم' : 'Size'}</th>
                                     <th className="py-2.5 px-3">{language === 'ar' ? 'تاريخ ووقت الحفظ' : 'Saved Date'}</th>
@@ -2111,8 +2230,24 @@ export const SettingsPage = () => {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60 font-medium">
-                                {backupFiles.map((bf) => (
-                                    <tr key={bf.filename} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
+                                {backupFiles.map((bf) => {
+                                    const isSelected = selectedBackupFiles.includes(bf.filename);
+                                    return (
+                                    <tr
+                                        key={bf.filename}
+                                        onClick={() => { if (selectModeBackups) toggleBackupSelection(bf.filename); }}
+                                        className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors ${selectModeBackups ? 'cursor-pointer' : ''} ${isSelected ? 'bg-primary-50/70 dark:bg-primary-950/30' : ''}`}
+                                    >
+                                        {(selectModeBackups || selectedBackupFiles.length > 0) && (
+                                            <td className="py-3 px-3 text-center" onClick={(e) => e.stopPropagation()}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={isSelected}
+                                                    onChange={() => toggleBackupSelection(bf.filename)}
+                                                    className="w-4 h-4 rounded accent-primary-600 cursor-pointer"
+                                                />
+                                            </td>
+                                        )}
                                         <td className="py-3 px-3 font-mono font-bold text-slate-800 dark:text-slate-200 flex items-center gap-2">
                                             <FileText size={16} className="text-slate-400 shrink-0" />
                                             <span>{bf.filename}</span>
@@ -2123,7 +2258,7 @@ export const SettingsPage = () => {
                                         <td className="py-3 px-3 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
                                             {bf.date_str}
                                         </td>
-                                        <td className="py-3 px-3 text-left">
+                                        <td className="py-3 px-3 text-left" onClick={(e) => e.stopPropagation()}>
                                             <div className="inline-flex items-center gap-1.5">
                                                 <button
                                                     type="button"
@@ -2141,15 +2276,41 @@ export const SettingsPage = () => {
                                                     <Download size={12} className="stroke-[2.5] text-white" />
                                                     <span>{language === 'ar' ? 'تحميل' : 'Download'}</span>
                                                 </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setConfirmDeleteBackups([bf.filename])}
+                                                    disabled={backupBusy}
+                                                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] border border-rose-600 transition-all cursor-pointer inline-flex items-center gap-1 shadow-xs"
+                                                    title={language === 'ar' ? 'حذف النسخة' : 'Delete Backup'}
+                                                >
+                                                    <Trash2 size={12} className="text-white" />
+                                                    <span>{language === 'ar' ? 'حذف' : 'Delete'}</span>
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
-                                ))}
+                                    );
+                                })}
                             </tbody>
                         </table>
                     </div>
                 )}
             </Card>
+
+            <ConfirmModal
+                isOpen={!!confirmDeleteBackups && confirmDeleteBackups.length > 0}
+                title={language === 'ar' ? 'تأكيد حذف النسخ الاحتياطية' : 'Confirm Delete Backups'}
+                message={
+                    confirmDeleteBackups && confirmDeleteBackups.length === 1
+                        ? (language === 'ar' ? `هل أنت متأكد من حذف ملف النسخة الاحتياطية (${confirmDeleteBackups[0]}) نهائياً من مجلد Backup؟` : `Permanently delete ${confirmDeleteBackups[0]}?`)
+                        : (language === 'ar' ? `هل أنت متأكد من حذف (${confirmDeleteBackups?.length || 0}) نسخ احتياطية محددة نهائياً من مجلد Backup؟ لا يمكن التراجع عن هذه العملية.` : `Permanently delete ${confirmDeleteBackups?.length || 0} selected backup files?`)
+                }
+                confirmText={language === 'ar' ? 'نعم، حذف نهائي' : 'Delete Permanently'}
+                cancelText={t('cancel')}
+                variant="danger"
+                onConfirm={() => { if (confirmDeleteBackups) executeDeleteBackups(confirmDeleteBackups); }}
+                onCancel={() => setConfirmDeleteBackups(null)}
+            />
 
         </div>
     );
