@@ -78,6 +78,94 @@ export const saveReceiptPdf = async (): Promise<PdfResult> => {
   return { ok: false, fallback: true, canceled: false };
 };
 
+/**
+ * طباعة أي عنصر تقرير/كشف في نافذة معزولة نظيفة ومضمونة 100%
+ * (تمنع تماماً مشكلة الورقة البيضاء الفارغة الناتجة عن الطباعة من داخل النوافذ المنبثقة Modals)
+ */
+export const printReportElement = (
+  elementId: string,
+  title: string,
+  opts?: { pageSize?: 'A4' | '80mm'; rtl?: boolean }
+): boolean => {
+  const el = document.getElementById(elementId);
+  if (!el) return false;
+
+  const isThermal = opts?.pageSize === '80mm';
+  const dir = opts?.rtl === false ? 'ltr' : 'rtl';
+  const printWin = window.open('', '_blank', isThermal ? 'width=420,height=650' : 'width=960,height=720');
+  if (!printWin) {
+    // Fallback آمن إذا كانت النوافذ المنبثقة محظورة
+    window.print();
+    return true;
+  }
+
+  const safeTitle = String(title || 'تقرير — Flare One').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const html = `<!doctype html>
+<html dir="${dir}" lang="${dir === 'rtl' ? 'ar' : 'en'}">
+<head>
+  <meta charset="utf-8" />
+  <title>${safeTitle}</title>
+  <style>
+    @page { size: ${isThermal ? '80mm auto' : 'A4'}; margin: ${isThermal ? '2mm' : '8mm'}; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Tahoma', 'Cairo', Arial, sans-serif;
+      font-weight: 700;
+      color: #000000;
+      background: #ffffff;
+      margin: 0;
+      padding: ${isThermal ? '6px' : '12px'};
+      font-size: ${isThermal ? '11.5px' : '13px'};
+      line-height: 1.5;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    h1, h2, h3, h4 { margin: 0 0 6px 0; color: #000000; font-weight: 800; }
+    p { margin: 2px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; border: 1.5px solid #000000; }
+    th, td { border: 1px solid #334155; padding: 8px 9px; text-align: ${dir === 'rtl' ? 'right' : 'left'}; color: #000000; font-weight: 700; }
+    th { background: #e2e8f0; font-weight: 800; border-bottom: 2px solid #000000; }
+    tbody tr:nth-child(even) { background: #f8fafc; }
+    tfoot td { background: #ecfdf5; font-weight: 800; border-top: 2px solid #000000; }
+    .flex { display: flex; }
+    .justify-between { justify-content: space-between; }
+    .items-center { align-items: center; }
+    .text-center { text-align: center; }
+    .border-b { border-bottom: 1px dashed #64748b; padding-bottom: 6px; margin-bottom: 6px; }
+    .border-t { border-top: 1px dashed #64748b; padding-top: 6px; margin-top: 6px; }
+    .space-y-3 > * + * { margin-top: 8px; }
+    .space-y-2 > * + * { margin-top: 6px; }
+    button, .no-print { display: none !important; }
+  </style>
+</head>
+<body>
+  ${el.innerHTML}
+</body>
+</html>`;
+
+  printWin.document.open();
+  printWin.document.write(html);
+  printWin.document.close();
+  printWin.onload = () => {
+    setTimeout(() => {
+      try {
+        printWin.focus();
+        printWin.print();
+      } catch {
+        /* ignore */
+      }
+      setTimeout(() => {
+        try {
+          printWin.close();
+        } catch {
+          /* ignore */
+        }
+      }, 600);
+    }, 150);
+  };
+  return true;
+};
+
 /** تنفيذ عملية طباعة موحّدة مع سطر تدقيق (يُستدعى من أزرار الطباعة) */
 export const runPrintAction = async (
   kind: 'print' | 'reprint',

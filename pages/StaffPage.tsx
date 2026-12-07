@@ -2,6 +2,7 @@
 /* صفحة إدارة الموظفين وفريق العمل - نظام Flare One */
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { printReportElement } from '../lib/printBridge';
 import {
     Users, Plus, Trash2, Printer, DollarSign, Clock, Search, Award, X,
     User, ArrowLeft, Wallet, Banknote, Calendar, FileText, Package,
@@ -2561,7 +2562,7 @@ export const StaffPage = () => {
                 >
                     <div className="space-y-4 text-right" dir={isAr ? 'rtl' : 'ltr'}>
                         {/* بطاقة المسير المطبوعة */}
-                        <div className="p-4 bg-white text-black border border-slate-300 rounded-2xl space-y-3">
+                        <div id="printable-payroll-sheet" className="printable-area p-4 bg-white text-black border border-slate-300 rounded-2xl space-y-3">
                             <div className="flex items-center justify-between border-b border-slate-200 pb-2">
                                 <div>
                                     <h3 className="font-extrabold text-sm">{state.settings.shopName || 'Flare One'}</h3>
@@ -2615,7 +2616,11 @@ export const StaffPage = () => {
                             <Button variant="secondary" onClick={() => setShowPayrollReports(false)}>
                                 {isAr ? 'إلغاء' : 'Close'}
                             </Button>
-                            <Button variant="primary" onClick={() => window.print()} className="flex items-center gap-1.5">
+                            <Button
+                                variant="primary"
+                                onClick={() => printReportElement('printable-payroll-sheet', isAr ? 'كشف مسير رواتب وعمولات الموظفين' : 'Staff Payroll Sheet', { pageSize: 'A4', rtl: isAr })}
+                                className="flex items-center gap-1.5"
+                            >
                                 <Printer size={15} />
                                 <span>{isAr ? 'طباعة كشف المسير' : 'Print Sheet'}</span>
                             </Button>

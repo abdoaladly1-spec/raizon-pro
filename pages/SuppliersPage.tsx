@@ -1,5 +1,6 @@
 ﻿import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
+import { printReportElement } from '../lib/printBridge';
 import { 
   Plus, Search, Settings, Trash2, Package, Truck, Phone, MessageSquare, 
   Info, ArrowLeft, ArrowRight, Check, X, Printer, Clock, DollarSign, 
@@ -1315,7 +1316,7 @@ export const SuppliersPage = () => {
             maxWidth="max-w-md"
           >
             <div className="space-y-4 text-xs">
-              <div id="supplier-receipt-print" className="p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white space-y-3 font-mono">
+              <div id="supplier-receipt-print" className="printable-area p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white space-y-3 font-mono">
                 <div className="text-center pb-2 border-b border-dashed border-slate-300 dark:border-slate-700">
                   <h3 className="font-extrabold text-sm">{state.settings?.shopName || 'فلير وان - صالون الحلاقة'}</h3>
                   <p className="text-[11px] text-slate-500">إذن استلام بضاعة ومشتريات مخزن</p>
@@ -1349,7 +1350,7 @@ export const SuppliersPage = () => {
               <div className="flex gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => printReportElement('supplier-receipt-print', `إذن استلام بضاعة #${printingTx.invoiceNumber || printingTx.id}`, { pageSize: '80mm', rtl: true })}
                   className="flex-1 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
                 >
                   <Printer size={15} />
