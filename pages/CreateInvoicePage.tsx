@@ -2555,8 +2555,8 @@ export const CreateInvoice = ({ onClose }: any) => {
                             <CreditCard size={18} className="stroke-[2.5] group-hover:scale-110 transition-transform" />
                             <span>{language === 'ar' ? 'حفظ الفاتورة واختيار وسيلة الدفع' : 'Save & Select Payment'}</span>
                         </span>
-                        <span className="text-base font-black font-mono tracking-tight bg-[#1a273a] text-white border border-[#2a3b52] px-3.5 py-1 rounded-xl shadow-inner">
-                            {total.toLocaleString('en-US')} {t('egp')}
+                        <span className="text-base font-black font-mono tracking-tight bg-[#1a273a] text-white border border-[#2a3b52] px-3.5 py-1 rounded-xl shadow-inner whitespace-nowrap shrink-0">
+                            {total.toLocaleString('en-US')}
                         </span>
                     </button>
                 </div>
