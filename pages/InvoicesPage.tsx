@@ -490,7 +490,10 @@ export const InvoicesList = () => {
                             </div>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5 font-mono">
                                 <Clock size={12} />
-                                <span>{invoice.date}</span>
+                                <span>
+                                    {(invoice.date || '').slice(0, 10)}
+                                    {invTimestamp > 0 && ` • ${new Date(invTimestamp).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}`}
+                                </span>
                                 {invTimestamp > 0 && (
                                     <span className="font-sans">· {formatRelativeTime(invTimestamp, language)}</span>
                                 )}

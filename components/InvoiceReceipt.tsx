@@ -108,8 +108,11 @@ export const InvoiceReceipt = ({
   const rtl = language === 'ar';
 
   const invDate = parseInvoiceDate(invoice.date);
-  const invTimestamp = invoice.timestamp ? new Date(invoice.timestamp) : (demo ? new Date() : (invoice.date ? invDate : new Date()));
   const printTimeObj = new Date();
+  const hasExplicitTimeInDate = typeof invoice.date === 'string' && (invoice.date.includes('T') || /\d{1,2}:\d{2}/.test(invoice.date));
+  const invTimestamp = invoice.timestamp
+    ? new Date(invoice.timestamp)
+    : (demo ? printTimeObj : (hasExplicitTimeInDate ? invDate : printTimeObj));
 
   // نظام الوقت المختار من الإعدادات (12 ساعة أو 24 ساعة)
   const timeFormat = (state.settings?.timeFormat as '12h' | '24h') || '12h';
@@ -320,7 +323,7 @@ export const InvoiceReceipt = ({
                               fontFamily: 'Tahoma, Arial, sans-serif',
                             }}
                           >
-                            {rtl ? 'التاريخ' : 'Date'}
+                            {rtl ? 'التاريخ والوقت' : 'Date & Time'}
                           </td>
                           <td
                             className="text-black text-center align-middle font-mono font-bold"
