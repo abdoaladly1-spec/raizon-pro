@@ -404,22 +404,30 @@ export const LocationsPage = () => {
                             value={form.phone}
                             onChange={(e: any) => setForm({ ...form, phone: e.target.value })}
                         />
-                        <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={form.active}
-                                onChange={(e) => setForm({ ...form, active: e.target.checked })}
-                                className="w-4 h-4 rounded accent-primary-600 text-primary-600 focus:ring-primary-500"
-                            />
+                        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
                             <div>
-                                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
+                                <span className="text-xs font-extrabold text-slate-800 dark:text-slate-200 block">
                                     {language === 'ar' ? 'الفرع نشط ومتاح للعمل' : 'Branch is Active'}
                                 </span>
-                                <span className="text-[11px] text-slate-400 block">
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
                                     {language === 'ar' ? 'يمكن تسجيل الدخول والبيع من هذا الفرع' : 'Allows login and sales from this branch'}
                                 </span>
                             </div>
-                        </label>
+                            <button
+                                type="button"
+                                onClick={() => setForm({ ...form, active: !form.active })}
+                                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer shrink-0 ${
+                                    form.active ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-600'
+                                }`}
+                                aria-label={language === 'ar' ? 'تفعيل الفرع' : 'Toggle active'}
+                            >
+                                <span
+                                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                                        form.active ? '-translate-x-6' : '-translate-x-1'
+                                    }`}
+                                />
+                            </button>
+                        </div>
                         <div className="flex gap-2.5 pt-2">
                             <Button variant="primary" type="submit" className="flex-1 justify-center py-2.5 font-bold cursor-pointer">
                                 {t('save')}

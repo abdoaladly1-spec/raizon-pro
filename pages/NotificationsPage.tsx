@@ -112,6 +112,7 @@ export const NotificationsPage = ({
     // فلتر فرعي اختياري (فقط غير المقروء، حرج فقط)
     const [onlyUnread, setOnlyUnread] = useState(false);
     const [lastSeen, setLastSeen] = useState<number>(() => getStoredLastSeenTime());
+    const [visibleNotifsCount, setVisibleNotifsCount] = useState(50);
 
     // 1. توليد إشعارات نواقص المخزون الحية والمستندة إلى minStock / alertThreshold
     const stockNotifications = useMemo<NotificationItem[]>(() => {
@@ -644,7 +645,7 @@ export const NotificationsPage = ({
                 </div>
             ) : (
                 <div className="space-y-2.5">
-                    {filteredNotifications.map((notif) => {
+                    {filteredNotifications.slice(0, visibleNotifsCount).map((notif) => {
                         const isNew = notif.timestamp > lastSeen;
                         const isDanger = notif.severity === 'danger';
                         const isWarning = notif.severity === 'warning';
@@ -762,6 +763,19 @@ export const NotificationsPage = ({
                             </div>
                         );
                     })}
+                    {filteredNotifications.length > visibleNotifsCount && (
+                        <div className="pt-2 text-center">
+                            <button
+                                type="button"
+                                onClick={() => setVisibleNotifsCount(v => v + 50)}
+                                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                            >
+                                {language === 'ar'
+                                    ? `عرض المزيد (${filteredNotifications.length - visibleNotifsCount} إشعار متبقٍ)`
+                                    : `Load more (${filteredNotifications.length - visibleNotifsCount} remaining)`}
+                            </button>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

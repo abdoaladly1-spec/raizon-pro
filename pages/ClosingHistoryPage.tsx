@@ -37,6 +37,7 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
 
   // تفاصيل التقرير المختار للعرض
   const [activeReport, setActiveReport] = useState<ClosingReport | null>(null);
+  const [visibleReportsCount, setVisibleReportsCount] = useState(50);
 
   // قائمة الفروع النشطة
   const activeLocations = useMemo(() => {
@@ -595,7 +596,7 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
               {filteredReports.length > 0 ? (
-                filteredReports.map((r, index) => {
+                filteredReports.slice(0, visibleReportsCount).map((r, index) => {
                   const branch = state.locations.find(l => String(l.id) === String(r.locationId))?.name || (isAr ? 'الفرع الرئيسي' : 'Main Branch');
                   const diff = r.difference || 0;
                   const totalSales = r.totalClosingAmount || r.cashSales || r.totalSales || 0;
@@ -725,6 +726,19 @@ export const ClosingHistoryPage: React.FC<Props> = ({ onNavigate }) => {
               )}
             </tbody>
           </table>
+          {filteredReports.length > visibleReportsCount && (
+            <div className="p-3 text-center border-t border-slate-200 dark:border-slate-700/80">
+              <button
+                type="button"
+                onClick={() => setVisibleReportsCount(v => v + 50)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+              >
+                {isAr
+                  ? `عرض المزيد (${filteredReports.length - visibleReportsCount} تقرير متبقٍ)`
+                  : `Load more (${filteredReports.length - visibleReportsCount} remaining)`}
+              </button>
+            </div>
+          )}
         </div>
       </Card>
 
