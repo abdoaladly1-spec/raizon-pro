@@ -1,5 +1,4 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { ArrowLeft } from './Icons';
 import { FLARE_ONE_LOGO_URI } from '../lib/logoData';
 
 const BOOT_STEPS = [
@@ -106,24 +105,6 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
         />
       </div>
 
-      {/* شارة رقم الإصدار بأعلى اليسار */}
-      <div className="fixed top-5 left-6 z-30 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.1] text-[11px] font-mono font-bold text-slate-300">
-        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-        <span>v1.0.2</span>
-      </div>
-
-      {/* زر تخطي هادئ بأعلى اليمين */}
-      <button
-        type="button"
-        onClick={handleComplete}
-        dir="rtl"
-        className="fixed top-5 right-6 z-30 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.12] text-slate-300 hover:text-white border border-white/[0.1] text-xs font-bold transition-all cursor-pointer opacity-75 hover:opacity-100"
-        title="اضغط Space أو Enter للتخطي"
-      >
-        <span>تخطي</span>
-        <ArrowLeft size={13} />
-      </button>
-
       {/* المحتوى الرئيسي: الشعار + العنوان الفرعي + شريط التقدم */}
       <div
         className={`relative z-20 w-full max-w-[760px] px-6 flex flex-col items-center text-center -mt-6 transition-all duration-700 ease-out ${
@@ -192,6 +173,12 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
           <span className="w-14 text-left font-sans text-lg sm:text-xl font-bold text-white tabular-nums tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.35)]">
             {progress}%
           </span>
+        </div>
+
+        {/* رقم الإصدار بين شريط التقدم وبيانات المطور */}
+        <div className="mt-8 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.1] text-[11px] font-mono font-bold text-slate-300">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          <span>Version 1.0.2</span>
         </div>
       </div>
 
