@@ -872,6 +872,7 @@ const MainContent = () => {
                              {(() => {
                                  const trimmedName = currentUser?.name?.trim();
                                  const isGenericAdmin = !trimmedName || trimmedName.toLowerCase() === 'admin';
+                                 const isAdminUser = currentUser?.role === 'admin';
                                  const effectiveUserName = !isGenericAdmin
                                      ? trimmedName
                                      : (currentUser?.username || (language === 'ar' ? 'المستخدم' : 'User'));
@@ -882,12 +883,20 @@ const MainContent = () => {
                                                  <p className="text-xs font-bold text-slate-900 dark:text-white tracking-tight">{effectiveUserName}</p>
                                                  <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full shrink-0" title={t('online')}></span>
                                              </div>
-                                             <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 leading-tight mt-0.5">
+                                             <p className={`text-[10px] font-bold leading-tight mt-0.5 ${
+                                                 isAdminUser
+                                                     ? 'text-amber-600 dark:text-amber-400'
+                                                     : 'text-slate-500 dark:text-slate-400'
+                                             }`}>
                                                  {t(currentUser?.role || '')}
                                              </p>
                                          </div>
                                          <div
-                                             className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0"
+                                             className={`w-9 h-9 rounded-full border flex items-center justify-center shrink-0 ${
+                                                 isAdminUser
+                                                     ? 'bg-amber-400/20 border-amber-400/50 text-amber-600 dark:text-amber-400'
+                                                     : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
+                                             }`}
                                              title={`${effectiveUserName} (${t(currentUser?.role || '')})`}
                                          >
                                              <User size={17} />
