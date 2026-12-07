@@ -957,7 +957,6 @@ const MainContent = () => {
             {showShortcuts && (
               <div 
                 className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md animate-fade-in" 
-                onClick={() => setShowShortcuts(false)}
                 dir={language === 'ar' ? 'rtl' : 'ltr'}
               >
                 <div 

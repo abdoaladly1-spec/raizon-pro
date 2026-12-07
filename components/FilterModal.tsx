@@ -38,7 +38,7 @@ export const FilterModal = ({ isOpen, onClose, onApply, initialFilters, showDate
     if (!isOpen) return null;
 
     const content = (
-        <div className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center bg-slate-950/80 backdrop-blur-md animate-fade-in p-4" onClick={onClose}>
+        <div className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center bg-slate-950/80 backdrop-blur-md animate-fade-in p-4">
             <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-2xl w-full max-w-md animate-scale-in border border-slate-200 dark:border-slate-700 relative" onClick={e => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xl font-bold flex items-center gap-2">

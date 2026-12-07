@@ -46,7 +46,6 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
     <div 
       className="fixed inset-0 z-[12000] flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in font-sans select-none" 
       dir="rtl"
-      onClick={onClose}
     >
       <div 
         className="relative w-full max-w-lg rounded-3xl border border-emerald-500/30 shadow-[0_0_50px_rgba(16,185,129,0.2)] overflow-hidden text-slate-100 animate-scale-in flex flex-col max-h-[88vh]"

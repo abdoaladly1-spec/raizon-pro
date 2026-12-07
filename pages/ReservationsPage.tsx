@@ -3330,7 +3330,7 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
 
             {/* نافذة معاينة الفاتورة للحجز المكتمل */}
             {previewInvoiceModal && createPortal(
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in" dir="rtl" onClick={() => setPreviewInvoiceModal(null)}>
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in" dir="rtl">
                     <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-scale-in" onClick={(e) => e.stopPropagation()}>
                         {/* Header */}
                         <div className="no-print px-5 py-4 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">

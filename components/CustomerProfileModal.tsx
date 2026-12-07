@@ -208,7 +208,6 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
     const modalNode = (
         <div 
             className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md animate-fade-in" 
-            onClick={onClose}
         >
             <div 
                 className="bg-white dark:bg-slate-900 w-full max-w-4xl rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/80 p-5 sm:p-6 animate-scale-in max-h-[92vh] flex flex-col text-right" 
@@ -446,7 +445,6 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
             {showPaymentModal && (
                 <div 
                     className="fixed inset-0 z-60 flex items-center justify-center p-3 bg-black/80 backdrop-blur-sm animate-fade-in"
-                    onClick={() => setShowPaymentModal(false)}
                 >
                     <div 
                         className="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4"

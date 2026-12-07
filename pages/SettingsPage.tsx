@@ -3583,7 +3583,6 @@ export const SettingsPage = () => {
             {restoreConfirmData && (
                 <div 
                     className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md animate-fade-in"
-                    onClick={() => !backupBusy && setRestoreConfirmData(null)}
                     dir={language === 'ar' ? 'rtl' : 'ltr'}
                 >
                     <div 

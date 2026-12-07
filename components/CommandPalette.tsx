@@ -144,7 +144,7 @@ export const CommandPalette = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[120] flex items-start justify-center pt-16 sm:pt-24 bg-slate-950/70 backdrop-blur-md animate-fade-in p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[120] flex items-start justify-center pt-16 sm:pt-24 bg-slate-950/70 backdrop-blur-md animate-fade-in p-4">
       <div 
         className="w-full max-w-xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[80vh] transition-all"
         onClick={e => e.stopPropagation()}

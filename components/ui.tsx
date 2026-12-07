@@ -172,12 +172,23 @@ export const Button = ({ children, variant = "primary", className = "", ...props
   );
 };
 
-// --- ModalShell: نافذة موحّدة وفق معايير Material Design 3 Dialogs (حواف 28px وظلال Level 3 مع تغطية كاملة وثابتة لكامل الشاشة) ---
+// --- ModalShell: نافذة موحّدة وفق معايير Material Design 3 Dialogs (لا تُغلق بالنقر خارجها — فقط بزر X أو إغلاق أو Esc) ---
 export const ModalShell = ({ title, onClose, onBack, children, className = "", maxWidth = "max-w-lg" }: any) => {
+  useEffect(() => {
+    if (!onClose) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
   const content = (
     <div 
       className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center bg-slate-950/85 p-4 overflow-y-auto" 
-      onClick={onClose}
       role="dialog"
       aria-modal="true"
     >
@@ -571,9 +582,21 @@ export const ConfirmModal = ({
   onConfirm: () => void;
   onCancel: () => void;
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onCancel();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onCancel]);
+
   if (!isOpen) return null;
   const content = (
-    <div className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in" dir="rtl" role="dialog" aria-modal="true" onClick={onCancel}>
+    <div className="fixed inset-0 z-[9999] w-screen h-screen flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fade-in" dir="rtl" role="dialog" aria-modal="true">
       <div className="relative w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[24px] shadow-2xl p-6 text-slate-800 dark:text-slate-100 animate-scale-in transition-all duration-200 ease-out" onClick={e => e.stopPropagation()}>
         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 ${
           variant === 'danger' ? 'bg-rose-500/15 text-rose-500 border border-rose-500/30' :
