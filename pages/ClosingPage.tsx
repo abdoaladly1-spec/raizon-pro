@@ -154,7 +154,6 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
     const [actualCash, setActualCash] = useState('');
     const [notes, setNotes] = useState('');
     const [adjustDrawerToActual, setAdjustDrawerToActual] = useState(false);
-    const [safeDropAmount, setSafeDropAmount] = useState('');
     const [editingDigitalOpening, setEditingDigitalOpening] = useState(false);
     const [walletOpeningInput, setWalletOpeningInput] = useState('');
     const [instapayOpeningInput, setInstapayOpeningInput] = useState('');
@@ -234,10 +233,8 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
         ? 'matched'
         : (Math.abs(diff) < 0.01 ? 'matched' : diff < 0 ? 'shortage' : 'surplus');
 
-    const safeDropNum = Math.max(0, round2(parseFloat(safeDropAmount || '0') || 0));
-    const baseNextDrawer = adjustDrawerToActual ? actualCashNum : expectedCash;
-    const retainedInDrawer = Math.max(0, round2(baseNextDrawer - safeDropNum));
-    const transferredToSafe = safeDropNum;
+    const retainedInDrawer = adjustDrawerToActual ? actualCashNum : expectedCash;
+    const transferredToSafe = 0;
 
     const branchClosingReports = useMemo(() => {
         return (state.closingReports || []).filter(r => !r.locationId || String(r.locationId) === activeLocationId);
@@ -383,23 +380,9 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
             adjustedToActual: adjustDrawerToActual,
         };
 
-        // إذا حدد المستخدم مبلغ توريد للخزينة/الإدارة (Safe Drop) نسجله كحركة سحب رسمية قبل اعتماد التقفيل
-        if (effectiveTransferred > 0) {
-            addDrawerMovement({
-                type: 'withdrawal',
-                channel: 'drawer',
-                amount: effectiveTransferred,
-                reason: `توريد للخزينة / الإدارة عند التقفيل`,
-                date: today,
-                user: currentUser?.name || 'Admin',
-                locationId: activeLocationId,
-            });
-        }
-
         addClosingReport(newReport);
         setReport(newReport);
         setShowClosingConfirm(false);
-        setSafeDropAmount('');
         setAdjustDrawerToActual(false);
 
         // إشعار فوري لجميع النوافذ والأجهزة المتصلة لمنع التضارب
@@ -913,34 +896,6 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                 </label>
                             )}
 
-                            {/* خانة اختيارية لتوريد مبلغ للإدارة / الخزينة الرئيسية (Safe Drop) */}
-                            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2.5">
-                                <div className="text-xs">
-                                    <span className="font-bold text-slate-800 dark:text-slate-200 block">
-                                        {language === 'ar' ? 'توريد للخزينة / الإدارة (اختياري)' : 'Safe Drop / Transfer to Management (Optional)'}
-                                    </span>
-                                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                                        {language === 'ar'
-                                            ? `المتبقي بالدرج للوردية القادمة: ${retainedInDrawer.toLocaleString('en-US')} ج.م`
-                                            : `Retained in drawer: ${retainedInDrawer.toLocaleString('en-US')} EGP`}
-                                    </span>
-                                </div>
-                                <div className="relative w-36">
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="any"
-                                        value={safeDropAmount}
-                                        onChange={e => setSafeDropAmount(e.target.value)}
-                                        placeholder="0"
-                                        className="w-full px-3 py-1.5 pl-10 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-bold text-xs outline-none focus:border-primary-500"
-                                    />
-                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 pointer-events-none">
-                                        {t('egp')}
-                                    </span>
-                                </div>
-                            </div>
-
                             {/* زر تأكيد الإقفال */}
                             <button
                                 type="button"
@@ -1056,14 +1011,16 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                             {round2(expectedTotalClosing).toLocaleString('en-US')} {t('egp')}
                                         </span>
                                     </div>
-                                    <div className="flex items-center justify-between pt-1.5 border-t border-emerald-300/50 dark:border-emerald-500/25 text-[11.5px] font-extrabold">
-                                        <span className="text-slate-700 dark:text-slate-300">
-                                            {language === 'ar' ? 'صافي ربح الوردية الفعلي (بعد التكلفة والمصروفات)' : 'Net Shift Profit'}
-                                        </span>
-                                        <span className={`font-mono ${drawerState.shiftNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`} dir="ltr">
-                                            {drawerState.shiftNetProfit > 0 ? '+' : ''}{drawerState.shiftNetProfit.toLocaleString('en-US')} {t('egp')}
-                                        </span>
-                                    </div>
+                                    {currentUser?.role === 'admin' && (
+                                        <div className="flex items-center justify-between pt-1.5 border-t border-emerald-300/50 dark:border-emerald-500/25 text-[11.5px] font-extrabold">
+                                            <span className="text-slate-700 dark:text-slate-300">
+                                                {language === 'ar' ? 'صافي ربح الوردية الفعلي (بعد التكلفة والمصروفات)' : 'Net Shift Profit'}
+                                            </span>
+                                            <span className={`font-mono ${drawerState.shiftNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`} dir="ltr">
+                                                {drawerState.shiftNetProfit > 0 ? '+' : ''}{drawerState.shiftNetProfit.toLocaleString('en-US')} {t('egp')}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
 
                                 {/* ضبط الأرصدة الافتتاحية للمحافظ وإنستاباي */}
