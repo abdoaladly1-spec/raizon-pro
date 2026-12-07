@@ -1,4 +1,4 @@
-﻿import { UnsavedChangesModal } from '../components/UnsavedChangesModal';
+import { UnsavedChangesModal } from '../components/UnsavedChangesModal';
 import { PaymentMethodsConfig } from '../components/PaymentMethodsConfig';
 import {
     DEFAULT_ENABLED_PAYMENT_METHODS,
@@ -2133,10 +2133,10 @@ export const SettingsPage = () => {
                         <span className="p-2 rounded-xl bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400"><Package size={20} /></span>
                         <div>
                             <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
-                                {language === 'ar' ? 'النسخ المحفوظة في مجلد Backup' : 'Files in Backup folder'}
+                                {language === 'ar' ? 'النسخ المحفوظة محلياً' : 'Locally Saved Backups'}
                             </h3>
                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                {language === 'ar' ? 'مسار المجلد: D:\\abdelrhman\\win\\pro casher\\Backup' : 'Folder path: ./Backup'}
+                                {language === 'ar' ? 'النسخ الاحتياطية المحفوظة على هذا الجهاز داخل مجلد Backup' : 'Backups stored locally on this device in Backup folder'}
                             </p>
                         </div>
                     </div>
