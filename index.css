@@ -271,11 +271,11 @@ textarea:focus-visible {
   border: 1px solid rgba(51, 65, 85, 0.6);
 }
 
-/* glass-panel: يستخدمه Card — بطاقات محددة بوضوح وظل متوازن في الفاتح والمظلم */
+/* glass-panel: يستخدمه Card — بطاقات Off-White محددة بوضوح في الفاتح، وداكنة في المظلم */
 .glass-panel {
-  background: #ffffff;
+  background: #faf9f6;
   border: 1px solid rgba(203, 213, 225, 0.95);
-  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
 }
 
 .dark .glass-panel {
@@ -662,10 +662,15 @@ html:not(.dark) header:not(.rz-no-override) {
 }
 
 html:not(.dark) .glass-panel,
-html:not(.dark) .card-hover {
-  background-color: #ffffff;
-  border-color: #e2e8f0;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+html:not(.dark) .card-hover,
+html:not(.dark) main .bg-white.rounded-xl,
+html:not(.dark) main .bg-white.rounded-2xl,
+html:not(.dark) main .bg-white.rounded-3xl,
+html:not(.dark) main .bg-white\/90.rounded-2xl,
+html:not(.dark) main .bg-white\/95.rounded-2xl {
+  background-color: #faf9f6 !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05) !important;
 }
 
 html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
