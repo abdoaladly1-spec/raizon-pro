@@ -527,52 +527,16 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                 </div>
             )}
 
-            {/* الشريط العلوي للعنوان والمعلومات */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                        <Wallet size={20} />
-                    </div>
-                    <div>
-                        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-                            {language === 'ar' ? 'تقفيل الوردية والدرج' : 'Shift & Drawer Closing'}
-                        </h2>
-                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            {language === 'ar' ? 'جرد ومطابقة نقدية الدرج وطباعة تقرير الوردية الحراري' : 'Reconcile drawer cash & print thermal closing report'}
-                        </p>
-                    </div>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={() => triggerOpenCashDrawer()}
-                        className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                        title="فتح درج النقدية مباشرة لجرد الأموال (F7)"
-                    >
-                        <Wallet size={15} className="text-primary-500" />
-                        <span>فتح الدرج (F7)</span>
-                    </button>
-                    <span className="text-xs font-bold px-3 py-2 rounded-xl bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 flex items-center gap-1.5 font-mono">
-                        <Clock size={14} className="text-primary-500" />
-                        <span>{today}</span>
-                    </span>
-                    <span className="text-xs font-bold px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80">
-                        {currentUser?.name || currentUser?.username || 'الكاشير'}
-                    </span>
-                </div>
-            </div>
-
-            {/* شريط التبويب وأزرار الإيداع والسحب */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-3">
-                <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
+            {/* شريط القيادة الموحد: التبويبات + إجراءات الدرج السريعة + معلومات الوردية */}
+            <div className="p-3 rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 shadow-xs flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70">
                     <button
                         type="button"
                         onClick={() => setClosingViewTab('close')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
                             closingViewTab === 'close'
-                                ? 'bg-primary-600 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                         <Award size={15} />
@@ -580,56 +544,71 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                     </button>
                     <button
                         type="button"
-                        onClick={() => setClosingViewTab('history')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                            closingViewTab === 'history'
-                                ? 'bg-primary-600 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                        }`}
-                    >
-                        <History size={15} />
-                        <span>{language === 'ar' ? `سجل الإقفال (${branchClosingReports.length})` : `History (${branchClosingReports.length})`}</span>
-                    </button>
-                    <button
-                        type="button"
                         onClick={() => setClosingViewTab('movements')}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
                             closingViewTab === 'movements'
-                                ? 'bg-primary-600 text-white shadow-xs'
-                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                         }`}
                     >
                         <Wallet size={15} />
                         <span>{language === 'ar' ? 'الإيداعات والسحوبات' : 'Drawer Movements'}</span>
                     </button>
+                    <button
+                        type="button"
+                        onClick={() => setClosingViewTab('history')}
+                        className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-extrabold transition-colors cursor-pointer ${
+                            closingViewTab === 'history'
+                                ? 'bg-emerald-600 text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                        }`}
+                    >
+                        <History size={15} />
+                        <span>{language === 'ar' ? `سجل الإقفال (${branchClosingReports.length})` : `History (${branchClosingReports.length})`}</span>
+                    </button>
                 </div>
 
-                {closingViewTab !== 'movements' && (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    {closingViewTab !== 'movements' && (
+                        <>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setClosingViewTab('close');
+                                    setMovementType('deposit');
+                                    setShowMovementForm(true);
+                                }}
+                                className="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center gap-1 transition-colors cursor-pointer"
+                            >
+                                <span>+ إيداع</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setClosingViewTab('close');
+                                    setMovementType('withdrawal');
+                                    setShowMovementForm(true);
+                                }}
+                                className="px-3 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs flex items-center gap-1 transition-colors cursor-pointer"
+                            >
+                                <span>− سحب</span>
+                            </button>
+                        </>
+                    )}
                     <button
                         type="button"
-                        onClick={() => {
-                            setClosingViewTab('close');
-                            setMovementType('deposit');
-                            setShowMovementForm(true);
-                        }}
-                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+                        onClick={() => triggerOpenCashDrawer()}
+                        className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        title="فتح درج النقدية مباشرة لجرد الأموال (F7)"
                     >
-                        <span>+ إيداع بالدرج</span>
+                        <Wallet size={14} className="text-emerald-600 dark:text-emerald-400" />
+                        <span>فتح الدرج (F7)</span>
                     </button>
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setClosingViewTab('close');
-                            setMovementType('withdrawal');
-                            setShowMovementForm(true);
-                        }}
-                        className="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
-                    >
-                        <span>- سحب من الدرج</span>
-                    </button>
+                    <span className="text-xs font-bold px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700/80 flex items-center gap-1.5 font-mono">
+                        <Clock size={13} className="text-sky-500" />
+                        <span>{today}</span>
+                    </span>
                 </div>
-                )}
             </div>
 
             {alreadyClosedToday && closingViewTab === 'close' && (
@@ -644,50 +623,51 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                ========================================================================= */}
             {closingViewTab === 'close' && (
                 <div className="space-y-6 animate-fade-in">
-                    {/* 1. المؤشرات المالية للوردية */}
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                    {/* 1. المؤشرات المالية للوردية بتصميم منظم وواضح */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 border-t-2 border-t-slate-500 space-y-1.5 shadow-xs">
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
                                 {language === 'ar' ? 'إجمالي المبيعات' : 'Total Sales'}
                             </span>
-                            <div className="text-xl font-extrabold text-slate-900 dark:text-slate-100 font-mono tabular-nums">
-                                {totalSales.toLocaleString('en-US')} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
+                            <div className="text-xl font-black text-slate-900 dark:text-slate-100 font-mono tabular-nums">
+                                {totalSales.toLocaleString('en-US')} <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
-                                {language === 'ar' ? 'كاش الدرج المتوقع' : 'Expected Cash'}
+                        <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/25 border-[1.5px] border-emerald-400/70 dark:border-emerald-500/45 space-y-1.5 shadow-xs">
+                            <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 block">
+                                {language === 'ar' ? 'كاش الدرج المتوقع ★' : 'Expected Cash ★'}
                             </span>
-                            <div className="text-xl font-extrabold text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">
-                                {expectedCash.toLocaleString('en-US')} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
+                            <div className="text-xl font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
+                                {expectedCash.toLocaleString('en-US')} <span className="text-xs font-bold text-emerald-600/70 dark:text-emerald-400/70">{t('egp')}</span>
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 border-t-2 border-t-sky-500 space-y-1.5 shadow-xs">
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
                                 {language === 'ar' ? 'إنستاباي وفيزا' : 'InstaPay & Visa'}
                             </span>
-                            <div className="text-xl font-extrabold text-primary-600 dark:text-primary-400 font-mono tabular-nums">
-                                {cardTotal.toLocaleString('en-US')} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
+                            <div className="text-xl font-black text-sky-600 dark:text-sky-400 font-mono tabular-nums">
+                                {cardTotal.toLocaleString('en-US')} <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5">
-                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 border-t-2 border-t-amber-500 space-y-1.5 shadow-xs">
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
                                 {language === 'ar' ? 'المحافظ الإلكترونية' : 'E-Wallets'}
                             </span>
-                            <div className="text-xl font-extrabold text-amber-600 dark:text-amber-400 font-mono tabular-nums">
-                                {walletTotal.toLocaleString('en-US')} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
+                            <div className="text-xl font-black text-amber-600 dark:text-amber-400 font-mono tabular-nums">
+                                {walletTotal.toLocaleString('en-US')} <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 space-y-1.5 col-span-2 sm:col-span-1">
-                            <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block">
+                        <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 border-t-2 border-t-rose-500 space-y-1.5 col-span-2 sm:col-span-1 shadow-xs">
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
                                 {language === 'ar' ? 'مصروفات ومسحوبات' : 'Expenses'}
                             </span>
-                            <div className="text-xl font-extrabold text-rose-600 dark:text-rose-400 font-mono tabular-nums">
-                                {totalCashDeductions > 0 ? `-${totalCashDeductions.toLocaleString('en-US')}` : '0'} <span className="text-xs font-normal text-slate-400">{t('egp')}</span>
+                            <div className="text-xl font-black text-rose-600 dark:text-rose-400 font-mono tabular-nums flex items-baseline gap-1">
+                                <span dir="ltr">{totalCashDeductions > 0 ? `-${totalCashDeductions.toLocaleString('en-US')}` : '0'}</span>
+                                <span className="text-xs font-bold text-slate-400">{t('egp')}</span>
                             </div>
                         </div>
                     </div>
@@ -848,19 +828,19 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             <button
                                 type="button"
                                 onClick={handleClose}
-                                className="w-full py-3.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
+                                className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md shadow-emerald-900/20 transition-colors cursor-pointer flex items-center justify-center gap-2"
                             >
                                 <Check size={18} className="stroke-[2.5]" />
                                 <span>{language === 'ar' ? 'اعتماد الإقفال وطباعة تقرير الوردية' : 'Confirm Closing & Print Report'}</span>
                             </button>
                         </div>
 
-                        {/* العمود الأيسر: بطاقة موحدة بارتفاع متطابق (الرصيد الافتتاحي + الملاحظات + X-Report) */}
-                        <div className="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-xs flex flex-col justify-between gap-4">
-                            {/* الرصيد الافتتاحي */}
-                            <div className="pb-4 border-b border-slate-100 dark:border-slate-800">
+                        {/* العمود الأيسر: ملخص المعادلة + الرصيد الافتتاحي + الملاحظات + X-Report */}
+                        <div className="lg:col-span-5 rounded-2xl border border-slate-300 dark:border-slate-700/80 bg-white dark:bg-slate-900/95 p-5 shadow-xs flex flex-col justify-between gap-4">
+                            {/* الرصيد الافتتاحي + معادلة الدرج المختصرة */}
+                            <div className="space-y-3 pb-3.5 border-b border-slate-200 dark:border-slate-800">
                                 <div className="flex items-center justify-between gap-2">
-                                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                    <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
                                         {language === 'ar' ? 'الرصيد الافتتاحي للدرج' : 'Opening Balance'}
                                     </span>
                                     {editingOpening ? (
@@ -869,20 +849,20 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                                 type="number"
                                                 value={openingInput}
                                                 onChange={e => setOpeningInput(e.target.value)}
-                                                className="w-24 px-2 py-1 rounded-lg border border-slate-600 bg-slate-800 text-slate-100 font-bold text-xs outline-none font-mono"
+                                                className="w-24 px-2 py-1 rounded-lg border border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 font-bold text-xs outline-none font-mono"
                                                 placeholder="0.00"
                                             />
                                             <button
                                                 type="button"
                                                 onClick={handleSaveOpening}
-                                                className="px-2.5 py-1 rounded-lg bg-primary-600 text-white font-bold text-xs cursor-pointer"
+                                                className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-xs cursor-pointer"
                                             >
                                                 حفظ
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => { setEditingOpening(false); setOpeningInput(''); }}
-                                                className="px-2 py-1 rounded-lg border border-slate-600 text-slate-400 text-xs cursor-pointer"
+                                                className="px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 text-xs cursor-pointer"
                                             >
                                                 إلغاء
                                             </button>
@@ -895,12 +875,34 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                             <button
                                                 type="button"
                                                 onClick={() => { setOpeningInput(String(baseOpeningBalance)); setEditingOpening(true); }}
-                                                className="px-2.5 py-1 rounded-lg border border-primary-500/25 bg-primary-500/10 hover:bg-primary-500/20 text-primary-600 dark:text-primary-400 text-[11px] font-bold cursor-pointer transition-colors"
+                                                className="px-2.5 py-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold cursor-pointer transition-colors"
                                             >
                                                 تعديل
                                             </button>
                                         </div>
                                     )}
+                                </div>
+
+                                {/* ملخص سريع لمعادلة حساب الدرج */}
+                                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 space-y-1.5 text-[11.5px]">
+                                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                                        <span>{language === 'ar' ? '(+) مبيعات الكاش والإيداعات' : '(+) Cash Sales & Deposits'}</span>
+                                        <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400" dir="ltr">
+                                            +{(expectedCash + totalCashDeductions - baseOpeningBalance).toLocaleString('en-US')}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between text-slate-600 dark:text-slate-300">
+                                        <span>{language === 'ar' ? '(−) المصروفات والسحوبات' : '(−) Expenses & Withdrawals'}</span>
+                                        <span className="font-mono font-bold text-rose-600 dark:text-rose-400" dir="ltr">
+                                            -{totalCashDeductions.toLocaleString('en-US')}
+                                        </span>
+                                    </div>
+                                    <div className="flex items-center justify-between pt-1.5 border-t border-slate-200 dark:border-slate-700 font-extrabold text-slate-900 dark:text-white">
+                                        <span>{language === 'ar' ? '(=) الصافي المتوقع بالدرج' : '(=) Expected in Drawer'}</span>
+                                        <span className="font-mono text-emerald-600 dark:text-emerald-400">
+                                            {expectedCash.toLocaleString('en-US')} {t('egp')}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
 
