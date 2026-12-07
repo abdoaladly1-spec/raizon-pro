@@ -597,18 +597,44 @@ export const printClosingReportA4Pdf = (
   const phone = (shop?.phone || '').trim();
   const address = (shop?.address || '').trim();
   const cashier = cashierName || report.cashierName || 'كاشير رئيسي';
-  const diff = report.difference;
+  const diff = Number(report.difference || 0);
   const diffLabel = diff === 0
     ? 'مطابق تماماً (لا يوجد عجز أو زيادة)'
     : diff < 0
       ? `عجز في الدرج بمقدار ${Math.abs(diff).toLocaleString('en-US')} ج.م`
       : `زيادة في الدرج بمقدار ${diff.toLocaleString('en-US')} ج.م`;
-  const diffColor = diff === 0 ? '#10b981' : diff < 0 ? '#ef4444' : '#3b82f6';
+  const diffColor = diff === 0 ? '#059669' : diff < 0 ? '#dc2626' : '#2563eb';
   const diffBg = diff === 0 ? '#ecfdf5' : diff < 0 ? '#fef2f2' : '#eff6ff';
 
   const openingSourceLabel = report.openingSource === 'manual_override'
     ? 'رصيد يدوي لليوم فقط'
     : 'مرحّل تلقائياً من إقفال الأمس';
+
+  const rawId = String(report.reportId || report.date || 'R-CLOSING');
+  const shortReportId = rawId.length > 14 ? `#${rawId.slice(0, 8).toUpperCase()}` : `#${rawId}`;
+
+  const openingBal = Number(report.openingBalance || 0);
+  const cashSalesVal = Number(report.cashSales || 0);
+  const debtCollectedVal = Number(report.customerDebtCollected || 0);
+  const depositsVal = Number(report.deposits || 0);
+  const withdrawalsVal = Number(report.withdrawals || 0);
+  const expensesVal = Number(report.totalExpenses || 0);
+  const cashReturnsVal = Number(report.cashReturns || 0);
+  const expectedVal = Number(report.expectedCash || 0);
+  const actualVal = Number(report.actualCash || 0);
+  const retainedVal = typeof report.retainedInDrawer === 'number' ? report.retainedInDrawer : actualVal;
+  const transferredVal = typeof report.transferredToSafe === 'number' ? report.transferredToSafe : Math.max(0, Math.round((actualVal - retainedVal) * 100) / 100);
+  const totalClosingVal = Number(report.totalClosingAmount || 0);
+
+  // بند تسوية تلقائي لأجور/سلف الموظفين أو المرتجعات النقدية حتى تتطابق معادلة الدرج 100%
+  const rawFormula = openingBal + cashSalesVal + debtCollectedVal + depositsVal - withdrawalsVal - expensesVal - cashReturnsVal;
+  const otherCashDeductions = Math.round((rawFormula - expectedVal) * 100) / 100;
+
+  const fmtAmt = (n: number, sign: '' | '+' | '-' = '') => {
+    const abs = Math.abs(n).toLocaleString('en-US');
+    const prefix = sign === '+' ? '+' : sign === '-' ? '-' : (n < 0 ? '-' : '');
+    return `<span dir="ltr">${prefix}${abs}</span> <span class="cur">ج.م</span>`;
+  };
 
   const html = `<!DOCTYPE html>
 <html dir="rtl" lang="ar">
@@ -617,238 +643,402 @@ export const printClosingReportA4Pdf = (
   <title>تقرير إقفال الوردية - ${report.date || ''}</title>
   <style>
     @media print {
-      @page { size: A4 portrait; margin: 12mm; }
+      @page { size: A4 portrait; margin: 10mm; }
       body { margin: 0; padding: 0; background: #fff !important; }
       .no-print { display: none !important; }
+      .container { box-shadow: none !important; border: none !important; padding: 0 !important; max-width: 100% !important; }
     }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body {
-      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+      font-family: 'Cairo', 'Tahoma', 'Segoe UI', sans-serif;
       margin: 0;
-      padding: 20px;
-      color: #1e293b;
-      background: #f8fafc;
-      font-size: 13px;
+      padding: 20px 16px;
+      color: #0f172a;
+      background: #f1f5f9;
+      font-size: 12.5px;
       line-height: 1.5;
     }
+    .print-actions {
+      max-width: 820px;
+      margin: 0 auto 14px auto;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn-print {
+      background: #7c3aed;
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(124, 58, 237, 0.25);
+    }
+    .btn-print:hover { background: #6d28d9; }
+    .btn-close {
+      background: #fff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
     .container {
-      max-width: 800px;
+      max-width: 820px;
       margin: 0 auto;
       background: #fff;
-      padding: 30px;
+      padding: 26px 28px;
       border-radius: 16px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+      box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
       border: 1px solid #e2e8f0;
     }
     .header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid #8b5cf6;
-      padding-bottom: 16px;
-      margin-bottom: 20px;
+      align-items: flex-start;
+      gap: 16px;
+      border-bottom: 2.5px solid #7c3aed;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
     }
-    .shop-title { font-size: 24px; font-weight: 800; color: #1e1b4b; margin: 0 0 4px 0; }
-    .shop-subtitle { font-size: 12px; color: #64748b; margin: 0; }
-    .report-meta { text-align: left; font-size: 12px; color: #475569; }
-    .meta-tag {
-      background: #f1f5f9;
-      padding: 4px 10px;
-      border-radius: 8px;
-      font-family: monospace;
-      font-weight: bold;
+    .brand-pill {
       display: inline-block;
-      margin-bottom: 4px;
+      background: #f5f3ff;
+      color: #6d28d9;
+      border: 1px solid #ddd6fe;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 5px;
     }
+    .shop-title { font-size: 22px; font-weight: 900; color: #0f172a; margin: 0 0 2px 0; }
+    .report-title { margin: 0; color: #7c3aed; font-weight: 800; font-size: 14px; }
+    .shop-subtitle { font-size: 11px; color: #64748b; margin: 3px 0 0 0; }
+    .meta-table {
+      border-collapse: collapse;
+      font-size: 11.5px;
+      min-width: 220px;
+    }
+    .meta-table td {
+      padding: 3.5px 9px;
+      border: 1px solid #e2e8f0;
+    }
+    .meta-table td.k {
+      background: #f8fafc;
+      color: #64748b;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .meta-table td.v {
+      color: #0f172a;
+      font-weight: 800;
+      text-align: left;
+      font-family: 'Consolas', 'Cairo', monospace;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: #f8fafc;
+    }
+    .kpi-lbl { font-size: 10.5px; font-weight: 700; color: #64748b; margin-bottom: 4px; }
+    .kpi-val { font-size: 15px; font-weight: 900; font-family: 'Consolas', monospace; color: #0f172a; }
+    .kpi.kpi-purple { background: #f5f3ff; border-color: #ddd6fe; }
+    .kpi.kpi-purple .kpi-val { color: #6d28d9; }
+    .kpi.kpi-amber { background: #fffbeb; border-color: #fde68a; }
+    .kpi.kpi-amber .kpi-val { color: #b45309; }
+    .kpi.kpi-emerald { background: #ecfdf5; border-color: #a7f3d0; }
+    .kpi.kpi-emerald .kpi-val { color: #047857; }
     .status-banner {
       background: ${diffBg};
       border: 1.5px solid ${diffColor};
       color: ${diffColor};
-      padding: 12px 18px;
-      border-radius: 12px;
+      padding: 10px 16px;
+      border-radius: 10px;
       font-weight: 800;
-      font-size: 14px;
+      font-size: 13px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
     }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 24px; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+      align-items: start;
+    }
     .card {
-      border: 1px solid #e2e8f0;
+      border: 1px solid #cbd5e1;
       border-radius: 12px;
-      padding: 16px;
-      background: #fafafa;
+      overflow: hidden;
+      background: #fff;
     }
-    .card-title {
-      font-size: 13px;
-      font-weight: 800;
-      color: #334155;
-      border-bottom: 1px solid #cbd5e1;
-      padding-bottom: 8px;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-    }
-    .data-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 6px 0;
-      border-bottom: 1px dashed #e2e8f0;
-      font-size: 12px;
-    }
-    .data-row:last-child { border-bottom: none; }
-    .data-row.highlight {
-      font-weight: 800;
-      font-size: 13px;
+    .card-head {
       background: #f8fafc;
-      padding: 8px;
-      border-radius: 6px;
-      margin-top: 4px;
+      border-bottom: 1.5px solid #cbd5e1;
+      padding: 10px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
-    .amount { font-family: 'Consolas', monospace; font-weight: 700; direction: ltr; }
-    .table-container { margin-bottom: 24px; }
-    table { width: 100%; border-collapse: collapse; text-align: right; }
-    th { background: #f1f5f9; color: #475569; padding: 10px; font-weight: 700; font-size: 12px; border: 1px solid #e2e8f0; }
-    td { padding: 9px 10px; border: 1px solid #e2e8f0; font-size: 12px; }
+    .card-head-title {
+      font-size: 13px;
+      font-weight: 900;
+      color: #0f172a;
+    }
+    .card-head-badge {
+      font-size: 10px;
+      font-weight: 800;
+      color: #6d28d9;
+      background: #f5f3ff;
+      border: 1px solid #ddd6fe;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    table.fin-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table.fin-table td {
+      padding: 8px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 12px;
+      vertical-align: middle;
+    }
+    table.fin-table tr:nth-child(even) td { background: #fafafa; }
+    table.fin-table tr:last-child td { border-bottom: none; }
+    table.fin-table td.lbl {
+      color: #334155;
+      font-weight: 700;
+      text-align: right;
+    }
+    table.fin-table td.val {
+      text-align: left;
+      white-space: nowrap;
+      font-family: 'Consolas', monospace;
+      font-weight: 800;
+      color: #0f172a;
+      width: 1%;
+    }
+    .cur { font-family: 'Cairo', 'Tahoma', sans-serif; font-size: 10.5px; font-weight: 700; color: #64748b; }
+    .pos { color: #059669 !important; }
+    .neg { color: #dc2626 !important; }
+    .purple { color: #6d28d9 !important; }
+    .amber { color: #b45309 !important; }
+    table.fin-table tr.row-total td {
+      background: #f5f3ff !important;
+      border-top: 1.5px solid #c4b5fd;
+      border-bottom: 1.5px solid #c4b5fd;
+      font-weight: 900;
+      font-size: 12.5px;
+      color: #4c1d95;
+      padding: 10px 12px;
+    }
+    table.fin-table tr.row-emerald td {
+      background: #ecfdf5 !important;
+      border-top: 1.5px solid #6ee7b7;
+      border-bottom: 1.5px solid #6ee7b7;
+      font-weight: 900;
+      font-size: 12.5px;
+      color: #065f46;
+      padding: 10px 12px;
+    }
+    table.fin-table tr.row-amber td {
+      background: #fffbeb !important;
+      border-top: 1.5px solid #fcd34d;
+      border-bottom: 1.5px solid #fcd34d;
+      font-weight: 900;
+      font-size: 12.5px;
+      color: #92400e;
+      padding: 10px 12px;
+    }
     .notes-box {
       background: #fffbeb;
-      border: 1px solid #fef3c7;
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 24px;
+      border: 1px solid #fde68a;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 18px;
       font-size: 12px;
       color: #92400e;
     }
     .signatures {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 40px;
-      margin-top: 40px;
-      padding-top: 20px;
+      gap: 44px;
+      margin-top: 26px;
+      padding-top: 12px;
       border-top: 1px solid #e2e8f0;
     }
     .sign-col { text-align: center; }
     .sign-line {
-      margin-top: 45px;
-      border-top: 1px dashed #94a3b8;
+      margin-top: 40px;
+      border-top: 1.5px dashed #94a3b8;
       padding-top: 6px;
-      color: #64748b;
+      color: #475569;
       font-size: 12px;
+      font-weight: 700;
     }
-    .print-actions { text-align: center; margin-bottom: 20px; }
-    .btn-print {
-      background: #8b5cf6;
-      color: white;
-      border: none;
-      padding: 10px 24px;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
+    .footer-note {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-weight: 600;
     }
   </style>
 </head>
 <body>
   <div class="no-print print-actions">
     <button class="btn-print" onclick="window.print()">طباعة / حفظ كـ PDF</button>
+    <button class="btn-close" onclick="window.close()">إغلاق</button>
   </div>
   <div class="container">
     <div class="header">
       <div>
+        <div class="brand-pill">FLARE ONE POS</div>
         <h1 class="shop-title">${shopName}</h1>
-        <p class="shop-subtitle">${address ? address + ' • ' : ''}${phone ? phone : ''}</p>
-        <p style="margin: 4px 0 0 0; color: #8b5cf6; font-weight: 800; font-size: 15px;">تقرير إقفال الوردية اليومي (Shift Closing Report)</p>
+        <p class="report-title">تقرير إقفال الوردية اليومي • Shift Closing Report</p>
+        ${(address || phone) ? `<p class="shop-subtitle">${address ? address + (phone ? ' • ' : '') : ''}${phone || ''}</p>` : ''}
       </div>
-      <div class="report-meta">
-        <div class="meta-tag">رقم التقرير: ${report.reportId || report.date || 'R-CLOSING'}</div>
-        <div>التاريخ: ${report.date || ''}</div>
-        <div>الكاشير المسؤول: <strong>${cashier}</strong></div>
-        ${report.branchName ? `<div>الفرع: <strong>${report.branchName}</strong></div>` : ''}
+      <table class="meta-table">
+        <tr><td class="k">رقم التقرير</td><td class="v" dir="ltr">${shortReportId}</td></tr>
+        <tr><td class="k">التاريخ</td><td class="v" dir="ltr">${report.date || ''}</td></tr>
+        <tr><td class="k">الكاشير المسؤول</td><td class="v">${cashier}</td></tr>
+        ${report.branchName ? `<tr><td class="k">الفرع</td><td class="v">${report.branchName}</td></tr>` : ''}
+      </table>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi kpi-purple">
+        <div class="kpi-lbl">النقدية المتوقعة بالدرج</div>
+        <div class="kpi-val">${fmtAmt(expectedVal)}</div>
+      </div>
+      <div class="kpi kpi-amber">
+        <div class="kpi-lbl">الفعلي المستلم (الجرد)</div>
+        <div class="kpi-val">${fmtAmt(actualVal)}</div>
+      </div>
+      <div class="kpi" style="background:${diffBg}; border-color:${diffColor};">
+        <div class="kpi-lbl" style="color:${diffColor};">فارق الجرد</div>
+        <div class="kpi-val" style="color:${diffColor};">${fmtAmt(diff, diff > 0 ? '+' : diff < 0 ? '-' : '')}</div>
+      </div>
+      <div class="kpi kpi-emerald">
+        <div class="kpi-lbl">إجمالي التقفيل الشامل</div>
+        <div class="kpi-val">${fmtAmt(totalClosingVal)}</div>
       </div>
     </div>
 
     <div class="status-banner">
       <span>حالة المطابقة: ${diffLabel}</span>
-      <span class="amount" style="font-size: 16px;">${diff > 0 ? '+' : ''}${diff.toLocaleString('en-US')} ج.م</span>
+      <span style="font-family:'Consolas',monospace; font-size:15px;">${fmtAmt(diff, diff > 0 ? '+' : diff < 0 ? '-' : '')}</span>
     </div>
 
     <div class="grid-2">
       <!-- بطاقة حركة درج النقدية -->
       <div class="card">
-        <div class="card-title">
-          <span>حركة درج النقدية</span>
-          <span style="font-size: 11px; color: #8b5cf6;">${openingSourceLabel}</span>
+        <div class="card-head">
+          <span class="card-head-title">حركة درج النقدية</span>
+          <span class="card-head-badge">${openingSourceLabel}</span>
         </div>
-        <div class="data-row">
-          <span>الرصيد الافتتاحي لبداية اليوم:</span>
-          <span class="amount">${Number(report.openingBalance || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row">
-          <span>(+) المبيعات النقدية المحصلة:</span>
-          <span class="amount" style="color: #10b981;">+${Number(report.cashSales || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        ${report.customerDebtCollected ? `
-        <div class="data-row">
-          <span>(+) تحصيلات ديون العملاء:</span>
-          <span class="amount" style="color: #10b981;">+${Number(report.customerDebtCollected).toLocaleString('en-US')} ج.م</span>
-        </div>` : ''}
-        <div class="data-row">
-          <span>(+) إيداعات نقدية للدرج:</span>
-          <span class="amount" style="color: #10b981;">+${Number(report.deposits || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row">
-          <span>(-) مسحوبات من الدرج:</span>
-          <span class="amount" style="color: #ef4444;">-${Number(report.withdrawals || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row">
-          <span>(-) المصروفات النقدية:</span>
-          <span class="amount" style="color: #ef4444;">-${Number(report.totalExpenses || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        ${report.cashReturns ? `
-        <div class="data-row">
-          <span>(-) المرتجعات النقدية:</span>
-          <span class="amount" style="color: #ef4444;">-${Number(report.cashReturns).toLocaleString('en-US')} ج.م</span>
-        </div>` : ''}
-        <div class="data-row highlight">
-          <span>(=) النقدية المتوقعة في الدرج:</span>
-          <span class="amount" style="color: #8b5cf6;">${Number(report.expectedCash || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
+        <table class="fin-table">
+          <tr>
+            <td class="lbl">الرصيد الافتتاحي لبداية اليوم</td>
+            <td class="val">${fmtAmt(openingBal)}</td>
+          </tr>
+          <tr>
+            <td class="lbl">(+) المبيعات النقدية المحصلة</td>
+            <td class="val pos">${fmtAmt(cashSalesVal, '+')}</td>
+          </tr>
+          ${debtCollectedVal ? `
+          <tr>
+            <td class="lbl">(+) تحصيلات مديونيات العملاء</td>
+            <td class="val pos">${fmtAmt(debtCollectedVal, '+')}</td>
+          </tr>` : ''}
+          <tr>
+            <td class="lbl">(+) إيداعات نقدية للدرج</td>
+            <td class="val pos">${fmtAmt(depositsVal, '+')}</td>
+          </tr>
+          <tr>
+            <td class="lbl">(−) مسحوبات من الدرج</td>
+            <td class="val neg">${fmtAmt(withdrawalsVal, '-')}</td>
+          </tr>
+          <tr>
+            <td class="lbl">(−) المصروفات النقدية</td>
+            <td class="val neg">${fmtAmt(expensesVal, '-')}</td>
+          </tr>
+          ${cashReturnsVal ? `
+          <tr>
+            <td class="lbl">(−) المرتجعات النقدية</td>
+            <td class="val neg">${fmtAmt(cashReturnsVal, '-')}</td>
+          </tr>` : ''}
+          ${Math.abs(otherCashDeductions) >= 0.01 ? `
+          <tr>
+            <td class="lbl">${otherCashDeductions > 0 ? '(−) أجور/سلف الموظفين ومرتجعات أخرى' : '(+) تسويات نقدية إضافية'}</td>
+            <td class="val ${otherCashDeductions > 0 ? 'neg' : 'pos'}">${fmtAmt(Math.abs(otherCashDeductions), otherCashDeductions > 0 ? '-' : '+')}</td>
+          </tr>` : ''}
+          <tr class="row-total">
+            <td class="lbl">(=) النقدية المتوقعة في الدرج</td>
+            <td class="val purple">${fmtAmt(expectedVal)}</td>
+          </tr>
+        </table>
       </div>
 
       <!-- بطاقة وسائل الدفع والجرد الفعلي -->
       <div class="card">
-        <div class="card-title">
-          <span>إجمالي وسائل الدفع والجرد الفعلي</span>
+        <div class="card-head">
+          <span class="card-head-title">ملخص وسائل الدفع والجرد الفعلي</span>
         </div>
-        <div class="data-row">
-          <span>المبيعات النقدية (Cash):</span>
-          <span class="amount">${Number(report.cashSales || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row">
-          <span>مدفوعات البطاقات البنكية (Visa/Card):</span>
-          <span class="amount">${Number(report.cardSales || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row">
-          <span>المحافظ والتحويل البنكي (انستا):</span>
-          <span class="amount">${Number(report.walletSales || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row">
-          <span>المبيعات الآجلة (ديون/شكك):</span>
-          <span class="amount">${Number(report.creditSales || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row highlight">
-          <span>إجمالي المبيعات الشامل:</span>
-          <span class="amount" style="color: #10b981;">${Number(report.totalClosingAmount || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row" style="margin-top: 10px; background: #fff; padding: 6px; border-radius: 6px; border: 1px solid #cbd5e1;">
-          <span style="font-weight: 800;">النقدية الفعلية المحصاة في الدرج:</span>
-          <span class="amount" style="font-size: 14px; font-weight: 800; color: #d97706;">${Number(report.actualCash || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
-        <div class="data-row">
-          <span>المتبقي في الدرج للوردية القادمة:</span>
-          <span class="amount" style="color: #10b981; font-weight: 800;">${Number(report.retainedInDrawer || report.actualCash || 0).toLocaleString('en-US')} ج.م</span>
-        </div>
+        <table class="fin-table">
+          <tr>
+            <td class="lbl">المبيعات النقدية (كاش)</td>
+            <td class="val">${fmtAmt(cashSalesVal)}</td>
+          </tr>
+          <tr>
+            <td class="lbl">البطاقات البنكية (فيزا / إنستاباي)</td>
+            <td class="val">${fmtAmt(Number(report.cardSales || 0))}</td>
+          </tr>
+          <tr>
+            <td class="lbl">المحافظ الإلكترونية</td>
+            <td class="val">${fmtAmt(Number(report.walletSales || 0))}</td>
+          </tr>
+          <tr>
+            <td class="lbl">المبيعات الآجلة (مديونيات)</td>
+            <td class="val">${fmtAmt(Number(report.creditSales || 0))}</td>
+          </tr>
+          <tr class="row-emerald">
+            <td class="lbl">إجمالي التقفيل الشامل (الدرج + غير النقدي)</td>
+            <td class="val pos">${fmtAmt(totalClosingVal)}</td>
+          </tr>
+          <tr class="row-amber">
+            <td class="lbl">النقدية الفعلية المستلمة (الجرد)</td>
+            <td class="val amber">${fmtAmt(actualVal)}</td>
+          </tr>
+          <tr>
+            <td class="lbl">المتبقي بالدرج للوردية القادمة</td>
+            <td class="val pos">${fmtAmt(retainedVal)}</td>
+          </tr>
+          <tr>
+            <td class="lbl">المبلغ المورّد للخزينة / الإدارة</td>
+            <td class="val">${fmtAmt(transferredVal)}</td>
+          </tr>
+        </table>
       </div>
     </div>
 
@@ -865,6 +1055,8 @@ export const printClosingReportA4Pdf = (
         <div class="sign-line">توقيع الإدارة / المشرف العام</div>
       </div>
     </div>
+
+    <div class="footer-note">نظام فلير وان لإدارة نقاط البيع • Flare One POS</div>
   </div>
 </body>
 </html>`;
