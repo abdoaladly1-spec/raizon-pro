@@ -1221,69 +1221,10 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                 </div>
                             </div>
 
-                            {/* 1. جدول ملخص الحساب ومعادلة الدرج */}
+                            {/* 1. تفاصيل فواتير الوردية */}
                             <div>
                                 <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
-                                    {language === 'ar' ? 'أولاً: ملخص معادلة الدرج ووسائل الدفع' : '1. Drawer Equation & Payment Summary'}
-                                </h4>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
-                                        <thead>
-                                            <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
-                                                <th className="p-2.5 text-right border border-slate-300 dark:border-slate-700 font-extrabold">{language === 'ar' ? 'البند المحاسبي' : 'Item'}</th>
-                                                <th className="p-2.5 text-center border border-slate-300 dark:border-slate-700 font-extrabold w-40">{language === 'ar' ? 'المبلغ' : 'Amount'}</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{language === 'ar' ? 'الرصيد الافتتاحي للدرج' : 'Opening Drawer Balance'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold">{baseOpeningBalance.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-emerald-700 dark:text-emerald-400">{language === 'ar' ? '(+) مبيعات الكاش وتحصيلات العملاء نقداً' : '(+) Cash Sales & Customer Payments'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">+{cashSales.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr>
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-emerald-700 dark:text-emerald-400">{language === 'ar' ? '(+) إيداعات الدرج اليدوية' : '(+) Manual Drawer Deposits'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">+{deposits.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) المصروفات النقدية من الدرج' : '(−) Cash Expenses'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{totalExpensesAmount.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr>
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) المرتجعات النقدية' : '(−) Cash Refunds'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{cashRefunds.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) سحوبات الدرج ومدفوعات/سلف الموظفين نقداً' : '(−) Withdrawals & Staff Cash Payouts'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{round2(withdrawals + staffCashPayouts).toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr className="bg-emerald-50 dark:bg-emerald-950/35 font-black">
-                                                <td className="p-2.5 border border-slate-300 dark:border-slate-700 text-emerald-800 dark:text-emerald-300">{language === 'ar' ? '(=) صافي الكاش المتوقع في الدرج حالياً' : '(=) Net Expected Cash in Drawer'}</td>
-                                                <td className="p-2.5 text-center border border-slate-300 dark:border-slate-700 font-mono text-sm text-emerald-800 dark:text-emerald-300">{expectedCash.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr>
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 text-sky-700 dark:text-sky-400 font-bold">{language === 'ar' ? 'تحصيلات إنستاباي وفيزا (خارج الدرج)' : 'InstaPay & Visa (Non-Cash)'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-sky-700 dark:text-sky-400">{cardTotal.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 text-amber-700 dark:text-amber-400 font-bold">{language === 'ar' ? 'تحصيلات المحافظ الإلكترونية (خارج الدرج)' : 'E-Wallets (Non-Cash)'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-amber-700 dark:text-amber-400">{walletTotal.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                            <tr>
-                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{language === 'ar' ? 'إجمالي المبيعات الكلي للوردية' : 'Total Shift Sales'}</td>
-                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-black">{totalSales.toLocaleString('en-US')} {t('egp')}</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            {/* 2. تفاصيل فواتير الوردية */}
-                            <div>
-                                <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
-                                    {language === 'ar' ? `ثانياً: فواتير الوردية الحالية (${todayInvoices.length} فاتورة)` : `2. Shift Invoices (${todayInvoices.length})`}
+                                    {language === 'ar' ? `أولاً: فواتير الوردية الحالية (${todayInvoices.length} فاتورة)` : `1. Shift Invoices (${todayInvoices.length})`}
                                 </h4>
                                 <div className="overflow-x-auto max-h-56 overflow-y-auto">
                                     <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
@@ -1319,11 +1260,111 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                 </div>
                             </div>
 
-                            {/* 3. المصروفات وحركات الدرج اليدوية */}
+                            {/* 2. تحصيلات مديونيات العملاء بالوردية */}
+                            {todayCustomerPayments.length > 0 && (
+                                <div>
+                                    <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
+                                        {language === 'ar' ? `ثانياً: تحصيلات مديونيات العملاء (${todayCustomerPayments.length})` : `2. Customer Debt Collections (${todayCustomerPayments.length})`}
+                                    </h4>
+                                    <div className="overflow-x-auto max-h-44 overflow-y-auto">
+                                        <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
+                                            <thead>
+                                                <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'العميل' : 'Customer'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'وسيلة التحصيل' : 'Method'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'ملاحظات' : 'Notes'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'المبلغ المحصّل' : 'Amount'}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {todayCustomerPayments.map((cp, idx) => {
+                                                    const cust = (state.customers || []).find(c => c.id === cp.customerId);
+                                                    return (
+                                                        <tr key={cp.id || idx} className="odd:bg-transparent even:bg-slate-50/70 dark:even:bg-slate-800/35">
+                                                            <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{cust?.name || (cp as any).customerName || `#${cp.customerId}`}</td>
+                                                            <td className="p-2 border border-slate-300 dark:border-slate-700 text-center">{t(cp.paymentMethod || 'cash')}</td>
+                                                            <td className="p-2 border border-slate-300 dark:border-slate-700">{cp.notes || '—'}</td>
+                                                            <td className="p-2 border border-slate-300 dark:border-slate-700 text-center font-mono font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">+{Number(cp.amount || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* 3. أجور ورواتب وعمولات وسلف الموظفين بالوردية */}
+                            {(drawerState.shiftStaffPayments || []).length > 0 && (
+                                <div>
+                                    <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
+                                        {language === 'ar' ? `أجور ورواتب وسلف الموظفين (${drawerState.shiftStaffPayments.length})` : `Staff Wages, Commissions & Advances (${drawerState.shiftStaffPayments.length})`}
+                                    </h4>
+                                    <div className="overflow-x-auto max-h-44 overflow-y-auto">
+                                        <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
+                                            <thead>
+                                                <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'الموظف' : 'Staff'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'النوع' : 'Type'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'البيان' : 'Notes'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'المبلغ' : 'Amount'}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {drawerState.shiftStaffPayments.map((sp, idx) => {
+                                                    const stName = (state.staff || []).find(s => s.id === sp.staffId)?.name || (sp as any).staffName || '—';
+                                                    const typeLbl = sp.type === 'advance' ? 'سلفة' : sp.type === 'salary' ? 'راتب / أجر' : sp.type === 'commission' ? 'عمولة' : sp.type === 'bonus' ? 'مكافأة' : (sp.type || 'صرف موظف');
+                                                    return (
+                                                        <tr key={sp.id || idx} className="odd:bg-transparent even:bg-slate-50/70 dark:even:bg-slate-800/35">
+                                                            <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{stName}</td>
+                                                            <td className="p-2 border border-slate-300 dark:border-slate-700 text-center">{typeLbl}</td>
+                                                            <td className="p-2 border border-slate-300 dark:border-slate-700">{sp.notes || '—'}</td>
+                                                            <td className="p-2 border border-slate-300 dark:border-slate-700 text-center font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{Number(sp.amount || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* 4. المرتجعات المسجلة بالوردية */}
+                            {(drawerState.shiftReturns || []).length > 0 && (
+                                <div>
+                                    <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
+                                        {language === 'ar' ? `المرتجعات بالوردية (${drawerState.shiftReturns.length})` : `Shift Returns (${drawerState.shiftReturns.length})`}
+                                    </h4>
+                                    <div className="overflow-x-auto max-h-44 overflow-y-auto">
+                                        <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
+                                            <thead>
+                                                <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'رقم الفاتورة' : 'Invoice #'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'العميل' : 'Customer'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'سبب الإرجاع' : 'Reason'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'المبلغ المسترد' : 'Refunded'}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {drawerState.shiftReturns.map((ret, idx) => (
+                                                    <tr key={ret.id || idx} className="odd:bg-transparent even:bg-slate-50/70 dark:even:bg-slate-800/35">
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 font-mono font-bold">#{ret.invoiceId}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{ret.customerName || '—'}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700">{ret.reason || '—'}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 text-center font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{Number(ret.refundAmount ?? ret.total ?? 0).toLocaleString('en-US')} {t('egp')}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* 5. المصروفات النقدية وحركات الدرج اليدوية */}
                             {(todayExpenses.length > 0 || todayMovements.length > 0) && (
                                 <div>
                                     <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
-                                        {language === 'ar' ? `ثالثاً: المصروفات النقدية وحركات الدرج (${todayExpenses.length + todayMovements.length})` : '3. Cash Expenses & Drawer Movements'}
+                                        {language === 'ar' ? `المصروفات النقدية وحركات الدرج (${todayExpenses.length + todayMovements.length})` : 'Cash Expenses & Drawer Movements'}
                                     </h4>
                                     <div className="overflow-x-auto max-h-48 overflow-y-auto">
                                         <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
@@ -1358,6 +1399,77 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                     </div>
                                 </div>
                             )}
+
+                            {/* 6. الملخص النهائي الشامل في آخر كشف الحساب */}
+                            <div className="pt-2 border-t-2 border-slate-300 dark:border-slate-700">
+                                <h4 className="text-xs font-black text-slate-900 dark:text-white mb-2">
+                                    {language === 'ar' ? 'الملخص النهائي الشامل لحساب الوردية والدرج' : 'Final Shift Account & Drawer Summary'}
+                                </h4>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
+                                        <thead>
+                                            <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                <th className="p-2.5 text-right border border-slate-300 dark:border-slate-700 font-extrabold">{language === 'ar' ? 'البند المحاسبي' : 'Account Item'}</th>
+                                                <th className="p-2.5 text-center border border-slate-300 dark:border-slate-700 font-extrabold w-44">{language === 'ar' ? 'المبلغ' : 'Amount'}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{language === 'ar' ? 'الرصيد الافتتاحي للدرج' : 'Opening Drawer Balance'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold">{baseOpeningBalance.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-emerald-700 dark:text-emerald-400">{language === 'ar' ? '(+) مبيعات الكاش وتحصيلات العملاء نقداً' : '(+) Cash Sales & Collections'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">+{cashSales.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-emerald-700 dark:text-emerald-400">{language === 'ar' ? '(+) إيداعات الدرج اليدوية' : '(+) Manual Deposits'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">+{deposits.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) المصروفات النقدية من الدرج' : '(−) Cash Expenses'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{totalExpensesAmount.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) أجور ورواتب وسلف الموظفين (نقداً من الدرج)' : '(−) Staff Wages & Advances (Cash)'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{staffCashPayouts.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) المرتجعات النقدية' : '(−) Cash Refunds'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{cashRefunds.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) سحوبات الدرج اليدوية' : '(−) Manual Withdrawals'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{withdrawals.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-emerald-50 dark:bg-emerald-950/40 font-black">
+                                                <td className="p-2.5 border border-slate-300 dark:border-slate-700 text-emerald-800 dark:text-emerald-300">{language === 'ar' ? '(=) صافي الكاش المتوقع في الدرج حالياً' : '(=) Net Expected Cash in Drawer'}</td>
+                                                <td className="p-2.5 text-center border border-slate-300 dark:border-slate-700 font-mono text-sm text-emerald-800 dark:text-emerald-300">{expectedCash.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 text-sky-700 dark:text-sky-400 font-bold">{language === 'ar' ? 'تحصيلات إنستاباي وفيزا (خارج الدرج)' : 'InstaPay & Visa'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-sky-700 dark:text-sky-400">{cardTotal.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 text-amber-700 dark:text-amber-400 font-bold">{language === 'ar' ? 'تحصيلات المحافظ الإلكترونية (خارج الدرج)' : 'E-Wallets'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-amber-700 dark:text-amber-400">{walletTotal.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 text-violet-700 dark:text-violet-400 font-bold">{language === 'ar' ? 'مبيعات آجلة جديدة بالوردية (على الحساب)' : 'New Credit Sales (Shift)'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-violet-700 dark:text-violet-400">{todayCreditSales.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{language === 'ar' ? 'إجمالي مديونيات العملاء القائمة بالنظام' : 'Total Outstanding Customer Debts'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold">{totalAllCustomersDebt.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-100 dark:bg-slate-800 font-black">
+                                                <td className="p-2.5 border border-slate-300 dark:border-slate-700">{language === 'ar' ? 'إجمالي مبيعات الوردية الكلي' : 'Total Shift Sales'}</td>
+                                                <td className="p-2.5 text-center border border-slate-300 dark:border-slate-700 font-mono text-sm">{totalSales.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
 
                         {/* أزرار الطباعة والإغلاق */}
