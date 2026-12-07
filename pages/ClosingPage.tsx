@@ -203,7 +203,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
         const next = { ...billCounts, [denom]: Math.max(0, count) };
         setBillCounts(next);
         const cashSum = Object.entries(next).reduce((acc, [d, c]) => acc + (Number(d) * Number(c)), 0);
-        setActualCash(String(cashSum));
+        setActualCash(String(round2(cashSum + nonCashTotal)));
     };
 
     const resetBillCounts = () => {
@@ -216,11 +216,13 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
     // إجمالي وسائل الدفع الإلكترونية والمديونيات المحتسبة (بدون نقدية الدرج)
     const nonCashTotal = round2(walletTotal + cardTotal + effectiveCreditForClosing);
 
-    // المستخدم يقوم بإدخال المبلغ الفعلي المعدود في الدرج كاش
-    const actualDrawerCashVal = parseFloat(actualCash || '0');
-    const actualCashNum = actualCash !== '' ? round2(Number.isFinite(actualDrawerCashVal) ? actualDrawerCashVal : expectedCash) : expectedCash;
-    const diff = actualCash === '' ? 0 : round2(actualCashNum - expectedCash);
-    const actualTotalClosing = round2(actualCashNum + nonCashTotal);
+    // المستخدم يقوم بإدخال المبلغ الفعلي الشامل (الدرج + المحافظ + إنستاباي/فيزا)
+    const actualComprehensiveVal = parseFloat(actualCash || '0');
+    const actualTotalClosing = actualCash !== ''
+        ? round2(Number.isFinite(actualComprehensiveVal) ? actualComprehensiveVal : expectedTotalClosing)
+        : expectedTotalClosing;
+    const diff = actualCash === '' ? 0 : round2(actualTotalClosing - expectedTotalClosing);
+    const actualCashNum = round2(actualTotalClosing - nonCashTotal);
     const finalClosingAmount = actualTotalClosing;
     const status: ClosingReport['status'] = actualCash === ''
         ? 'matched'
@@ -693,23 +695,23 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
                                 <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
                                     <Wallet size={18} className="text-primary-500" />
-                                    <span>{language === 'ar' ? 'جرد النقدية بالدرج كاش' : 'Cash Drawer Reconciliation'}</span>
+                                    <span>{language === 'ar' ? 'جرد التقفيل الشامل (الدرج + المحافظ + إنستاباي)' : 'Comprehensive Closing Reconciliation'}</span>
                                 </h3>
 
                                 <button
                                     type="button"
-                                    onClick={() => setActualCash(String(expectedCash))}
+                                    onClick={() => setActualCash(String(round2(expectedTotalClosing)))}
                                     className="px-3 py-1.5 rounded-xl bg-primary-500/10 hover:bg-primary-500/20 text-primary-600 dark:text-primary-400 border border-primary-500/25 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0"
                                 >
-                                    {language === 'ar' ? `مطابقة تلقائية (${expectedCash.toLocaleString('en-US')} ج.م)` : 'Autofill Match'}
+                                    {language === 'ar' ? `مطابقة تلقائية (${round2(expectedTotalClosing).toLocaleString('en-US')} ج.م)` : 'Autofill Match'}
                                 </button>
                             </div>
 
-                            {/* حقل إدخال المبلغ الفعلي */}
+                            {/* حقل إدخال المبلغ الفعلي الشامل */}
                             <div>
                                 <div className="flex items-center justify-between mb-2">
                                     <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                                        {language === 'ar' ? 'المبلغ الفعلي المعدود في الدرج كاش:' : 'Actual Drawer Cash Counted:'}
+                                        {language === 'ar' ? 'المبلغ الفعلي الشامل (الدرج + المحافظ + إنستاباي/فيزا):' : 'Actual Comprehensive Total (Drawer + Wallets + Card):'}
                                     </label>
                                     <button
                                         type="button"
@@ -805,7 +807,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                         value={actualCash}
                                         onChange={(e) => setActualCash(e.target.value)}
                                         className="w-full px-5 py-4 pl-16 text-3xl font-black rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:border-primary-500 outline-none transition-colors font-mono tracking-tight [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                                        placeholder={expectedCash > 0 ? expectedCash.toFixed(2) : "0.00"}
+                                        placeholder={expectedTotalClosing > 0 ? round2(expectedTotalClosing).toFixed(2) : "0.00"}
                                         autoFocus
                                     />
                                     <span className="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm pointer-events-none">
@@ -824,12 +826,12 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             }`}>
                                 <div className="space-y-0.5">
                                     <span className="text-xs font-bold block">
-                                        {status === 'matched' && (language === 'ar' ? 'نقدية الدرج مطابقة للمتوقع' : 'Drawer Cash Matches')}
-                                        {status === 'shortage' && (language === 'ar' ? 'يوجد عجز في نقدية الدرج' : 'Cash Shortage')}
-                                        {status === 'surplus' && (language === 'ar' ? 'يوجد فائض في نقدية الدرج' : 'Cash Surplus')}
+                                        {status === 'matched' && (language === 'ar' ? 'التقفيل الشامل مطابق للمتوقع' : 'Comprehensive Total Matches')}
+                                        {status === 'shortage' && (language === 'ar' ? 'يوجد عجز في التقفيل الشامل' : 'Closing Shortage')}
+                                        {status === 'surplus' && (language === 'ar' ? 'يوجد فائض في التقفيل الشامل' : 'Closing Surplus')}
                                     </span>
                                     <span className="text-[11px] opacity-80">
-                                        {language === 'ar' ? `المتوقع: ${expectedCash.toLocaleString('en-US')} ج.م • الفعلي: ${(actualCash !== '' ? actualCashNum : expectedCash).toLocaleString('en-US')} ج.م` : `Expected: ${expectedCash} • Actual: ${actualCashNum}`}
+                                        {language === 'ar' ? `المتوقع الشامل: ${round2(expectedTotalClosing).toLocaleString('en-US')} ج.م • الفعلي الشامل: ${actualTotalClosing.toLocaleString('en-US')} ج.م` : `Expected Total: ${round2(expectedTotalClosing)} • Actual Total: ${actualTotalClosing}`}
                                     </span>
                                 </div>
 
