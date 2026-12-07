@@ -1,5 +1,6 @@
 ﻿import React from 'react';
 import { Sparkles, Check, X, ArrowRight, Shield } from './Icons';
+import { APP_VERSION_TAG } from '../lib/appVersion';
 
 interface WhatsNewModalProps {
   isOpen: boolean;
@@ -11,7 +12,7 @@ interface WhatsNewModalProps {
 
 export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
   isOpen,
-  version = 'v1.0.1',
+  version = APP_VERSION_TAG,
   releaseName,
   releaseNotes,
   onClose

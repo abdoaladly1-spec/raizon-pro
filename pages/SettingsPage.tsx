@@ -24,6 +24,7 @@ import { Card, Button, Input, ToastContainer, ModalShell, ConfirmModal, useSound
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { AuditLogs } from './AuditLogsPage';
 import { AdminUsers } from './AdminUsersPage';
+import { APP_VERSION } from '../lib/appVersion';
 import { testConnection, flushQueue, getSyncStatus, pushBackup, fetchBackup } from '../lib/serverSync';
 import { InvoiceReceipt } from '../components/InvoiceReceipt';
 import { openInvoiceWhatsApp } from '../components/PrintActions';
@@ -91,7 +92,7 @@ export const SettingsPage = () => {
     }, []);
 
     // --- GitHub Releases Cloud Updater State & Handlers ---
-    const [appVersion, setAppVersion] = useState<string>('1.0.0');
+    const [appVersion, setAppVersion] = useState<string>(APP_VERSION);
     const [updateChecking, setUpdateChecking] = useState<boolean>(false);
     const [updateDownloading, setUpdateDownloading] = useState<boolean>(false);
     const [downloadPercent, setDownloadPercent] = useState<number>(0);

@@ -6,6 +6,7 @@
 
 import React, { useState, useRef, useMemo, useEffect, lazy, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
+import { APP_VERSION_TAG } from './lib/appVersion';
 import { Intro } from './components/Intro';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import { LoginMotionShowcase } from './components/LoginMotionShowcase';
@@ -2379,9 +2380,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
     const [isBackgroundDownloading, setIsBackgroundDownloading] = useState(false);
 
     // رقم الإصدار الحالي النشط
-    const [appVersion, setAppVersion] = useState<string>(() => {
-        return localStorage.getItem('raizon_app_version') || 'v1.0.0';
-    });
+    const [appVersion, setAppVersion] = useState<string>(APP_VERSION_TAG);
 
     // نافذة المميزات بعد التحديث الصغير
     const [showWhatsNew, setShowWhatsNew] = useState(false);
@@ -2479,8 +2478,8 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                         if (skipped === res.latestVersion) return;
 
                         const updateData: UpdateInfo = {
-                            currentVersion: res.currentVersion || 'v1.0.0',
-                            latestVersion: res.latestVersion || 'v1.0.1',
+                            currentVersion: res.currentVersion || APP_VERSION_TAG,
+                            latestVersion: res.latestVersion || APP_VERSION_TAG,
                             releaseName: res.releaseName,
                             releaseNotes: res.releaseNotes,
                             downloadUrl: res.downloadUrl,

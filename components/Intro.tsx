@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { FLARE_ONE_LOGO_URI } from '../lib/logoData';
+import { APP_VERSION } from '../lib/appVersion';
 
 const BOOT_STEPS = [
   { label: 'فحص النظام ...', duration: 1600 },
@@ -182,7 +183,7 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
         >
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
           <span>الإصدار</span>
-          <span className="font-mono text-cyan-300" dir="ltr">1.0.2</span>
+          <span className="font-mono text-cyan-300" dir="ltr">{APP_VERSION}</span>
         </div>
       </div>
 
