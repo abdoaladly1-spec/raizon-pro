@@ -176,9 +176,13 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
         </div>
 
         {/* رقم الإصدار بين شريط التقدم وبيانات المطور */}
-        <div className="mt-8 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.1] text-[11px] font-mono font-bold text-slate-300">
+        <div
+          dir="rtl"
+          className="mt-8 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.04] border border-white/[0.1] text-xs font-bold text-slate-300"
+        >
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-          <span>Version 1.0.2</span>
+          <span>الإصدار</span>
+          <span className="font-mono text-cyan-300" dir="ltr">1.0.2</span>
         </div>
       </div>
 
