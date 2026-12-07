@@ -271,11 +271,11 @@ textarea:focus-visible {
   border: 1px solid rgba(51, 65, 85, 0.6);
 }
 
-/* glass-panel: يستخدمه Card — بطاقات Off-White محددة بوضوح في الفاتح، وداكنة في المظلم */
+/* glass-panel: يستخدمه Card — بطاقات Off-White أغمق بنسبة 15% محددة بوضوح في الفاتح، وداكنة في المظلم */
 .glass-panel {
-  background: #faf9f6;
-  border: 1px solid rgba(203, 213, 225, 0.95);
-  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(15, 23, 42, 0.05);
+  background: #e5e2d9;
+  border: 1px solid #bfb9aa;
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.11), 0 1px 3px rgba(15, 23, 42, 0.06);
 }
 
 .dark .glass-panel {
@@ -732,9 +732,46 @@ html:not(.dark) main .bg-white.rounded-2xl,
 html:not(.dark) main .bg-white.rounded-3xl,
 html:not(.dark) main .bg-white\/90.rounded-2xl,
 html:not(.dark) main .bg-white\/95.rounded-2xl {
-  background-color: #faf9f6 !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+  background-color: #e5e2d9 !important;
+  border-color: #bfb9aa !important;
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.11), 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+}
+
+/* العناصر البارزة والمميزة في الوضع الفاتح (بطاقات المؤشرات المفعلة، التنبيهات، والحقول الداخلية) */
+html:not(.dark) main [class*="ring-1"],
+html:not(.dark) main [class*="ring-2"],
+html:not(.dark) main .border-primary-500,
+html:not(.dark) main .border-emerald-500,
+html:not(.dark) main .border-rose-500,
+html:not(.dark) main .border-amber-500 {
+  box-shadow: 0 8px 20px -5px rgba(15, 23, 42, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.07) !important;
+}
+
+html:not(.dark) main .glass-panel .bg-slate-50,
+html:not(.dark) main .glass-panel .bg-slate-100,
+html:not(.dark) main .bg-white.rounded-2xl .bg-slate-50,
+html:not(.dark) main .bg-white.rounded-2xl .bg-slate-100 {
+  background-color: #f6f4ee !important;
+  border-color: #cbc5b7 !important;
+}
+
+html:not(.dark) main .glass-panel thead th,
+html:not(.dark) main table thead th {
+  background-color: #d7d3c8 !important;
+  color: #0f172a !important;
+  border-color: #b8b2a3 !important;
+}
+
+html:not(.dark) main table tbody tr:nth-child(odd) {
+  background-color: #f4f2ec;
+}
+
+html:not(.dark) main table tbody tr:nth-child(even) {
+  background-color: #eae7de;
+}
+
+html:not(.dark) main table tbody tr:hover {
+  background-color: #dfdacf !important;
 }
 
 /* طبقة حماية شاملة لتباين الوضع الفاتح: تمنع النص الأبيض المخفي أو البطاقات الداكنة غير المتناسقة داخل مساحة العمل */
@@ -745,8 +782,8 @@ html:not(.dark) main .bg-slate-800\/40,
 html:not(.dark) main .bg-slate-800\/50,
 html:not(.dark) main .bg-slate-800\/60,
 html:not(.dark) main .bg-slate-800\/80 {
-  background-color: #f8fafc !important;
-  border-color: #cbd5e1 !important;
+  background-color: #f6f4ee !important;
+  border-color: #c5bfb0 !important;
   color: #0f172a !important;
 }
 
