@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
-  Wallet, Plus, ArrowUp, ArrowDown, Search, Trash2, Calendar, Clock, X, Download, Printer
+  Wallet, Plus, ArrowUp, ArrowDown, Search, Trash2, Calendar, Clock, X, Download, Printer, RefreshCw
 } from '../components/Icons';
 import { exportToCSV } from '../lib/exportUtils';
 import { printTableReport } from '../lib/printBridge';
@@ -40,7 +40,8 @@ export const DrawerMovementsPage: React.FC = () => {
     formatDate,
     formatTime,
     language,
-    addToast
+    addToast,
+    currentUser
   } = useApp();
 
   const isAr = language === 'ar';
@@ -64,6 +65,14 @@ export const DrawerMovementsPage: React.FC = () => {
   const [movementAmount, setMovementAmount] = useState('');
   const [movementReason, setMovementReason] = useState('');
   const [formError, setFormError] = useState('');
+
+  // Internal channel transfer modal state (درج ↔ محفظة ↔ إنستاباي)
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [transferFrom, setTransferFrom] = useState<'drawer' | 'wallet' | 'instapay'>('drawer');
+  const [transferTo, setTransferTo] = useState<'drawer' | 'wallet' | 'instapay'>('wallet');
+  const [transferAmount, setTransferAmount] = useState('');
+  const [transferNotes, setTransferNotes] = useState('');
+  const [transferError, setTransferError] = useState('');
 
   const drawerState = useMemo(() => {
     return calcBranchDrawerState({
@@ -232,6 +241,66 @@ export const DrawerMovementsPage: React.FC = () => {
     });
   };
 
+  const handleOpenSafeDrop = () => {
+    setMovementType('withdrawal');
+    setMovementChannel('drawer');
+    setMovementAmount('');
+    setMovementReason('توريد للخزينة / الإدارة');
+    setFormError('');
+    setShowModal(true);
+  };
+
+  const handleTransferSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amt = round2(parseFloat(transferAmount || '0'));
+    if (isNaN(amt) || amt <= 0) {
+      setTransferError(isAr ? 'يرجى إدخال مبلغ صحيح أكبر من الصفر' : 'Enter a valid amount');
+      return;
+    }
+    if (transferFrom === transferTo) {
+      setTransferError(isAr ? 'يجب اختيار قناتين مختلفتين للتحويل' : 'Select two different channels');
+      return;
+    }
+    const maxAvail = availableBalances[transferFrom];
+    if (amt > maxAvail + 0.01) {
+      setTransferError(
+        isAr
+          ? `الرصيد المتاح في ${CHANNEL_LABELS[transferFrom]} (${formatNumber(maxAvail)} ج.م) أقل من مبلغ التحويل`
+          : `Insufficient balance in ${CHANNEL_LABELS[transferFrom]}`
+      );
+      return;
+    }
+    const noteSuffix = transferNotes.trim() ? ` — ${transferNotes.trim()}` : '';
+    addDrawerMovement({
+      type: 'withdrawal',
+      channel: transferFrom,
+      amount: amt,
+      reason: `تحويل داخلي إلى ${CHANNEL_LABELS[transferTo]}${noteSuffix}`,
+      date: todayStr,
+      user: currentUser?.name || 'Admin',
+      locationId: currentLocId,
+    });
+    addDrawerMovement({
+      type: 'deposit',
+      channel: transferTo,
+      amount: amt,
+      reason: `تحويل داخلي من ${CHANNEL_LABELS[transferFrom]}${noteSuffix}`,
+      date: todayStr,
+      user: currentUser?.name || 'Admin',
+      locationId: currentLocId,
+    });
+    addToast(
+      isAr
+        ? `تم تحويل ${formatNumber(amt)} ج.م من ${CHANNEL_LABELS[transferFrom]} إلى ${CHANNEL_LABELS[transferTo]} بنجاح`
+        : `Transferred ${amt} EGP successfully`,
+      'success'
+    );
+    setShowTransferModal(false);
+    setTransferAmount('');
+    setTransferNotes('');
+    setTransferError('');
+  };
+
   return (
     <div className="space-y-5 animate-fade-in" dir="rtl">
       {/* Header */}
@@ -245,12 +314,35 @@ export const DrawerMovementsPage: React.FC = () => {
               {isAr ? 'الإيداعات والسحوبات' : 'Deposits & Withdrawals'}
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              {isAr ? 'سجل كامل لحركات الإيداع والسحب من الدرج مع اليوم والمبلغ والسبب' : 'Complete log of drawer deposits and withdrawals'}
+              {isAr
+                ? `سجل كامل لحركات الإيداع والسحب والتحويل بين القنوات • إجمالي المورّد للإدارة: ${formatNumber(drawerState.totalTransferredToSafe)} ج.م`
+                : `Complete log of deposits, withdrawals & transfers • Total Safe Drops: ${formatNumber(drawerState.totalTransferredToSafe)} EGP`}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setTransferError('');
+              setTransferAmount('');
+              setTransferNotes('');
+              setShowTransferModal(true);
+            }}
+            className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <RefreshCw size={14} />
+            <span>{isAr ? 'تحويل بين القنوات' : 'Channel Transfer'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenSafeDrop}
+            className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <ArrowUp size={14} />
+            <span>{isAr ? 'توريد للإدارة' : 'Safe Drop'}</span>
+          </button>
           <button
             type="button"
             onClick={handlePrintMovements}
@@ -658,6 +750,88 @@ export const DrawerMovementsPage: React.FC = () => {
                 }`}
               >
                 {movementType === 'deposit' ? 'تأكيد الإيداع' : 'تأكيد السحب'}
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
+
+      {/* Channel Transfer Modal (تحويل داخلي بين الدرج والمحفظة وإنستاباي) */}
+      {showTransferModal && (
+        <ModalShell
+          title={isAr ? 'تحويل داخلي بين القنوات (درج ↔ محفظة ↔ إنستاباي)' : 'Internal Channel Transfer'}
+          onClose={() => { setShowTransferModal(false); setTransferError(''); }}
+          maxWidth="max-w-md"
+        >
+          <form onSubmit={handleTransferSubmit} className="space-y-4 text-right" dir="rtl">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">من قناة (الخصم)</label>
+                <select
+                  value={transferFrom}
+                  onChange={e => setTransferFrom(e.target.value as any)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold"
+                >
+                  <option value="drawer">الدرج ({formatNumber(availableBalances.drawer)} ج.م)</option>
+                  <option value="wallet">المحفظة ({formatNumber(availableBalances.wallet)} ج.م)</option>
+                  <option value="instapay">إنستاباي / بنكي ({formatNumber(availableBalances.instapay)} ج.م)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">إلى قناة (الإضافة)</label>
+                <select
+                  value={transferTo}
+                  onChange={e => setTransferTo(e.target.value as any)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold"
+                >
+                  <option value="drawer">الدرج ({formatNumber(availableBalances.drawer)} ج.م)</option>
+                  <option value="wallet">المحفظة ({formatNumber(availableBalances.wallet)} ج.م)</option>
+                  <option value="instapay">إنستاباي / بنكي ({formatNumber(availableBalances.instapay)} ج.م)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">المبلغ المحوّل (ج.م) *</label>
+              <input
+                type="number"
+                min="1"
+                step="any"
+                required
+                value={transferAmount}
+                onChange={e => setTransferAmount(e.target.value)}
+                placeholder="0.00"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-black text-base text-center outline-none focus:border-primary-500"
+                autoFocus
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">ملاحظات (اختياري)</label>
+              <input
+                type="text"
+                value={transferNotes}
+                onChange={e => setTransferNotes(e.target.value)}
+                placeholder="مثال: تحويل كاش إلى فودافون كاش"
+                className="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs outline-none focus:border-primary-500"
+              />
+            </div>
+
+            {transferError && <p className="text-xs font-bold text-rose-600 dark:text-rose-400">{transferError}</p>}
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => { setShowTransferModal(false); setTransferError(''); }}
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs cursor-pointer"
+              >
+                تأكيد التحويل
               </button>
             </div>
           </form>

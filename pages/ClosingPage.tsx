@@ -51,11 +51,12 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
             expenses: state.expenses,
             returns: state.returns,
             staffPayments: state.staffPayments,
+            items: state.items,
             currentDate: today,
             locationId: activeLocationId,
             branchName: activeBranch?.name,
         });
-    }, [state.closingReports, state.settings, state.drawerMovements, state.invoices, state.customerPayments, state.expenses, state.returns, state.staffPayments, today, activeLocationId, activeBranch?.name]);
+    }, [state.closingReports, state.settings, state.drawerMovements, state.invoices, state.customerPayments, state.expenses, state.returns, state.staffPayments, state.items, today, activeLocationId, activeBranch?.name]);
 
     const drawerOpeningInfo = drawerState.openingInfo;
     const baseOpeningBalance = drawerState.openingBalance;
@@ -152,6 +153,11 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
     // =========================================================================
     const [actualCash, setActualCash] = useState('');
     const [notes, setNotes] = useState('');
+    const [adjustDrawerToActual, setAdjustDrawerToActual] = useState(false);
+    const [safeDropAmount, setSafeDropAmount] = useState('');
+    const [editingDigitalOpening, setEditingDigitalOpening] = useState(false);
+    const [walletOpeningInput, setWalletOpeningInput] = useState('');
+    const [instapayOpeningInput, setInstapayOpeningInput] = useState('');
     const [showCashCounter, setShowCashCounter] = useState(false);
     const [showMovementForm, setShowMovementForm] = useState(false);
     const [movementType, setMovementType] = useState<'withdrawal' | 'deposit'>('deposit');
@@ -228,10 +234,10 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
         ? 'matched'
         : (Math.abs(diff) < 0.01 ? 'matched' : diff < 0 ? 'shortage' : 'surplus');
 
-    // يظل رصيد الدرج كما هو ثابتاً للوردية القادمة طالما لم يتم إيداع أو سحب عليه
-    // رصيد الدرج يظل كما هو تماماً عند التقفيل (التقفيل لمعرفة العجز أو الزيادة والربح فقط)
-    const retainedInDrawer = expectedCash;
-    const transferredToSafe = 0;
+    const safeDropNum = Math.max(0, round2(parseFloat(safeDropAmount || '0') || 0));
+    const baseNextDrawer = adjustDrawerToActual ? actualCashNum : expectedCash;
+    const retainedInDrawer = Math.max(0, round2(baseNextDrawer - safeDropNum));
+    const transferredToSafe = safeDropNum;
 
     const branchClosingReports = useMemo(() => {
         return (state.closingReports || []).filter(r => !r.locationId || String(r.locationId) === activeLocationId);
@@ -318,7 +324,36 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
         setShowClosingConfirm(true);
     };
 
+    const handleSaveDigitalOpening = () => {
+        const wVal = parseFloat(walletOpeningInput || '0');
+        const iVal = parseFloat(instapayOpeningInput || '0');
+        if (isNaN(wVal) || wVal < 0 || isNaN(iVal) || iVal < 0) {
+            addToast(language === 'ar' ? 'يرجى إدخال أرصدة صحيحة (0 أو أكبر)' : 'Please enter valid balances', 'error');
+            return;
+        }
+        const prevMap = state.settings.branchDrawerOpenings || {};
+        const curBranchRec = prevMap[activeLocationId] || {};
+        updateSettings({
+            ...state.settings,
+            walletOpening: wVal,
+            instapayOpening: iVal,
+            branchDrawerOpenings: {
+                ...prevMap,
+                [activeLocationId]: {
+                    ...curBranchRec,
+                    walletOpening: wVal,
+                    instapayOpening: iVal,
+                },
+            },
+        });
+        setEditingDigitalOpening(false);
+        addToast(language === 'ar' ? 'تم حفظ الأرصدة الافتتاحية للمحافظ وإنستاباي' : 'Digital opening balances saved', 'success');
+    };
+
     const executeClose = () => {
+        const effectiveRetained = retainedInDrawer;
+        const effectiveTransferred = transferredToSafe;
+
         const newReport: ClosingReport = {
             id: crypto.randomUUID(),
             locationId: activeLocationId,
@@ -337,17 +372,35 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
             withdrawals,
             deposits,
             staffCashPayouts,
-            retainedInDrawer: expectedCash,
-            transferredToSafe: 0,
+            retainedInDrawer: effectiveRetained,
+            transferredToSafe: effectiveTransferred,
             walletSales: walletTotal,
             cardSales: cardTotal,
             creditSales: effectiveCreditForClosing,
-            totalClosingAmount: actualTotalClosing
+            totalClosingAmount: actualTotalClosing,
+            netProfit: drawerState.shiftNetProfit,
+            cogs: drawerState.shiftCogs,
+            adjustedToActual: adjustDrawerToActual,
         };
+
+        // إذا حدد المستخدم مبلغ توريد للخزينة/الإدارة (Safe Drop) نسجله كحركة سحب رسمية قبل اعتماد التقفيل
+        if (effectiveTransferred > 0) {
+            addDrawerMovement({
+                type: 'withdrawal',
+                channel: 'drawer',
+                amount: effectiveTransferred,
+                reason: `توريد للخزينة / الإدارة عند التقفيل`,
+                date: today,
+                user: currentUser?.name || 'Admin',
+                locationId: activeLocationId,
+            });
+        }
 
         addClosingReport(newReport);
         setReport(newReport);
         setShowClosingConfirm(false);
+        setSafeDropAmount('');
+        setAdjustDrawerToActual(false);
 
         // إشعار فوري لجميع النوافذ والأجهزة المتصلة لمنع التضارب
         if (typeof BroadcastChannel !== 'undefined') {
@@ -363,10 +416,10 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
             } catch {}
         }
 
-        // الإبقاء على رصيد الدرج كما هو تماماً بدون تصفير أو تغيير (التقفيل لمعرفة العجز/الزيادة والربح فقط)
+        // تحديث الرصيد الافتتاحي للدرج بناءً على اختيار المستخدم (إبقاء كما هو أو التسوية على الفعلي، بعد خصم أي توريد للخزينة)
         updateSettings({
             ...state.settings,
-            cashDrawerOpening: expectedCash,
+            cashDrawerOpening: effectiveRetained,
             manualOpeningDate: undefined
         });
 
@@ -840,6 +893,54 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                 </div>
                             </div>
 
+                            {/* خيار تسوية الدرج على الفعلي (يظهر عند وجود عجز أو زيادة لمنع تكرار الفارق بالوردية القادمة) */}
+                            {Math.abs(diff) >= 0.01 && (
+                                <label className="flex items-center justify-between gap-2.5 p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/25 border border-amber-300/70 dark:border-amber-500/35 cursor-pointer">
+                                    <div className="text-xs">
+                                        <span className="font-bold text-slate-900 dark:text-white block">
+                                            {language === 'ar' ? 'تسوية رصيد الدرج على الفعلي للوردية القادمة' : 'Adjust next shift opening to actual cash'}
+                                        </span>
+                                        <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                                            {language === 'ar' ? 'فعّله لمنع تكرار نفس العجز/الزيادة على الكاشير في الوردية القادمة' : 'Prevents repeating the same discrepancy on next shift'}
+                                        </span>
+                                    </div>
+                                    <input
+                                        type="checkbox"
+                                        checked={adjustDrawerToActual}
+                                        onChange={e => setAdjustDrawerToActual(e.target.checked)}
+                                        className="w-4 h-4 rounded accent-primary-600 cursor-pointer shrink-0"
+                                    />
+                                </label>
+                            )}
+
+                            {/* خانة اختيارية لتوريد مبلغ للإدارة / الخزينة الرئيسية (Safe Drop) */}
+                            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 flex flex-wrap items-center justify-between gap-2.5">
+                                <div className="text-xs">
+                                    <span className="font-bold text-slate-800 dark:text-slate-200 block">
+                                        {language === 'ar' ? 'توريد للخزينة / الإدارة (اختياري)' : 'Safe Drop / Transfer to Management (Optional)'}
+                                    </span>
+                                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        {language === 'ar'
+                                            ? `المتبقي بالدرج للوردية القادمة: ${retainedInDrawer.toLocaleString('en-US')} ج.م`
+                                            : `Retained in drawer: ${retainedInDrawer.toLocaleString('en-US')} EGP`}
+                                    </span>
+                                </div>
+                                <div className="relative w-36">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        step="any"
+                                        value={safeDropAmount}
+                                        onChange={e => setSafeDropAmount(e.target.value)}
+                                        placeholder="0"
+                                        className="w-full px-3 py-1.5 pl-10 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white font-mono font-bold text-xs outline-none focus:border-primary-500"
+                                    />
+                                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400 pointer-events-none">
+                                        {t('egp')}
+                                    </span>
+                                </div>
+                            </div>
+
                             {/* زر تأكيد الإقفال */}
                             <button
                                 type="button"
@@ -955,6 +1056,67 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                             {round2(expectedTotalClosing).toLocaleString('en-US')} {t('egp')}
                                         </span>
                                     </div>
+                                    <div className="flex items-center justify-between pt-1.5 border-t border-emerald-300/50 dark:border-emerald-500/25 text-[11.5px] font-extrabold">
+                                        <span className="text-slate-700 dark:text-slate-300">
+                                            {language === 'ar' ? 'صافي ربح الوردية الفعلي (بعد التكلفة والمصروفات)' : 'Net Shift Profit'}
+                                        </span>
+                                        <span className={`font-mono ${drawerState.shiftNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`} dir="ltr">
+                                            {drawerState.shiftNetProfit > 0 ? '+' : ''}{drawerState.shiftNetProfit.toLocaleString('en-US')} {t('egp')}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* ضبط الأرصدة الافتتاحية للمحافظ وإنستاباي */}
+                                <div className="pt-1">
+                                    {editingDigitalOpening ? (
+                                        <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-slate-500 mb-1">افتتاحي المحافظ</label>
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        value={walletOpeningInput}
+                                                        onChange={e => setWalletOpeningInput(e.target.value)}
+                                                        className="w-full px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono font-bold text-xs"
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <label className="block text-[10px] font-bold text-slate-500 mb-1">افتتاحي إنستاباي</label>
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        value={instapayOpeningInput}
+                                                        onChange={e => setInstapayOpeningInput(e.target.value)}
+                                                        className="w-full px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-mono font-bold text-xs"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                <button type="button" onClick={() => setEditingDigitalOpening(false)} className="px-2.5 py-1 rounded-lg border border-slate-300 dark:border-slate-600 text-[11px] font-bold cursor-pointer">إلغاء</button>
+                                                <button type="button" onClick={handleSaveDigitalOpening} className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">حفظ الأرصدة</button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                                            <span>
+                                                {language === 'ar'
+                                                    ? `افتتاحي المحافظ: ${drawerState.walletOpening.toLocaleString('en-US')} | إنستاباي: ${drawerState.instapayOpening.toLocaleString('en-US')}`
+                                                    : `Opening Wallets: ${drawerState.walletOpening} | InstaPay: ${drawerState.instapayOpening}`}
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setWalletOpeningInput(String(drawerState.walletOpening || 0));
+                                                    setInstapayOpeningInput(String(drawerState.instapayOpening || 0));
+                                                    setEditingDigitalOpening(true);
+                                                }}
+                                                className="text-primary-600 dark:text-primary-400 hover:underline font-bold cursor-pointer"
+                                            >
+                                                {language === 'ar' ? 'ضبط افتتاحي الإلكتروني' : 'Edit Digital Opening'}
+                                            </button>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 

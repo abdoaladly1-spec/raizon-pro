@@ -394,6 +394,10 @@ export interface ClosingReport {
   cashReturns?: number;
   branchName?: string;
   openingSource?: 'yesterday_closing' | 'manual_override' | 'settings_default';
+  /** صافي ربح الوردية الفعلي وتكلفة البضاعة المباعة */
+  netProfit?: number;
+  cogs?: number;
+  adjustedToActual?: boolean;
 }
 
 /** حركة يدوية على درج النقدية (سحب/إيداع) مع سبب مسجَّل */
@@ -570,8 +574,11 @@ export interface AppState {
     /** الرصيد النقدي في الدرج عند بداية اليوم (أساس حساب الخزنة المتوقعة) */
     cashDrawerOpening?: number;
     manualOpeningDate?: string;
-    /** أرصدة الدرج الافتتاحية المستقلة لكل فرع (locationId -> { cashDrawerOpening, manualOpeningDate }) */
-    branchDrawerOpenings?: Record<string, { cashDrawerOpening?: number; manualOpeningDate?: string }>;
+    /** الرصيد الافتتاحي للمحافظ الإلكترونية وإنستاباي */
+    walletOpening?: number;
+    instapayOpening?: number;
+    /** أرصدة الدرج والمحافظ وإنستاباي الافتتاحية المستقلة لكل فرع */
+    branchDrawerOpenings?: Record<string, { cashDrawerOpening?: number; manualOpeningDate?: string; walletOpening?: number; instapayOpening?: number }>;
     /** تم بذر خدمات الصالون في هذه القاعدة (مرة واحدة، إضافة فقط دون حذف) */
     salonServicesSeeded?: boolean;
     timeFormat?: '12h' | '24h';

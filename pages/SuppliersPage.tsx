@@ -40,7 +40,7 @@ const STORAGE_KEY = 'flare_supplier_transactions_v2';
 export const SuppliersPage = () => {
   const { 
     state, t, language, addSupplier, updateSupplier, deleteSupplier, 
-    updateItem, addInventoryHistory, addToast, formatNumber, currentUser 
+    updateItem, addInventoryHistory, addDrawerMovement, addToast, formatNumber, currentUser 
   } = useApp();
 
   // Navigation & Selected Supplier state
@@ -369,6 +369,19 @@ export const SuppliersPage = () => {
 
     setTransactions(prev => [newTx, ...prev]);
 
+    // إذا كان استلام البضاعة مدفوعاً نقداً، نخصمه تلقائياً من درج الفرع حتى تتطابق حسابات الدرج 100%
+    if (receiveForm.paymentStatus === 'cash' && totalLineCost > 0) {
+      addDrawerMovement({
+        type: 'withdrawal',
+        channel: 'drawer',
+        amount: totalLineCost,
+        reason: `شراء بضاعة نقداً من المورد: ${selectedSupplier.name} (${selectedProductItem.nameAr || selectedProductItem.nameEn})`,
+        date: newTx.date,
+        user: currentUser?.name || 'Admin',
+        locationId: String(locId || state.settings.currentLocationId || '1'),
+      });
+    }
+
     addToast(
       language === 'ar'
         ? `تم استلام ${qty} قطعة من «${selectedProductItem.nameAr || selectedProductItem.nameEn}» وتحديث المخزون والأسعار بنجاح.`
@@ -414,6 +427,30 @@ export const SuppliersPage = () => {
     };
 
     setTransactions(prev => [newTx, ...prev]);
+
+    // خصم سداد المورد أو الدفعة المقدمة تلقائياً من القناة المختارة (الدرج / المحفظة / إنستاباي)
+    const activeLocId = String(state.settings.currentLocationId || state.locations[0]?.id || '1');
+    const resolvedChannel: 'drawer' | 'wallet' | 'instapay' | null =
+      paymentForm.method.includes('نقدي') || paymentForm.method.includes('الدرج')
+        ? 'drawer'
+        : paymentForm.method.includes('محفظة')
+        ? 'wallet'
+        : paymentForm.method.includes('إنستاباي') || paymentForm.method.includes('تحويل بنكي')
+        ? 'instapay'
+        : null;
+
+    if (resolvedChannel) {
+      const actionLabel = paymentForm.type === 'payment_to_supplier' ? 'سداد للمورد' : 'دفعة مقدمة للمورد';
+      addDrawerMovement({
+        type: 'withdrawal',
+        channel: resolvedChannel,
+        amount,
+        reason: `${actionLabel}: ${selectedSupplier.name}${paymentForm.notes.trim() ? ` — ${paymentForm.notes.trim()}` : ''}`,
+        date: newTx.date,
+        user: currentUser?.name || 'Admin',
+        locationId: activeLocId,
+      });
+    }
 
     addToast(
       paymentForm.type === 'payment_to_supplier'
@@ -1190,10 +1227,10 @@ export const SuppliersPage = () => {
                     value={paymentForm.method}
                     onChange={(e) => setPaymentForm({ ...paymentForm, method: e.target.value })}
                   >
-                    <option value="نقدي (الدرج)">نقدي (من الخزينة)</option>
-                    <option value="تحويل بنكي">تحويل بنكي (حساب الصالون)</option>
-                    <option value="محفظة إلكترونية">محفظة إلكترونية / فودافون كاش</option>
-                    <option value="شيك بنكي">شيك بنكي</option>
+                    <option value="نقدي (الدرج)">نقدي (يُخصم من الدرج)</option>
+                    <option value="محفظة إلكترونية">محفظة إلكترونية (يُخصم من المحفظة)</option>
+                    <option value="تحويل بنكي / إنستاباي">إنستاباي / تحويل بنكي (يُخصم من إنستاباي)</option>
+                    <option value="شيك بنكي / خارجي">شيك بنكي / خارجي (بدون خصم من القنوات)</option>
                   </select>
                 </div>
 

@@ -667,6 +667,11 @@ export interface BranchDrawerState {
     cardTotal: number;
     instapayTotal: number;
     walletTotal: number;
+    walletOpening: number;
+    instapayOpening: number;
+    shiftCogs: number;
+    shiftNetProfit: number;
+    totalTransferredToSafe: number;
     totalSales: number;
     totalCashInflows: number;
     totalCashDeductions: number;
@@ -685,6 +690,7 @@ export const calcBranchDrawerState = (params: {
     expenses?: Expense[];
     returns?: ReturnRecord[];
     staffPayments?: StaffPayment[];
+    items?: Item[];
     currentDate: string;
     locationId: string;
     branchName?: string;
@@ -861,9 +867,43 @@ export const calcBranchDrawerState = (params: {
     const allCardRefunds = sumAllReturnMethod(['card', 'visa']);
     const allInstapayRefunds = sumAllReturnMethod(['instapay']);
 
+    const branchOpeningRec = params.settings?.branchDrawerOpenings?.[locId];
+    const walletOpening = round2(Number(branchOpeningRec?.walletOpening ?? params.settings?.walletOpening ?? 0) || 0);
+    const instapayOpening = round2(Number(branchOpeningRec?.instapayOpening ?? params.settings?.instapayOpening ?? 0) || 0);
+
     const cardTotal = round2(allPay.card + round2(allCpCard) - allCardExpenses - allCardRefunds);
-    const instapayTotal = round2(allPay.instapay + round2(allCpInstapay) + allInstapayDeposits - allInstapayWithdrawals - allInstapayExpenses - allInstapayRefunds);
-    const walletTotal = round2(allPay.wallet + round2(allCpWallet) + allWalletDeposits - allWalletWithdrawals - allWalletExpenses - allWalletRefunds);
+    const instapayTotal = round2(instapayOpening + allPay.instapay + round2(allCpInstapay) + allInstapayDeposits - allInstapayWithdrawals - allInstapayExpenses - allInstapayRefunds);
+    const walletTotal = round2(walletOpening + allPay.wallet + round2(allCpWallet) + allWalletDeposits - allWalletWithdrawals - allWalletExpenses - allWalletRefunds);
+
+    // حساب تكلفة المنتجات المباعة (COGS) وصافي ربح الوردية الفعلي
+    const itemCostMap = new Map<string, number>();
+    (params.items || []).forEach(it => {
+        const c = Number((it as any).cost ?? (it as any).costPrice ?? 0);
+        if (it.id) itemCostMap.set(String(it.id), c);
+    });
+    const shiftCogs = round2(
+        shiftInvoices.reduce((acc, inv) => {
+            const lineSum = (inv.items || []).reduce((s, li) => {
+                const qty = Number(li.quantity || 0);
+                const unitCost = Number((li as any).cost ?? itemCostMap.get(String(li.itemId)) ?? 0);
+                return s + qty * unitCost;
+            }, 0);
+            return acc + lineSum;
+        }, 0)
+    );
+    const shiftStaffAllPayouts = round2(
+        shiftStaffPayments
+            .filter(sp => ['advance', 'salary', 'bonus', 'commission'].includes(sp.type))
+            .reduce((s, sp) => s + Number(sp.amount || 0), 0)
+    );
+    const shiftNetProfit = round2(totalSales - shiftCogs - totalRefunds - totalExpenses - shiftStaffAllPayouts);
+
+    // إجمالي المبالغ المورّدة للخزينة / الإدارة (Safe Drops)
+    const totalTransferredToSafe = round2(
+        allBranchMovements
+            .filter(m => m.type === 'withdrawal' && /توريد\s*(للخزينة|للإدارة)|safe\s*drop/i.test(String(m.reason || '')))
+            .reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
 
     // keep shift-level breakdown references clean
     void walletDeposits; void walletWithdrawals; void instapayDeposits; void instapayWithdrawals;
@@ -902,6 +942,11 @@ export const calcBranchDrawerState = (params: {
         cardTotal,
         instapayTotal,
         walletTotal,
+        walletOpening,
+        instapayOpening,
+        shiftCogs,
+        shiftNetProfit,
+        totalTransferredToSafe,
         totalSales,
         totalCashInflows,
         totalCashDeductions,
