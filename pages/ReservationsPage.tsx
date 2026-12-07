@@ -1695,39 +1695,39 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                 </button>
             </div>
 
-            {/* جدول الحجوزات المتناسق بدون أي مسافات زائدة وبدون تمرير أفقي */}
-            <Card id="reservations-table" className="overflow-hidden border border-slate-200 dark:border-slate-700/80 shadow-sm rounded-2xl animate-fade-in">
+            {/* جدول الحجوزات المتناسق بحدود وخطوط واضحة بين الصفوف والأعمدة */}
+            <Card id="reservations-table" className="overflow-hidden border-[1.5px] border-slate-300 dark:border-slate-600/80 shadow-md rounded-2xl animate-fade-in">
                 <div className="w-full overflow-x-auto">
-                    <table className="w-full text-xs sm:text-sm text-left rtl:text-right table-fixed">
-                        <thead className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 uppercase bg-slate-100/90 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 select-none">
-                            <tr>
-                                <th className="w-[16%] px-2 py-3 font-bold">{t('customer_name')}</th>
-                                <th className="w-[14%] px-2 py-3 font-bold">{rtl ? 'رقم الهاتف' : 'Phone Number'}</th>
-                                <th className="w-[11%] px-1.5 py-3 font-bold">{t('barber')}</th>
-                                <th className="w-[13%] px-1.5 py-3 font-bold">{rtl ? 'الموعد' : 'Appointment'}</th>
-                                <th className="w-[9%] px-1 py-3 font-bold text-center">{t('status')}</th>
-                                <th className="w-[9%] px-1 py-3 font-bold">{rtl ? 'ملاحظات' : 'Notes'}</th>
-                                <th className="w-[28%] px-1.5 py-3 font-bold text-center">{rtl ? 'الإجراءات' : 'Actions'}</th>
+                    <table className="w-full text-xs sm:text-sm text-left rtl:text-right table-fixed border-collapse">
+                        <thead className="text-[11px] sm:text-xs text-slate-700 dark:text-slate-200 uppercase bg-slate-100 dark:bg-slate-800/95 border-b-2 border-slate-300 dark:border-slate-600 select-none">
+                            <tr className="divide-x divide-slate-300/80 dark:divide-slate-700 rtl:divide-x-reverse">
+                                <th className="w-[17%] px-3 py-3.5 font-extrabold">{t('customer_name')}</th>
+                                <th className="w-[14%] px-3 py-3.5 font-extrabold">{rtl ? 'رقم الهاتف' : 'Phone Number'}</th>
+                                <th className="w-[12%] px-3 py-3.5 font-extrabold">{t('barber')}</th>
+                                <th className="w-[13%] px-3 py-3.5 font-extrabold">{rtl ? 'الموعد' : 'Appointment'}</th>
+                                <th className="w-[10%] px-2 py-3.5 font-extrabold text-center">{t('status')}</th>
+                                <th className="w-[11%] px-2.5 py-3.5 font-extrabold">{rtl ? 'ملاحظات' : 'Notes'}</th>
+                                <th className="w-[23%] px-2.5 py-3.5 font-extrabold text-center">{rtl ? 'الإجراءات' : 'Actions'}</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <tbody className="divide-y divide-slate-200 dark:divide-slate-700/80">
                             {sortedReservations.map(r => {
                                 const { cleanCustomerName, rawPhone, cleanPhone } = extractCustomerInfo(r);
 
                                 return (
-                                <tr key={r.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/50 transition-colors">
-                                    <td className="px-2.5 py-2.5 text-slate-800 dark:text-slate-100 font-bold truncate">
+                                <tr key={r.id} className="divide-x divide-slate-200/80 dark:divide-slate-700/60 rtl:divide-x-reverse odd:bg-transparent even:bg-slate-100/50 dark:even:bg-slate-800/35 hover:bg-emerald-50/50 dark:hover:bg-slate-700/45 transition-colors">
+                                    <td className="px-3 py-3 text-slate-800 dark:text-slate-100 font-bold truncate">
                                         <span className="font-bold text-xs sm:text-sm tracking-wide text-slate-900 dark:text-slate-100 truncate block" title={cleanCustomerName}>{cleanCustomerName}</span>
                                     </td>
-                                    <td className="px-2 py-2.5 text-slate-700 dark:text-slate-300 font-mono text-[11px] sm:text-xs">
+                                    <td className="px-3 py-3 text-slate-700 dark:text-slate-300 font-mono text-[11px] sm:text-xs">
                                         {cleanPhone ? (
                                             <div className="flex items-center justify-start">
                                                 <a
                                                     href={`tel:${cleanPhone}`}
-                                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold transition-colors truncate"
+                                                    className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold transition-colors truncate"
                                                     title={rtl ? 'اتصال بالعميل' : 'Call customer'}
                                                 >
-                                                    <Phone size={11} className="text-emerald-600 shrink-0" />
+                                                    <Phone size={11} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                                                     <span className="truncate" dir="ltr">{cleanPhone}</span>
                                                 </a>
                                             </div>
@@ -1735,28 +1735,28 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                             <span className="text-slate-400 font-mono">-</span>
                                         )}
                                     </td>
-                                    <td className="px-2 py-2.5 text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm truncate" title={getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name)}>
+                                    <td className="px-3 py-3 text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm truncate" title={getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name)}>
                                         <span className="truncate block font-semibold">{getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name)}</span>
                                     </td>
-                                    <td className="px-2 py-2.5 text-slate-800 dark:text-slate-200 font-mono text-[11px]">
+                                    <td className="px-3 py-3 text-slate-800 dark:text-slate-200 font-mono text-[11px]">
                                         <div className="flex flex-col gap-0.5">
-                                            <span className="font-bold text-slate-900 dark:text-slate-100 text-[11px] flex items-center gap-1">
-                                                <Clock size={12} className="text-emerald-600 shrink-0" />
+                                            <span className="font-bold text-slate-900 dark:text-slate-100 text-[11.5px] flex items-center gap-1">
+                                                <Clock size={12} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                                                 <span>{formatAppointmentTime(r.time)}</span>
                                             </span>
-                                            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
+                                            <span className="text-[10.5px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1">
                                                 <Calendar size={10} className="text-slate-400 shrink-0" />
                                                 <span>{formatAppointmentDate(r.date)}</span>
                                             </span>
                                         </div>
                                     </td>
-                                    <td className="px-1.5 py-2.5 text-center">
-                                        <span className={`px-2 py-0.5 rounded-full text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap
-                                            ${r.status === 'confirmed' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 
-                                              r.status === 'pending' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300' : 
-                                              r.status === 'completed' ? 'bg-blue-100 text-blue-800 dark:bg-blue-950/60 dark:text-blue-300' :
-                                              r.status === 'cancelled' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300' :
-                                              'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}`}>
+                                    <td className="px-2 py-3 text-center">
+                                        <span className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold inline-flex items-center gap-1 whitespace-nowrap border
+                                            ${r.status === 'confirmed' ? 'bg-emerald-100 text-emerald-800 border-emerald-300 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-700/60' : 
+                                              r.status === 'pending' ? 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700/60' : 
+                                              r.status === 'completed' ? 'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950/60 dark:text-blue-300 dark:border-blue-700/60' :
+                                              r.status === 'cancelled' ? 'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-700/60' :
+                                              'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700'}`}>
                                             <span className={`w-1.5 h-1.5 rounded-full ${r.status === 'confirmed' ? 'bg-emerald-500' : r.status === 'pending' ? 'bg-rose-500' : r.status === 'completed' ? 'bg-blue-500' : 'bg-slate-400'}`}></span>
                                             {r.status === 'confirmed' ? (rtl ? 'مؤكد' : 'Confirmed') : 
                                              r.status === 'pending' ? (rtl ? 'قيد الانتظار' : 'Pending') : 
@@ -1764,10 +1764,10 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                              r.status === 'cancelled' ? (rtl ? 'ملغي' : 'Cancelled') : t(r.status)}
                                         </span>
                                     </td>
-                                    <td className="px-1.5 py-2.5 text-[11px] text-slate-500 dark:text-slate-400 truncate" title={r.notes || '-'}>
+                                    <td className="px-2.5 py-3 text-[11px] text-slate-500 dark:text-slate-400 truncate" title={r.notes || '-'}>
                                         <span className="truncate block">{r.notes || '-'}</span>
                                     </td>
-                                    <td className="px-2 py-2.5 text-center">
+                                    <td className="px-2.5 py-3 text-center">
                                         <div className="flex items-center justify-center gap-1.5 flex-nowrap whitespace-nowrap">
                                             {/* الحالة 1: طلب حجز جديد قيد الانتظار -> يظهر زر قبول وزر رفض فقط */}
                                             {r.status === 'pending' && (
