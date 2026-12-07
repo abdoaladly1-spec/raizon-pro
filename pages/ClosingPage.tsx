@@ -1,13 +1,13 @@
 ﻿import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { LogOut, Printer, Award, Clock, Wallet, Plus, Trash2, AlertCircle, AlertTriangle, ArrowUp, ArrowDown, Check, RefreshCw, FileText, History, Download } from '../components/Icons';
+import { LogOut, Printer, Award, Clock, Wallet, Plus, Trash2, AlertCircle, AlertTriangle, ArrowUp, ArrowDown, Check, RefreshCw, FileText, History, Download, Eye } from '../components/Icons';
 import { ClosingReport } from '../types';
 import { cashOfInvoice, isCashExpense, paymentOf, round2 } from '../lib/payments';
 import { getDrawerOpeningBalance, isAfterClosing, countableInvoice, calcBranchDrawerState } from '../lib/analytics';
 import { toIsoDate, localIsoToday } from '../lib/dates';
 import { cashReturnsFor } from '../lib/returns';
 import { Card, ConfirmModal, ModalShell } from '../components/ui';
-import { printClosingReportThermal, printXReportThermal } from '../lib/thermalPrinter';
+import { printClosingReportThermal, printClosingReportA4Pdf, printXReportThermal } from '../lib/thermalPrinter';
 import { printReportElement } from '../lib/printBridge';
 import { exportToCSV } from '../lib/exportUtils';
 import { DrawerMovementsPage } from './DrawerMovementsPage';
@@ -161,6 +161,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
     const [formError, setFormError] = useState('');
     const [showClosingConfirm, setShowClosingConfirm] = useState(false);
     const [showStatementModal, setShowStatementModal] = useState(false);
+    const [viewedHistoryReport, setViewedHistoryReport] = useState<ClosingReport | null>(null);
     const [movementToDelete, setMovementToDelete] = useState<string | null>(null);
     const [remoteCloseNotice, setRemoteCloseNotice] = useState<string | null>(null);
     const [closingViewTab, setClosingViewTab] = useState<'close' | 'history' | 'movements'>('close');
@@ -1028,43 +1029,54 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                                 </td>
                                                 <td className="px-5 py-3 text-slate-400">{r.performedBy}</td>
                                                 <td className="px-5 py-3 text-center">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => {
-                                                            printClosingReportThermal(
-                                                                {
-                                                                    openingBalance: r.openingBalance || 0,
-                                                                    cashSales: r.cashSales || 0,
-                                                                    deposits: r.deposits || 0,
-                                                                    withdrawals: r.withdrawals || 0,
-                                                                    totalExpenses: r.totalExpenses || 0,
-                                                                    expectedCash: r.expectedCash || 0,
-                                                                    walletSales: r.walletSales || 0,
-                                                                    cardSales: r.cardSales || 0,
-                                                                    creditSales: r.creditSales || 0,
-                                                                    includeDebts: true,
-                                                                    totalClosingAmount: r.totalClosingAmount || 0,
-                                                                    actualCash: r.actualCash || 0,
-                                                                    difference: r.difference || 0,
-                                                                    status: r.status || '',
-                                                                    retainedInDrawer: r.retainedInDrawer,
-                                                                    transferredToSafe: r.transferredToSafe,
-                                                                    cashierName: r.performedBy,
-                                                                },
-                                                                {
-                                                                    shopName: state.settings.shopName,
-                                                                    phone: state.settings.phone,
-                                                                    address: state.settings.address,
-                                                                },
-                                                                currentUser?.name
-                                                            );
-                                                        }}
-                                                        className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                                                        title="إعادة طباعة بون الوردية الحراري"
-                                                    >
-                                                        <Printer size={12} />
-                                                        <span>طباعة Z-Report</span>
-                                                    </button>
+                                                    <div className="inline-flex items-center justify-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setViewedHistoryReport(r)}
+                                                            className="px-2.5 py-1 rounded-lg bg-sky-500/10 hover:bg-sky-500/20 text-sky-600 dark:text-sky-400 border border-sky-500/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                                            title="عرض تفاصيل تقرير الإقفال"
+                                                        >
+                                                            <Eye size={13} />
+                                                            <span>عرض</span>
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                printClosingReportThermal(
+                                                                    {
+                                                                        openingBalance: r.openingBalance || 0,
+                                                                        cashSales: r.cashSales || 0,
+                                                                        deposits: r.deposits || 0,
+                                                                        withdrawals: r.withdrawals || 0,
+                                                                        totalExpenses: r.totalExpenses || 0,
+                                                                        expectedCash: r.expectedCash || 0,
+                                                                        walletSales: r.walletSales || 0,
+                                                                        cardSales: r.cardSales || 0,
+                                                                        creditSales: r.creditSales || 0,
+                                                                        includeDebts: true,
+                                                                        totalClosingAmount: r.totalClosingAmount || 0,
+                                                                        actualCash: r.actualCash || 0,
+                                                                        difference: r.difference || 0,
+                                                                        status: r.status || '',
+                                                                        retainedInDrawer: r.retainedInDrawer,
+                                                                        transferredToSafe: r.transferredToSafe,
+                                                                        cashierName: r.performedBy,
+                                                                    },
+                                                                    {
+                                                                        shopName: state.settings.shopName,
+                                                                        phone: state.settings.phone,
+                                                                        address: state.settings.address,
+                                                                    },
+                                                                    currentUser?.name
+                                                                );
+                                                            }}
+                                                            className="px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                                            title="طباعة تقرير الإقفال"
+                                                        >
+                                                            <Printer size={12} />
+                                                            <span>طباعة</span>
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))
@@ -1587,6 +1599,179 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             >
                                 <Printer size={15} />
                                 <span>{language === 'ar' ? 'طباعة كشف الحساب' : 'Print Statement'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </ModalShell>
+            )}
+
+            {/* نافذة عرض تفاصيل تقرير إقفال سابق */}
+            {viewedHistoryReport && (
+                <ModalShell
+                    title={`تفاصيل تقرير الإقفال — ${viewedHistoryReport.date}`}
+                    onClose={() => setViewedHistoryReport(null)}
+                    maxWidth="max-w-xl"
+                >
+                    <div className="space-y-4 text-right" dir="rtl">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold block">المتوقع بالدرج</span>
+                                <span className="text-sm font-black font-mono text-slate-900 dark:text-white">{Number(viewedHistoryReport.expectedCash || 0).toLocaleString('en-US')} {t('egp')}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold block">الفعلي المستلم</span>
+                                <span className="text-sm font-black font-mono text-amber-600 dark:text-amber-400">{Number(viewedHistoryReport.actualCash || 0).toLocaleString('en-US')} {t('egp')}</span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold block">الفارق</span>
+                                <span className={`text-sm font-black font-mono ${viewedHistoryReport.difference === 0 ? 'text-emerald-600 dark:text-emerald-400' : viewedHistoryReport.difference < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-sky-600 dark:text-sky-400'}`} dir="ltr">
+                                    {viewedHistoryReport.difference > 0 ? '+' : ''}{Number(viewedHistoryReport.difference || 0).toLocaleString('en-US')} {t('egp')}
+                                </span>
+                            </div>
+                            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold block">التقفيل الشامل</span>
+                                <span className="text-sm font-black font-mono text-emerald-600 dark:text-emerald-400">{Number(viewedHistoryReport.totalClosingAmount || 0).toLocaleString('en-US')} {t('egp')}</span>
+                            </div>
+                        </div>
+
+                        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-700">
+                            <table className="w-full text-xs">
+                                <tbody>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">الكاشير المسؤول</td>
+                                        <td className="px-3 py-2 font-extrabold text-left text-slate-900 dark:text-white">{viewedHistoryReport.performedBy || '—'}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">الرصيد الافتتاحي</td>
+                                        <td className="px-3 py-2 font-mono font-bold text-left">{Number(viewedHistoryReport.openingBalance || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">إجمالي الإيرادات النقدية</td>
+                                        <td className="px-3 py-2 font-mono font-bold text-left text-emerald-600 dark:text-emerald-400" dir="ltr">+{Number(viewedHistoryReport.cashSales || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">إيداعات الدرج</td>
+                                        <td className="px-3 py-2 font-mono font-bold text-left text-emerald-600 dark:text-emerald-400" dir="ltr">+{Number(viewedHistoryReport.deposits || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">مسحوبات الدرج</td>
+                                        <td className="px-3 py-2 font-mono font-bold text-left text-rose-600 dark:text-rose-400" dir="ltr">-{Number(viewedHistoryReport.withdrawals || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">المصروفات النقدية</td>
+                                        <td className="px-3 py-2 font-mono font-bold text-left text-rose-600 dark:text-rose-400" dir="ltr">-{Number(viewedHistoryReport.totalExpenses || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">رصيد المحافظ الإلكترونية</td>
+                                        <td className="px-3 py-2 font-mono font-bold text-left text-amber-600 dark:text-amber-400">{Number(viewedHistoryReport.walletSales || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">رصيد البطاقات (فيزا / إنستاباي)</td>
+                                        <td className="px-3 py-2 font-mono font-bold text-left text-sky-600 dark:text-sky-400">{Number(viewedHistoryReport.cardSales || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">المديونيات</td>
+                                        <td className="px-3 py-2 font-mono font-bold text-left">{Number(viewedHistoryReport.creditSales || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="px-3 py-2 font-bold text-slate-600 dark:text-slate-300">المتبقي بالدرج للوردية القادمة</td>
+                                        <td className="px-3 py-2 font-mono font-black text-left text-emerald-600 dark:text-emerald-400">{Number(viewedHistoryReport.retainedInDrawer ?? viewedHistoryReport.expectedCash ?? 0).toLocaleString('en-US')} {t('egp')}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {viewedHistoryReport.notes && (
+                            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/50 text-xs text-amber-900 dark:text-amber-200">
+                                <strong>ملاحظات:</strong> {viewedHistoryReport.notes}
+                            </div>
+                        )}
+
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/70">
+                            <button
+                                type="button"
+                                onClick={() => setViewedHistoryReport(null)}
+                                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer"
+                            >
+                                إغلاق
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const r = viewedHistoryReport;
+                                    printClosingReportA4Pdf(
+                                        {
+                                            reportId: r.id,
+                                            date: r.date,
+                                            branchName: activeBranch?.name,
+                                            openingBalance: r.openingBalance || 0,
+                                            cashSales: r.cashSales || 0,
+                                            deposits: r.deposits || 0,
+                                            withdrawals: r.withdrawals || 0,
+                                            totalExpenses: r.totalExpenses || 0,
+                                            expectedCash: r.expectedCash || 0,
+                                            walletSales: r.walletSales || 0,
+                                            cardSales: r.cardSales || 0,
+                                            creditSales: r.creditSales || 0,
+                                            includeDebts: true,
+                                            totalClosingAmount: r.totalClosingAmount || 0,
+                                            actualCash: r.actualCash || 0,
+                                            difference: r.difference || 0,
+                                            status: r.status || '',
+                                            retainedInDrawer: r.retainedInDrawer,
+                                            transferredToSafe: r.transferredToSafe,
+                                            notes: r.notes,
+                                            cashierName: r.performedBy,
+                                        },
+                                        {
+                                            shopName: state.settings.shopName,
+                                            phone: state.settings.phone,
+                                            address: state.settings.address,
+                                        },
+                                        currentUser?.name
+                                    );
+                                }}
+                                className="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <FileText size={14} />
+                                <span>تقرير PDF</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const r = viewedHistoryReport;
+                                    printClosingReportThermal(
+                                        {
+                                            openingBalance: r.openingBalance || 0,
+                                            cashSales: r.cashSales || 0,
+                                            deposits: r.deposits || 0,
+                                            withdrawals: r.withdrawals || 0,
+                                            totalExpenses: r.totalExpenses || 0,
+                                            expectedCash: r.expectedCash || 0,
+                                            walletSales: r.walletSales || 0,
+                                            cardSales: r.cardSales || 0,
+                                            creditSales: r.creditSales || 0,
+                                            includeDebts: true,
+                                            totalClosingAmount: r.totalClosingAmount || 0,
+                                            actualCash: r.actualCash || 0,
+                                            difference: r.difference || 0,
+                                            status: r.status || '',
+                                            retainedInDrawer: r.retainedInDrawer,
+                                            transferredToSafe: r.transferredToSafe,
+                                            cashierName: r.performedBy,
+                                        },
+                                        {
+                                            shopName: state.settings.shopName,
+                                            phone: state.settings.phone,
+                                            address: state.settings.address,
+                                        },
+                                        currentUser?.name
+                                    );
+                                }}
+                                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                                <Printer size={14} />
+                                <span>طباعة</span>
                             </button>
                         </div>
                     </div>
