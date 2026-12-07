@@ -688,6 +688,68 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                         </div>
                     </div>
 
+                    {/* بطاقة الناتج الشامل للتقفيل للوردية (حساب الدرج + المحافظ + إنستاباي) */}
+                    <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/95 border border-slate-300 dark:border-slate-700/80 shadow-xs space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+                            <span className="text-xs font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                                <Wallet size={16} className="text-emerald-600 dark:text-emerald-400" />
+                                <span>{language === 'ar' ? 'حساب الناتج الشامل للتقفيل للوردية' : 'Comprehensive Shift Closing Breakdown'}</span>
+                            </span>
+                            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                                {language === 'ar' ? 'الدرج + المحافظ الإلكترونية + إنستاباي وفيزا' : 'Drawer + E-Wallets + InstaPay & Visa'}
+                            </span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-stretch">
+                            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 flex items-center justify-between gap-2">
+                                <div>
+                                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 block">
+                                        {language === 'ar' ? 'حساب الدرج (كاش)' : 'Drawer Cash'}
+                                    </span>
+                                    <div className="text-lg font-black text-slate-900 dark:text-white font-mono tabular-nums mt-0.5">
+                                        {expectedCash.toLocaleString('en-US')} <span className="text-[11px] font-bold text-slate-400">{t('egp')}</span>
+                                    </div>
+                                </div>
+                                <span className="text-xs font-black text-slate-400 px-2 py-1 rounded-lg bg-slate-200/70 dark:bg-slate-700/60">+</span>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-700/40 flex items-center justify-between gap-2">
+                                <div>
+                                    <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 block">
+                                        {language === 'ar' ? 'حساب المحافظ الإلكترونية' : 'E-Wallets Balance'}
+                                    </span>
+                                    <div className="text-lg font-black text-amber-700 dark:text-amber-400 font-mono tabular-nums mt-0.5">
+                                        {walletTotal.toLocaleString('en-US')} <span className="text-[11px] font-bold text-amber-600/70 dark:text-amber-400/70">{t('egp')}</span>
+                                    </div>
+                                </div>
+                                <span className="text-xs font-black text-amber-600 dark:text-amber-400 px-2 py-1 rounded-lg bg-amber-200/60 dark:bg-amber-900/40">+</span>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-sky-50/60 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-700/40 flex items-center justify-between gap-2">
+                                <div>
+                                    <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300 block">
+                                        {language === 'ar' ? 'حساب إنستاباي وفيزا' : 'InstaPay & Visa'}
+                                    </span>
+                                    <div className="text-lg font-black text-sky-700 dark:text-sky-400 font-mono tabular-nums mt-0.5">
+                                        {cardTotal.toLocaleString('en-US')} <span className="text-[11px] font-bold text-sky-600/70 dark:text-sky-400/70">{t('egp')}</span>
+                                    </div>
+                                </div>
+                                <span className="text-xs font-black text-sky-600 dark:text-sky-400 px-2 py-1 rounded-lg bg-sky-200/60 dark:bg-sky-900/40">=</span>
+                            </div>
+
+                            <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border-2 border-emerald-500/60 flex items-center justify-between gap-2 shadow-xs">
+                                <div>
+                                    <span className="text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300 block">
+                                        {language === 'ar' ? 'الناتج الشامل للتقفيل للوردية' : 'Total Shift Closing'}
+                                    </span>
+                                    <div className="text-xl font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums mt-0.5">
+                                        {round2(expectedTotalClosing).toLocaleString('en-US')} <span className="text-xs font-bold text-emerald-600/80 dark:text-emerald-400/80">{t('egp')}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     {/* 2. بطاقة الجرد الفعلي + الأدوات التكميلية بارتفاع متطابق */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
                         {/* عمود إدخال الكاش الفعلي الرئيسي */}
