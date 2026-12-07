@@ -8,6 +8,7 @@ import { toIsoDate, localIsoToday } from '../lib/dates';
 import { cashReturnsFor } from '../lib/returns';
 import { Card, ConfirmModal, ModalShell } from '../components/ui';
 import { printClosingReportThermal, printXReportThermal } from '../lib/thermalPrinter';
+import { printReportElement } from '../lib/printBridge';
 import { DrawerMovementsPage } from './DrawerMovementsPage';
 
 interface ClosingPageProps {
@@ -158,6 +159,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
     const [movementReason, setMovementReason] = useState('');
     const [formError, setFormError] = useState('');
     const [showClosingConfirm, setShowClosingConfirm] = useState(false);
+    const [showStatementModal, setShowStatementModal] = useState(false);
     const [movementToDelete, setMovementToDelete] = useState<string | null>(null);
     const [remoteCloseNotice, setRemoteCloseNotice] = useState<string | null>(null);
     const [closingViewTab, setClosingViewTab] = useState<'close' | 'history' | 'movements'>('close');
@@ -595,6 +597,15 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             </button>
                         </>
                     )}
+                    <button
+                        type="button"
+                        onClick={() => setShowStatementModal(true)}
+                        className="px-3 py-2 rounded-xl text-xs font-extrabold bg-sky-600 hover:bg-sky-700 text-white shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                        title="عرض كشف حساب الوردية بالتفاصيل الكاملة مع إمكانية الطباعة"
+                    >
+                        <FileText size={14} />
+                        <span>{language === 'ar' ? 'كشف حساب' : 'Account Statement'}</span>
+                    </button>
                     <button
                         type="button"
                         onClick={() => triggerOpenCashDrawer()}
@@ -1179,6 +1190,201 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             </button>
                         </div>
                     </form>
+                </ModalShell>
+            )}
+
+            {/* نافذة كشف حساب الوردية بالتفاصيل مع إمكانية الطباعة */}
+            {showStatementModal && (
+                <ModalShell
+                    title={language === 'ar' ? `كشف حساب الوردية التفصيلي — ${activeBranch?.name || state.settings.shopName || 'Flare One'}` : 'Detailed Shift Account Statement'}
+                    onClose={() => setShowStatementModal(false)}
+                    maxWidth="max-w-4xl"
+                >
+                    <div className="space-y-4" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+                        {/* المنطقة القابلة للطباعة */}
+                        <div
+                            id="printable-shift-statement"
+                            className="printable-area p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 space-y-5 text-slate-900 dark:text-slate-100"
+                        >
+                            {/* ترويسة الكشف */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-300 dark:border-slate-700 pb-3">
+                                <div>
+                                    <h3 className="text-base font-black text-slate-900 dark:text-white">
+                                        {language === 'ar' ? 'كشف حساب الوردية والدرج التفصيلي' : 'Detailed Shift Account Statement'} — {activeBranch?.name || state.settings.shopName || 'Flare One'}
+                                    </h3>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                        {language === 'ar' ? 'الكاشير:' : 'Cashier:'} <strong className="text-slate-800 dark:text-slate-200">{currentUser?.name || currentUser?.username || '—'}</strong> • {language === 'ar' ? 'التاريخ:' : 'Date:'} <span className="font-mono">{today}</span> • {language === 'ar' ? 'وقت الطباعة:' : 'Time:'} <span className="font-mono">{new Date().toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true })}</span>
+                                    </p>
+                                </div>
+                                <div className="px-3 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-xs font-black font-mono">
+                                    {language === 'ar' ? 'المتوقع بالدرج:' : 'Expected Cash:'} {expectedCash.toLocaleString('en-US')} {t('egp')}
+                                </div>
+                            </div>
+
+                            {/* 1. جدول ملخص الحساب ومعادلة الدرج */}
+                            <div>
+                                <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
+                                    {language === 'ar' ? 'أولاً: ملخص معادلة الدرج ووسائل الدفع' : '1. Drawer Equation & Payment Summary'}
+                                </h4>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
+                                        <thead>
+                                            <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                <th className="p-2.5 text-right border border-slate-300 dark:border-slate-700 font-extrabold">{language === 'ar' ? 'البند المحاسبي' : 'Item'}</th>
+                                                <th className="p-2.5 text-center border border-slate-300 dark:border-slate-700 font-extrabold w-40">{language === 'ar' ? 'المبلغ' : 'Amount'}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{language === 'ar' ? 'الرصيد الافتتاحي للدرج' : 'Opening Drawer Balance'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold">{baseOpeningBalance.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-emerald-700 dark:text-emerald-400">{language === 'ar' ? '(+) مبيعات الكاش وتحصيلات العملاء نقداً' : '(+) Cash Sales & Customer Payments'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">+{cashSales.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-emerald-700 dark:text-emerald-400">{language === 'ar' ? '(+) إيداعات الدرج اليدوية' : '(+) Manual Drawer Deposits'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-emerald-700 dark:text-emerald-400" dir="ltr">+{deposits.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) المصروفات النقدية من الدرج' : '(−) Cash Expenses'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{totalExpensesAmount.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) المرتجعات النقدية' : '(−) Cash Refunds'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{cashRefunds.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-700 dark:text-rose-400">{language === 'ar' ? '(−) سحوبات الدرج ومدفوعات/سلف الموظفين نقداً' : '(−) Withdrawals & Staff Cash Payouts'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-rose-700 dark:text-rose-400" dir="ltr">-{round2(withdrawals + staffCashPayouts).toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-emerald-50 dark:bg-emerald-950/35 font-black">
+                                                <td className="p-2.5 border border-slate-300 dark:border-slate-700 text-emerald-800 dark:text-emerald-300">{language === 'ar' ? '(=) صافي الكاش المتوقع في الدرج حالياً' : '(=) Net Expected Cash in Drawer'}</td>
+                                                <td className="p-2.5 text-center border border-slate-300 dark:border-slate-700 font-mono text-sm text-emerald-800 dark:text-emerald-300">{expectedCash.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 text-sky-700 dark:text-sky-400 font-bold">{language === 'ar' ? 'تحصيلات إنستاباي وفيزا (خارج الدرج)' : 'InstaPay & Visa (Non-Cash)'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-sky-700 dark:text-sky-400">{cardTotal.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr className="bg-slate-50/70 dark:bg-slate-800/35">
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 text-amber-700 dark:text-amber-400 font-bold">{language === 'ar' ? 'تحصيلات المحافظ الإلكترونية (خارج الدرج)' : 'E-Wallets (Non-Cash)'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-bold text-amber-700 dark:text-amber-400">{walletTotal.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                            <tr>
+                                                <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{language === 'ar' ? 'إجمالي المبيعات الكلي للوردية' : 'Total Shift Sales'}</td>
+                                                <td className="p-2 text-center border border-slate-300 dark:border-slate-700 font-mono font-black">{totalSales.toLocaleString('en-US')} {t('egp')}</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* 2. تفاصيل فواتير الوردية */}
+                            <div>
+                                <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
+                                    {language === 'ar' ? `ثانياً: فواتير الوردية الحالية (${todayInvoices.length} فاتورة)` : `2. Shift Invoices (${todayInvoices.length})`}
+                                </h4>
+                                <div className="overflow-x-auto max-h-56 overflow-y-auto">
+                                    <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
+                                        <thead>
+                                            <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">#</th>
+                                                <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'العميل' : 'Customer'}</th>
+                                                <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'طريقة الدفع' : 'Payment'}</th>
+                                                <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'الوقت' : 'Time'}</th>
+                                                <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'الإجمالي' : 'Total'}</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {todayInvoices.length === 0 ? (
+                                                <tr>
+                                                    <td colSpan={5} className="p-4 text-center text-slate-400 border border-slate-300 dark:border-slate-700">
+                                                        {language === 'ar' ? 'لا توجد فواتير مسجلة في الوردية الحالية' : 'No invoices in current shift'}
+                                                    </td>
+                                                </tr>
+                                            ) : (
+                                                todayInvoices.map((inv) => (
+                                                    <tr key={inv.id} className="odd:bg-transparent even:bg-slate-50/70 dark:even:bg-slate-800/35">
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 font-mono font-bold">#{inv.id}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold">{inv.customerName || '—'}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 text-center">{t(inv.paymentMethod || 'cash')}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 text-center font-mono">{(inv as any).time || (inv.timestamp ? new Date(inv.timestamp).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : inv.date?.includes('T') ? new Date(inv.date).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—')}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 text-center font-mono font-extrabold">{Number(inv.total || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* 3. المصروفات وحركات الدرج اليدوية */}
+                            {(todayExpenses.length > 0 || todayMovements.length > 0) && (
+                                <div>
+                                    <h4 className="text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-2">
+                                        {language === 'ar' ? `ثالثاً: المصروفات النقدية وحركات الدرج (${todayExpenses.length + todayMovements.length})` : '3. Cash Expenses & Drawer Movements'}
+                                    </h4>
+                                    <div className="overflow-x-auto max-h-48 overflow-y-auto">
+                                        <table className="w-full text-xs border-collapse border border-slate-300 dark:border-slate-700">
+                                            <thead>
+                                                <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'النوع' : 'Type'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-right">{language === 'ar' ? 'البيان / السبب' : 'Details'}</th>
+                                                    <th className="p-2 border border-slate-300 dark:border-slate-700 text-center">{language === 'ar' ? 'المبلغ' : 'Amount'}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {todayExpenses.map((ex) => (
+                                                    <tr key={`exp-${ex.id}`} className="odd:bg-transparent even:bg-slate-50/70 dark:even:bg-slate-800/35">
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 font-bold text-rose-600 dark:text-rose-400">{language === 'ar' ? 'مصروف نقدي' : 'Cash Expense'}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700">{ex.title}{ex.description ? ` — ${ex.description}` : ''}</td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700 text-center font-mono font-bold text-rose-600 dark:text-rose-400" dir="ltr">-{Number(ex.amount || 0).toLocaleString('en-US')} {t('egp')}</td>
+                                                    </tr>
+                                                ))}
+                                                {todayMovements.map((mv) => (
+                                                    <tr key={`mv-${mv.id}`} className="odd:bg-transparent even:bg-slate-50/70 dark:even:bg-slate-800/35">
+                                                        <td className={`p-2 border border-slate-300 dark:border-slate-700 font-bold ${mv.type === 'deposit' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                                            {mv.type === 'deposit' ? (language === 'ar' ? 'إيداع بالدرج' : 'Deposit') : (language === 'ar' ? 'سحب من الدرج' : 'Withdrawal')}
+                                                        </td>
+                                                        <td className="p-2 border border-slate-300 dark:border-slate-700">{mv.reason || '—'}</td>
+                                                        <td className={`p-2 border border-slate-300 dark:border-slate-700 text-center font-mono font-bold ${mv.type === 'deposit' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`} dir="ltr">
+                                                            {mv.type === 'deposit' ? '+' : '-'}{Number(mv.amount || 0).toLocaleString('en-US')} {t('egp')}
+                                                        </td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* أزرار الطباعة والإغلاق */}
+                        <div className="flex items-center justify-end gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setShowStatementModal(false)}
+                                className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                            >
+                                {language === 'ar' ? 'إغلاق' : 'Close'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    printReportElement(
+                                        'printable-shift-statement',
+                                        language === 'ar' ? `كشف حساب الوردية — ${today}` : `Shift Statement - ${today}`,
+                                        { pageSize: 'A4', rtl: language === 'ar' }
+                                    )
+                                }
+                                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+                            >
+                                <Printer size={15} />
+                                <span>{language === 'ar' ? 'طباعة كشف الحساب' : 'Print Statement'}</span>
+                            </button>
+                        </div>
+                    </div>
                 </ModalShell>
             )}
 
