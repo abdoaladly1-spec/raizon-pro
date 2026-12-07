@@ -737,6 +737,44 @@ html:not(.dark) main .bg-white\/95.rounded-2xl {
   box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05) !important;
 }
 
+/* طبقة حماية شاملة لتباين الوضع الفاتح: تمنع النص الأبيض المخفي أو البطاقات الداكنة غير المتناسقة داخل مساحة العمل */
+html:not(.dark) main .bg-slate-900\/60,
+html:not(.dark) main .bg-slate-900\/80,
+html:not(.dark) main .bg-slate-900\/90,
+html:not(.dark) main .bg-slate-800\/40,
+html:not(.dark) main .bg-slate-800\/50,
+html:not(.dark) main .bg-slate-800\/60,
+html:not(.dark) main .bg-slate-800\/80 {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) main .border-slate-700,
+html:not(.dark) main .border-slate-700\/60,
+html:not(.dark) main .border-slate-700\/80,
+html:not(.dark) main .border-slate-800,
+html:not(.dark) main .border-slate-800\/80 {
+  border-color: #cbd5e1;
+}
+
+html:not(.dark) main .glass-panel h1.text-white,
+html:not(.dark) main .glass-panel h2.text-white,
+html:not(.dark) main .glass-panel h3.text-white,
+html:not(.dark) main .glass-panel h4.text-white,
+html:not(.dark) main .glass-panel .text-slate-100:not([class*="bg-primary"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-blue"]):not([class*="bg-violet"]):not([class*="bg-amber"]):not([class*="bg-teal"]):not([class*="bg-slate-900"]),
+html:not(.dark) main .glass-panel .text-slate-200:not([class*="bg-primary"]):not([class*="bg-emerald"]):not([class*="bg-rose"]):not([class*="bg-blue"]):not([class*="bg-violet"]):not([class*="bg-amber"]):not([class*="bg-teal"]):not([class*="bg-slate-900"]) {
+  color: #0f172a !important;
+}
+
+html:not(.dark) main .glass-panel .text-slate-300:not([class*="bg-"]) {
+  color: #334155 !important;
+}
+
+html:not(.dark) main .glass-panel .text-slate-400:not([class*="bg-"]) {
+  color: #475569 !important;
+}
+
 html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 html:not(.dark) select,
 html:not(.dark) textarea {

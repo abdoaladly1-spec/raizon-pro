@@ -746,15 +746,15 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                     maxWidth="max-w-md"
                 >
                     <form onSubmit={handleSavePayment} className="space-y-4">
-                        <div className="p-3 rounded-xl bg-slate-800/80 border border-slate-700 text-xs flex justify-between items-center">
-                            <span className="text-slate-400">{language === 'ar' ? 'المديونية الحالية المستحقة:' : 'Current Debt:'}</span>
-                            <span className="font-mono font-black text-rose-400 text-sm">
+                        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-xs flex justify-between items-center">
+                            <span className="text-slate-600 dark:text-slate-400">{language === 'ar' ? 'المديونية الحالية المستحقة:' : 'Current Debt:'}</span>
+                            <span className="font-mono font-black text-rose-600 dark:text-rose-400 text-sm">
                                 {formatNumber(selectedCustomer.balance || 0)} {t('egp')}
                             </span>
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-slate-300 mb-1">
+                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                 {language === 'ar' ? 'المبلغ المسدد (ج.م) *' : 'Amount (EGP) *'}
                             </label>
                             <input
@@ -765,13 +765,13 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                                 value={paymentForm.amount}
                                 onChange={(e) => setPaymentForm({ ...paymentForm, amount: e.target.value })}
                                 placeholder="0.00"
-                                className="w-full px-3 py-2.5 text-base font-bold text-center rounded-xl border border-slate-700 bg-slate-800 text-slate-100 outline-none focus:border-primary-500 font-mono"
+                                className="w-full px-3 py-2.5 text-base font-bold text-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 outline-none focus:border-primary-500 font-mono"
                             />
                             {selectedCustomer.balance && selectedCustomer.balance > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => setPaymentForm({ ...paymentForm, amount: String(selectedCustomer.balance) })}
-                                    className="mt-1 text-[11px] text-primary-400 hover:underline font-bold cursor-pointer"
+                                    className="mt-1 text-[11px] text-primary-600 dark:text-primary-400 hover:underline font-bold cursor-pointer"
                                 >
                                     {language === 'ar' ? 'سداد كامل المديونية' : 'Pay full balance'}
                                 </button>
@@ -779,7 +779,7 @@ ${state.settings.phone ? `للتواصل: ${state.settings.phone}` : ''}`;
                         </div>
 
                         <div>
-                            <label className="block text-xs font-bold text-slate-300 mb-1">
+                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
                                 {language === 'ar' ? 'طريقة السداد' : 'Payment Method'}
                             </label>
                             <div className="grid grid-cols-3 gap-2">

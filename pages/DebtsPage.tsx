@@ -1571,7 +1571,7 @@ export const DebtsPage: React.FC = () => {
                     );
                   }
                 }}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-300 dark:border-slate-600/80 flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs border border-slate-300 dark:border-slate-600/80 flex items-center gap-2 cursor-pointer"
               >
                 <StatementIcon size={16} />
                 <span>طباعة كشف الحساب</span>
@@ -1580,7 +1580,7 @@ export const DebtsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setProfileCustomer(null)}
-                className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-300 dark:border-slate-600/80 cursor-pointer"
+                className="px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs border border-slate-300 dark:border-slate-600/80 cursor-pointer"
               >
                 إغلاق
               </button>
@@ -1601,7 +1601,7 @@ export const DebtsPage: React.FC = () => {
           <form onSubmit={handleConfirmAddDebt} className="space-y-4 text-right" dir="rtl">
             {/* اختيار نوع المديونية: متبقي فاتورة أو سحب نقدية من الدرج لظرف طارئ */}
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-2">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">
                 نوع المديونية والسبب:
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -1610,15 +1610,15 @@ export const DebtsPage: React.FC = () => {
                   onClick={() => setDebtType('invoice')}
                   className={`p-3 rounded-xl border text-right transition-all cursor-pointer ${
                     debtType === 'invoice'
-                      ? 'border-primary-500 bg-primary-950/40 text-white font-bold ring-1 ring-primary-500'
-                      : 'border-slate-700 bg-slate-800/60 text-slate-400 hover:text-slate-200'
+                      ? 'border-primary-500 bg-primary-50 dark:bg-primary-950/40 text-slate-900 dark:text-white font-bold ring-1 ring-primary-500'
+                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
-                  <div className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                    <FileText size={14} className="text-primary-400" />
+                  <div className="text-xs font-bold text-slate-900 dark:text-slate-200 flex items-center gap-1.5">
+                    <FileText size={14} className="text-primary-600 dark:text-primary-400" />
                     <span>متبقي فاتورة</span>
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-1 leading-snug">ظرف طارئ للعميل وسداد لاحقاً</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">ظرف طارئ للعميل وسداد لاحقاً</div>
                 </button>
 
                 <button
@@ -1626,15 +1626,15 @@ export const DebtsPage: React.FC = () => {
                   onClick={() => setDebtType('drawer_cash')}
                   className={`p-3 rounded-xl border text-right transition-all cursor-pointer ${
                     debtType === 'drawer_cash'
-                      ? 'border-rose-500 bg-rose-950/40 text-white font-bold ring-1 ring-rose-500'
-                      : 'border-slate-700 bg-slate-800/60 text-slate-400 hover:text-slate-200'
+                      ? 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-slate-900 dark:text-white font-bold ring-1 ring-rose-500'
+                      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
-                  <div className="text-xs font-bold text-rose-300 flex items-center gap-1.5">
-                    <Wallet size={14} className="text-rose-400" />
+                  <div className="text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+                    <Wallet size={14} className="text-rose-600 dark:text-rose-400" />
                     <span>سحب نقدية من الدرج</span>
                   </div>
-                  <div className="text-[10px] text-slate-400 mt-1 leading-snug">يُخصم من كاش الدرج ويُسدد لاحقاً</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">يُخصم من كاش الدرج ويُسدد لاحقاً</div>
                 </button>
               </div>
 

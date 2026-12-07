@@ -1062,30 +1062,30 @@ export const SettingsPage = () => {
     const renderUpdates = () => (
         <div className="space-y-6 animate-fade-in text-right" dir="rtl">
             {/* بطاقة التحكم في التحديث التلقائي */}
-            <Card className="border border-white/5 bg-[#161B26] p-6 rounded-2xl shadow-sm">
+            <Card className="border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/90 p-6 rounded-2xl shadow-sm">
                 <div className="flex flex-wrap justify-between items-center gap-4">
                     <div className="flex items-center gap-3.5">
                         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border shadow-sm transition-colors ${
                             autoUpdate 
-                                ? 'bg-primary-500/10 border-primary-500/30 text-primary-400' 
-                                : 'bg-slate-800/60 border-white/10 text-slate-400'
+                                ? 'bg-primary-500/10 border-primary-500/30 text-primary-600 dark:text-primary-400' 
+                                : 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'
                         }`}>
-                            <Download size={22} className={autoUpdate ? 'text-primary-400' : 'text-slate-400'} />
+                            <Download size={22} className={autoUpdate ? 'text-primary-600 dark:text-primary-400' : 'text-slate-500 dark:text-slate-400'} />
                         </div>
                         <div>
                             <div className="flex items-center gap-2">
-                                <h3 className="text-base font-bold text-white">
+                                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                                     {language === 'ar' ? 'التحديث التلقائي للبرنامج' : 'Automatic Updates'}
                                 </h3>
                                 <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
                                     autoUpdate 
-                                        ? 'bg-primary-500/20 text-primary-300 border-primary-500/40' 
-                                        : 'bg-slate-700/50 text-slate-400 border-slate-600/40'
+                                        ? 'bg-primary-50 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 border-primary-200 dark:border-primary-500/40' 
+                                        : 'bg-slate-100 dark:bg-slate-700/50 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-600/40'
                                 }`}>
                                     {autoUpdate ? (language === 'ar' ? 'مفعّل' : 'Enabled') : (language === 'ar' ? 'متوقف' : 'Disabled')}
                                 </span>
                             </div>
-                            <p className="text-xs text-[#94A3B8] mt-1 max-w-xl leading-relaxed">
+                            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-xl leading-relaxed">
                                 {autoUpdate 
                                     ? (language === 'ar' 
                                         ? 'يتم التحقق وتنزيل التحديثات الرسمية في الخلفية دون مقاطعة عملك، مع تنبيهك عند جاهزيتها للتثبيت بنقرة واحدة.' 
@@ -1102,7 +1102,7 @@ export const SettingsPage = () => {
                         type="button"
                         onClick={() => handleToggleAutoUpdate(!autoUpdate)}
                         className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                            autoUpdate ? 'bg-primary-600' : 'bg-slate-700'
+                            autoUpdate ? 'bg-primary-600' : 'bg-slate-300 dark:bg-slate-700'
                         }`}
                         title={autoUpdate ? 'إيقاف التحديث التلقائي' : 'تفعيل التحديث التلقائي'}
                     >
@@ -1116,17 +1116,17 @@ export const SettingsPage = () => {
             </Card>
 
             {/* بطاقة التحديثات النظيفة والمحدثة */}
-            <Card className="border border-white/5 bg-[#161B26] p-6 rounded-2xl shadow-sm">
-                <div className="flex flex-wrap justify-between items-center gap-4 mb-6 pb-5 border-b border-white/5">
+            <Card className="border border-slate-200 dark:border-slate-700/70 bg-white dark:bg-slate-900/90 p-6 rounded-2xl shadow-sm">
+                <div className="flex flex-wrap justify-between items-center gap-4 mb-6 pb-5 border-b border-slate-200 dark:border-slate-700/60">
                     <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-2xl bg-primary-500/10 border border-primary-500/20 text-primary-400 flex items-center justify-center shadow-sm">
+                        <div className="w-12 h-12 rounded-2xl bg-primary-500/10 border border-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center shadow-sm">
                             <RefreshCw size={24} />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-white flex items-center gap-2">
+                            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                                 <span>{language === 'ar' ? 'تحديثات نظام فلير وان (Flare One)' : 'Flare One System Updates'}</span>
                             </h3>
-                            <p className="text-xs text-[#94A3B8] mt-0.5">
+                            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                                 {language === 'ar' 
                                     ? 'التحقق السريع من توفر ميزات وتحسينات جديدة' 
                                     : 'Check for latest features and enhancements'}
@@ -1134,17 +1134,17 @@ export const SettingsPage = () => {
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#1E293B] border border-white/5">
-                        <span className="text-xs text-[#94A3B8] font-medium">{language === 'ar' ? 'الإصدار الحالي:' : 'Current Version:'}</span>
-                        <span className="font-mono font-bold text-primary-300 text-sm">
+                    <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                        <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">{language === 'ar' ? 'الإصدار الحالي:' : 'Current Version:'}</span>
+                        <span className="font-mono font-bold text-primary-700 dark:text-primary-300 text-sm">
                             v{appVersion}
                         </span>
                     </div>
                 </div>
 
                 {/* زر الفحص والحالة */}
-                <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-[#1E293B]/60 border border-white/5 mb-5">
-                    <div className="text-xs text-[#94A3B8]">
+                <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/60 mb-5">
+                    <div className="text-xs text-slate-600 dark:text-slate-400">
                         {language === 'ar' 
                             ? 'اضغط على زر التحقق لمعرفة ما إذا كان هناك إصدار جديد متوفر للتطبيق.' 
                             : 'Click to check if a new version is available.'}
@@ -1164,14 +1164,14 @@ export const SettingsPage = () => {
                 {updateResult && (
                     <div className="space-y-4 animate-fade-in">
                         {updateResult.hasUpdate ? (
-                            <div className="p-5 rounded-2xl bg-primary-950/40 border border-primary-500/40 shadow-lg space-y-4">
+                            <div className="p-5 rounded-2xl bg-primary-50/70 dark:bg-primary-950/40 border border-primary-200 dark:border-primary-500/40 shadow-sm space-y-4">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div className="flex items-center gap-2">
-                                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 text-slate-950 ">
+                                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white">
                                             {language === 'ar' ? 'إصدار جديد' : 'New Update'}
                                         </span>
-                                        <h4 className="text-lg font-bold text-white">{updateResult.releaseName}</h4>
-                                        <span className="px-2.5 py-0.5 rounded-lg bg-primary-900/80 border border-primary-400 text-primary-200 font-mono text-xs font-bold">
+                                        <h4 className="text-lg font-bold text-slate-900 dark:text-white">{updateResult.releaseName}</h4>
+                                        <span className="px-2.5 py-0.5 rounded-lg bg-primary-100 dark:bg-primary-900/80 border border-primary-300 dark:border-primary-400 text-primary-800 dark:text-primary-200 font-mono text-xs font-bold">
                                             v{updateResult.latestVersion}
                                         </span>
                                     </div>
@@ -1179,10 +1179,10 @@ export const SettingsPage = () => {
 
                                 {/* شارة تخطي الإصدارات الوسيطة لتوفير باقة الإنترنت */}
                                 {updateResult.skippedVersions && updateResult.skippedVersions.length > 0 && (
-                                    <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex items-start gap-2.5 text-xs text-rose-200">
-                                        <Shield size={16} className="text-rose-400 shrink-0 mt-0.5" />
+                                    <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200">
+                                        <Shield size={16} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                                         <div className="leading-relaxed">
-                                            <span className="font-bold text-rose-300 block mb-0.5">
+                                            <span className="font-bold text-rose-700 dark:text-rose-300 block mb-0.5">
                                                 {language === 'ar' ? 'ميزة توفير استهلاك الإنترنت والأمان:' : 'Bandwidth Saver & Safety:'}
                                             </span>
                                             {language === 'ar' 
@@ -1194,20 +1194,20 @@ export const SettingsPage = () => {
 
                                 {/* سجل التغييرات */}
                                 {updateResult.releaseNotes && (
-                                    <div className="p-3.5 rounded-xl bg-slate-900/80 border border-white/5 text-xs text-slate-300 space-y-1 max-h-48 overflow-y-auto">
-                                        <p className="font-bold text-slate-400 mb-1">{language === 'ar' ? 'المميزات والتغييرات في هذا التحديث:' : 'Changelog:'}</p>
+                                    <div className="p-3.5 rounded-xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 space-y-1 max-h-48 overflow-y-auto">
+                                        <p className="font-bold text-slate-600 dark:text-slate-400 mb-1">{language === 'ar' ? 'المميزات والتغييرات في هذا التحديث:' : 'Changelog:'}</p>
                                         <pre className="font-sans whitespace-pre-wrap leading-relaxed">{updateResult.releaseNotes}</pre>
                                     </div>
                                 )}
 
                                 {/* شريط التقدم عند التنزيل */}
                                 {updateDownloading && (
-                                    <div className="space-y-2 p-3 rounded-xl bg-slate-900/60 border border-primary-500/30">
-                                        <div className="flex justify-between text-xs font-bold text-primary-300">
+                                    <div className="space-y-2 p-3 rounded-xl bg-white dark:bg-slate-900/60 border border-primary-300 dark:border-primary-500/30">
+                                        <div className="flex justify-between text-xs font-bold text-primary-700 dark:text-primary-300">
                                             <span>{language === 'ar' ? 'جارٍ تنزيل وتجهيز التحديث...' : 'Downloading update...'}</span>
                                             <span>{downloadPercent}%</span>
                                         </div>
-                                        <div className="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                                        <div className="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-300 dark:border-slate-700">
                                             <div 
                                                 className="h-full bg-emerald-500 rounded-full transition-all duration-300"
                                                 style={{ width: `${downloadPercent}%` }}
@@ -1685,15 +1685,15 @@ export const SettingsPage = () => {
                     <button
                         type="button"
                         onClick={() => setShowCustomizeNotificationsModal(true)}
-                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-bold border border-slate-700 hover:border-slate-600 shadow-sm transition-all cursor-pointer active:scale-95"
+                        className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-bold border border-slate-200 dark:border-slate-700 shadow-xs transition-all cursor-pointer active:scale-95"
                     >
-                        <Bell size={15} className="text-slate-300" />
+                        <Bell size={15} className="text-primary-600 dark:text-slate-300" />
                         <span>{language === 'ar' ? 'تخصيص الإشعارات' : 'Customize Notifications'}</span>
                     </button>
                 </div>
 
                 {/* أزرار الحفظ وتجربة الخدمات */}
-                <div className="mt-5 pt-4 border-t border-slate-700/60 space-y-3">
+                <div className="mt-5 pt-4 border-t border-slate-200 dark:border-slate-700/60 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <button
                             type="button"
@@ -1916,22 +1916,22 @@ export const SettingsPage = () => {
     // =========================================================================
     const renderSecurity = () => (
         <div className="space-y-6 animate-fade-in">
-            {/* بطاقة مركز النسخ الاحتياطي - تصميم هادئ ومختصر وواضح */}
-            <Card className="border border-slate-700/80 bg-slate-900/60 dark:bg-slate-900/80 backdrop-blur-md">
+            {/* بطاقة مركز النسخ الاحتياطي - متوافقة بالكامل مع الوضعين الفاتح والليلي */}
+            <Card className="border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/80">
                 {/* الرأس: عنوان مختصر + زر نسخ فوري وزر تحديث */}
-                <div className="flex flex-wrap justify-between items-center gap-3 mb-4 pb-3 border-b border-slate-700/60">
+                <div className="flex flex-wrap justify-between items-center gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-slate-700/60">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-slate-800 text-slate-200 border border-slate-700 flex items-center justify-center shadow-sm shrink-0">
-                            <BackupIcon size={20} className="text-slate-200" />
+                        <div className="w-10 h-10 rounded-xl bg-primary-50 dark:bg-slate-800 text-primary-600 dark:text-slate-200 border border-primary-200 dark:border-slate-700 flex items-center justify-center shadow-xs shrink-0">
+                            <BackupIcon size={20} className="text-primary-600 dark:text-slate-200" />
                         </div>
                         <div>
-                            <h3 className="text-base font-bold text-white flex items-center gap-2">
+                            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                                 <span>{language === 'ar' ? 'النسخ الاحتياطي' : 'Backups'}</span>
-                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950/70 text-emerald-400 border border-emerald-500/30">
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30">
                                     {language === 'ar' ? 'نشط' : 'Active'}
                                 </span>
                             </h3>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-slate-500 dark:text-slate-400">
                                 {language === 'ar'
                                     ? `حفظ بيانات المتجر في مجلد Backup وإرسالها إلى ${emailConfig.emailTo || 'البريد'}`
                                     : 'Save shop data to Backup folder and manager email'}
@@ -1944,7 +1944,7 @@ export const SettingsPage = () => {
                             type="button"
                             onClick={handleCreateBackupNow}
                             disabled={backupBusy}
-                            className="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs shadow-sm transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-2"
+                            className="px-4 py-2 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-sm transition-all active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-2"
                         >
                             <Save size={14} className="shrink-0" />
                             <span>{backupBusy ? (language === 'ar' ? 'جارٍ النسخ...' : 'Backing up...') : (language === 'ar' ? 'نسخ احتياطي الآن' : 'Backup Now')}</span>
@@ -1953,7 +1953,7 @@ export const SettingsPage = () => {
                             type="button"
                             onClick={fetchBackupFiles}
                             disabled={isLoadingBackups}
-                            className="p-2 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-all cursor-pointer"
+                            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
                             title={language === 'ar' ? 'تحديث القائمة' : 'Refresh'}
                         >
                             <RefreshCw size={14} className={isLoadingBackups ? 'animate-spin' : ''} />
@@ -1962,18 +1962,18 @@ export const SettingsPage = () => {
                 </div>
 
                 {/* خيارات النسخ التلقائي - سطرين أنيقين وموجزين */}
-                <div className="space-y-2 mb-4">
-                    <label className="flex items-center justify-between p-3 rounded-xl border border-slate-700/60 bg-slate-800/40 hover:bg-slate-800/60 transition-colors cursor-pointer">
+                <div className="space-y-2.5 mb-4">
+                    <label className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer">
                         <div className="flex items-center gap-3">
-                            <Clock size={16} className="text-slate-400 shrink-0" />
+                            <Clock size={16} className="text-primary-600 dark:text-slate-400 shrink-0" />
                             <div>
-                                <div className="text-xs font-bold text-white">
+                                <div className="text-xs font-bold text-slate-900 dark:text-white">
                                     {language === 'ar' ? 'نسخ تلقائي مجدول (يومياً 12:00 ليلاً ومحلياً كل 6 ساعات)' : 'Scheduled Backup (Daily 12:00 AM + 6h local)'}
                                 </div>
-                                <div className="text-[11px] text-slate-400">
+                                <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                                     {language === 'ar' ? 'إرسال نسخة للبريد وحفظ محلي مع الاحتفاظ بآخر نسختين' : 'Email & local backup keeping latest 2 copies'}
                                     {state.settings?.lastLocalBackupTime && (
-                                        <span className="ms-2 text-slate-500 font-mono">
+                                        <span className="ms-2 text-slate-500 dark:text-slate-400 font-mono">
                                             (آخر نسخة: {new Date(state.settings.lastLocalBackupTime).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' })})
                                         </span>
                                     )}
@@ -1990,14 +1990,14 @@ export const SettingsPage = () => {
                         />
                     </label>
 
-                    <label className="flex items-center justify-between p-3 rounded-xl border border-slate-700/60 bg-slate-800/40 hover:bg-slate-800/60 transition-colors cursor-pointer">
+                    <label className="flex items-center justify-between p-3.5 rounded-xl border border-slate-200 dark:border-slate-700/60 bg-slate-50 dark:bg-slate-800/40 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors cursor-pointer">
                         <div className="flex items-center gap-3">
-                            <Lock size={16} className="text-slate-400 shrink-0" />
+                            <Lock size={16} className="text-primary-600 dark:text-slate-400 shrink-0" />
                             <div>
-                                <div className="text-xs font-bold text-white">
+                                <div className="text-xs font-bold text-slate-900 dark:text-white">
                                     {language === 'ar' ? 'نسخ تلقائي عند إقفال الوردية' : 'Backup on Shift Closing'}
                                 </div>
-                                <div className="text-[11px] text-slate-400">
+                                <div className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">
                                     {language === 'ar' ? 'حفظ نسخة وإرسالها للمدير مع تقرير اليومية' : 'Save and email backup with the closing report'}
                                 </div>
                             </div>
@@ -2014,7 +2014,7 @@ export const SettingsPage = () => {
                 </div>
 
                 {/* أزرار الإجراءات اليدوية السريعة */}
-                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-700/60 text-xs">
+                <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-200 dark:border-slate-700/60 text-xs">
                     <button
                         type="button"
                         onClick={() => {
@@ -2046,9 +2046,9 @@ export const SettingsPage = () => {
                             downloadAnchorNode.remove();
                             addToast(t('backup_created'), 'success');
                         }}
-                        className="px-3 py-2 border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-3.5 py-2 border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                     >
-                        <FileText size={14} className="text-slate-400" />
+                        <FileText size={14} className="text-slate-500 dark:text-slate-400" />
                         <span>{language === 'ar' ? 'تنزيل ملف JSON' : 'Download JSON'}</span>
                     </button>
 
@@ -2063,9 +2063,9 @@ export const SettingsPage = () => {
                     <button
                         type="button"
                         onClick={handleTriggerFileRestore}
-                        className="px-3 py-2 border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-3.5 py-2 border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                     >
-                        <Package size={14} className="text-slate-400 shrink-0" />
+                        <Package size={14} className="text-slate-500 dark:text-slate-400 shrink-0" />
                         <span>{language === 'ar' ? 'استعادة ملف' : 'Restore File'}</span>
                     </button>
                 </div>
@@ -2085,7 +2085,7 @@ export const SettingsPage = () => {
                             </p>
                         </div>
                     </div>
-                    <span className="text-xs font-bold text-slate-300 bg-slate-800 border border-slate-700 px-3 py-1.5 rounded-xl shadow-xs">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl shadow-xs">
                         {backupFiles.length} {language === 'ar' ? 'نسخ محفوظة' : 'backups'}
                     </span>
                 </div>

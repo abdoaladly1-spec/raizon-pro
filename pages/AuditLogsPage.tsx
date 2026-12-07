@@ -250,7 +250,7 @@ export const AuditLogs = () => {
             <button
               type="button"
               onClick={() => setActiveTab('suspicious')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'suspicious' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'suspicious' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
             >
               <AlertTriangle size={14} />
               <span>{language === 'ar' ? 'العمليات الحساسة والمشبوهة' : 'Suspicious Logs'}</span>
@@ -258,7 +258,7 @@ export const AuditLogs = () => {
             <button
               type="button"
               onClick={() => setActiveTab('all')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'all' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'all' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'}`}
             >
               <FileText size={14} />
               <span>{language === 'ar' ? 'جميع سجلات النظام' : 'All System Logs'}</span>
@@ -271,55 +271,55 @@ export const AuditLogs = () => {
       {activeTab === 'suspicious' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-fade-in">
           {/* 1. الفواتير الملغاة */}
-          <div className="p-4 rounded-2xl bg-slate-900/80 border border-rose-500/30 shadow-sm relative overflow-hidden">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/80 border border-rose-200 dark:border-rose-500/30 shadow-sm relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400">{language === 'ar' ? 'الفواتير الملغاة' : 'Voided Invoices'}</span>
-              <span className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm font-bold"><XCircle size={16} /></span>
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{language === 'ar' ? 'الفواتير الملغاة' : 'Voided Invoices'}</span>
+              <span className="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm font-bold"><XCircle size={16} /></span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-rose-400">{metrics.voidCount}</span>
-              <span className="text-xs font-bold text-slate-400">({formatNumber(metrics.voidTotal)} {t('egp')})</span>
+              <span className="text-2xl font-bold text-rose-600 dark:text-rose-400">{metrics.voidCount}</span>
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">({formatNumber(metrics.voidTotal)} {t('egp')})</span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">{language === 'ar' ? 'إجمالي الفواتير التي قام الكاشير بإلغائها' : 'Invoices voided after creation'}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{language === 'ar' ? 'إجمالي الفواتير التي قام الكاشير بإلغائها' : 'Invoices voided after creation'}</p>
           </div>
 
           {/* 2. المرتجعات المالية */}
-          <div className="p-4 rounded-2xl bg-slate-900/80 border border-rose-500/30 shadow-sm relative overflow-hidden">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/80 border border-rose-200 dark:border-rose-500/30 shadow-sm relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400">{language === 'ar' ? 'المرتجعات المالية' : 'Refunds'}</span>
-              <span className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-sm font-bold"><RefreshCw size={16} /></span>
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{language === 'ar' ? 'المرتجعات المالية' : 'Refunds'}</span>
+              <span className="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center text-sm font-bold"><RefreshCw size={16} /></span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-rose-400">{metrics.returnsCount}</span>
-              <span className="text-xs font-bold text-slate-400">({formatNumber(metrics.returnsTotal)} {t('egp')})</span>
+              <span className="text-2xl font-bold text-rose-600 dark:text-rose-400">{metrics.returnsCount}</span>
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">({formatNumber(metrics.returnsTotal)} {t('egp')})</span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">{language === 'ar' ? 'إجمالي المبالغ المستردة للعملاء' : 'Total money refunded to clients'}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{language === 'ar' ? 'إجمالي المبالغ المستردة للعملاء' : 'Total money refunded to clients'}</p>
           </div>
 
           {/* 3. مسحوبات الدرج اليدوية */}
-          <div className="p-4 rounded-2xl bg-slate-900/80 border border-blue-500/30 shadow-sm relative overflow-hidden">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/80 border border-blue-200 dark:border-blue-500/30 shadow-sm relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400">{language === 'ar' ? 'مسحوبات الدرج اليدوية' : 'Drawer Withdrawals'}</span>
-              <span className="w-8 h-8 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-sm font-bold"><Wallet size={16} /></span>
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{language === 'ar' ? 'مسحوبات الدرج اليدوية' : 'Drawer Withdrawals'}</span>
+              <span className="w-8 h-8 rounded-xl bg-blue-100 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 flex items-center justify-center text-sm font-bold"><Wallet size={16} /></span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-blue-400">{metrics.withdrawalsCount}</span>
-              <span className="text-xs font-bold text-slate-400">({formatNumber(metrics.withdrawalsTotal)} {t('egp')})</span>
+              <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">{metrics.withdrawalsCount}</span>
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">({formatNumber(metrics.withdrawalsTotal)} {t('egp')})</span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">{language === 'ar' ? 'سحب نقدية بدون فاتورة أو مصروف رسمي' : 'Manual cash taken out of drawer'}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{language === 'ar' ? 'سحب نقدية بدون فاتورة أو مصروف رسمي' : 'Manual cash taken out of drawer'}</p>
           </div>
 
           {/* 4. عجز الخزينة */}
-          <div className="p-4 rounded-2xl bg-slate-900/80 border border-red-500/30 shadow-sm relative overflow-hidden">
+          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/80 border border-red-200 dark:border-red-500/30 shadow-sm relative overflow-hidden">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-400">{language === 'ar' ? 'عجز التقفيل والوردية' : 'Closing Shortages'}</span>
-              <span className="w-8 h-8 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center text-sm font-bold"><AlertCircle size={16} /></span>
+              <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{language === 'ar' ? 'عجز التقفيل والوردية' : 'Closing Shortages'}</span>
+              <span className="w-8 h-8 rounded-xl bg-red-100 dark:bg-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center text-sm font-bold"><AlertCircle size={16} /></span>
             </div>
             <div className="mt-2 flex items-baseline gap-2">
-              <span className="text-2xl font-bold text-red-400">{metrics.shortagesCount}</span>
-              <span className="text-xs font-bold text-slate-400">({formatNumber(metrics.shortagesTotal)} {t('egp')})</span>
+              <span className="text-2xl font-bold text-red-600 dark:text-red-400">{metrics.shortagesCount}</span>
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400">({formatNumber(metrics.shortagesTotal)} {t('egp')})</span>
             </div>
-            <p className="text-[11px] text-slate-500 mt-1">{language === 'ar' ? 'فارق النقدية الناقصة عند تسليم الوردية' : 'Cash discrepancy at shift close'}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">{language === 'ar' ? 'فارق النقدية الناقصة عند تسليم الوردية' : 'Cash discrepancy at shift close'}</p>
           </div>
         </div>
       )}
@@ -332,7 +332,7 @@ export const AuditLogs = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={language === 'ar' ? 'بحث باسم الكاشير، السبب، أو التفاصيل...' : 'Search cashier, reason or details...'}
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-700 bg-slate-800 text-slate-200 outline-none focus:border-primary-500"
+            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-200 outline-none focus:border-primary-500"
           />
         </div>
 
@@ -341,7 +341,7 @@ export const AuditLogs = () => {
             <select
               value={action}
               onChange={(e) => setAction(e.target.value)}
-              className="px-3 py-2 text-xs rounded-xl border border-slate-700 bg-slate-800 text-slate-200 outline-none"
+              className="px-3 py-2 text-xs rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-200 outline-none"
             >
               <option value="all">{language === 'ar' ? 'جميع أنواع العمليات' : t('all_actions')}</option>
               {actions.map(a => (
@@ -357,8 +357,8 @@ export const AuditLogs = () => {
               type="button"
               onClick={() => exportAuditLogsToCsv(standardLogs)}
               disabled={standardLogs.length === 0}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 hover:border-emerald-500/60 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
-              title={language === 'ar' ? 'تصدير السجل إلى ملف Excel بصيغة CSV المتوافقة مع اللغة العربية' : 'Export audit logs to CSV'}
+              className="px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 bg-emerald-50 dark:bg-slate-800 hover:bg-emerald-100 dark:hover:bg-slate-700 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+              title={language === 'ar' ? 'تصدير السجل إلى ملف Excel' : 'Export audit logs to Excel'}
             >
               <Download size={14} />
               <span>{language === 'ar' ? 'تصدير إلى Excel' : 'Export Excel'}</span>
@@ -369,11 +369,11 @@ export const AuditLogs = () => {
 
       {/* محتوى جدول العمليات المشبوهة */}
       {activeTab === 'suspicious' && (
-        <Card className="border border-slate-700/80 bg-slate-900/90 shadow-sm">
+        <Card className="border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
-                <tr className="border-b border-slate-700/80 text-slate-400 font-bold">
+                <tr className="border-b border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-400 font-bold">
                   <th className="py-3 px-3 w-40 whitespace-nowrap">{language === 'ar' ? 'الوقت والتاريخ' : 'Time'}</th>
                   <th className="py-3 px-3 w-44 whitespace-nowrap">{language === 'ar' ? 'نوع العملية' : 'Activity Type'}</th>
                   <th className="py-3 px-3 w-36 whitespace-nowrap">{language === 'ar' ? 'المستخدم / الكاشير' : 'Cashier / User'}</th>
@@ -381,12 +381,12 @@ export const AuditLogs = () => {
                   <th className="py-3 px-3">{language === 'ar' ? 'السبب والتفاصيل' : 'Reason / Details'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80 font-medium">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 font-medium">
                 {filteredSuspiciousLogs.slice(0, visibleLogsCount).map(item => (
-                  <tr key={item.id} className="hover:bg-slate-800/50 transition-colors">
+                  <tr key={item.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="py-3 px-3 font-mono text-[11px] whitespace-nowrap">
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-slate-300 font-medium">{formatDate(new Date(item.timestamp))}</span>
+                        <span className="text-slate-800 dark:text-slate-300 font-medium">{formatDate(new Date(item.timestamp))}</span>
                         <span className="text-[10px] text-slate-500">{formatTime(new Date(item.timestamp))}</span>
                       </div>
                     </td>
@@ -395,7 +395,7 @@ export const AuditLogs = () => {
                         {language === 'ar' ? item.titleAr : item.titleEn}
                       </span>
                     </td>
-                    <td className="py-3 px-3 whitespace-nowrap font-bold text-slate-200">
+                    <td className="py-3 px-3 whitespace-nowrap font-bold text-slate-900 dark:text-slate-200">
                       <div className="flex items-center gap-1.5">
                         <User size={13} className="text-slate-400 shrink-0" />
                         <span>{item.user}</span>
@@ -403,14 +403,14 @@ export const AuditLogs = () => {
                     </td>
                     <td className="py-3 px-3 font-mono font-bold whitespace-nowrap">
                       {item.amount !== undefined ? (
-                        <span className="text-slate-100">
+                        <span className="text-slate-900 dark:text-slate-100">
                           {formatNumber(item.amount)} {t('egp')}
                         </span>
                       ) : (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-slate-400 dark:text-slate-500">—</span>
                       )}
                     </td>
-                    <td className="py-3 px-3 text-slate-300 leading-relaxed font-sans">
+                    <td className="py-3 px-3 text-slate-700 dark:text-slate-300 leading-relaxed font-sans">
                       {item.reason}
                     </td>
                   </tr>
@@ -425,11 +425,11 @@ export const AuditLogs = () => {
               </tbody>
             </table>
             {filteredSuspiciousLogs.length > visibleLogsCount && (
-              <div className="p-3 text-center border-t border-slate-800/80">
+              <div className="p-3 text-center border-t border-slate-200 dark:border-slate-800/80">
                 <button
                   type="button"
                   onClick={() => setVisibleLogsCount(v => v + 60)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
                 >
                   {language === 'ar'
                     ? `عرض المزيد (${filteredSuspiciousLogs.length - visibleLogsCount} سجل متبقٍ)`
@@ -443,27 +443,27 @@ export const AuditLogs = () => {
 
       {/* محتوى جدول السجلات العادية */}
       {activeTab === 'all' && (
-        <Card className="border border-slate-700/80 bg-slate-900/90 shadow-sm">
+        <Card className="border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900/90 shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <thead>
-                <tr className="border-b border-slate-700/80 text-slate-400 font-bold">
+                <tr className="border-b border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-400 font-bold">
                   <th className="py-3 px-3 w-40 whitespace-nowrap">{language === 'ar' ? 'الوقت والتاريخ' : t('time')}</th>
                   <th className="py-3 px-3 w-36 whitespace-nowrap">{language === 'ar' ? 'المستخدم / الكاشير' : t('user_header')}</th>
                   <th className="py-3 px-3 w-44 whitespace-nowrap">{language === 'ar' ? 'نوع العملية' : t('action_header')}</th>
                   <th className="py-3 px-3">{language === 'ar' ? 'تفاصيل الإجراء والمبالغ' : t('details_header')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/80 font-medium">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800/80 font-medium">
                 {standardLogs.slice(0, visibleLogsCount).map(log => (
-                  <tr key={log.id} className="hover:bg-slate-800/50 transition-colors">
+                  <tr key={log.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                     <td className="py-3 px-3 font-mono text-[11px] whitespace-nowrap">
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-slate-300 font-medium">{formatDate(new Date(log.timestamp))}</span>
+                        <span className="text-slate-800 dark:text-slate-300 font-medium">{formatDate(new Date(log.timestamp))}</span>
                         <span className="text-[10px] text-slate-500">{formatTime(new Date(log.timestamp))}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-3 font-bold text-slate-200 whitespace-nowrap">
+                    <td className="py-3 px-3 font-bold text-slate-900 dark:text-slate-200 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <User size={13} className="text-slate-400 shrink-0" />
                         <span>{log.user}</span>
@@ -474,7 +474,7 @@ export const AuditLogs = () => {
                         {language === 'ar' ? log.actionAr : (t(log.action.toLowerCase()) || log.action)}
                       </span>
                     </td>
-                    <td className="py-3 px-3 text-slate-200 leading-relaxed font-sans">
+                    <td className="py-3 px-3 text-slate-700 dark:text-slate-200 leading-relaxed font-sans">
                       {language === 'ar' ? log.detailsAr : log.details}
                     </td>
                   </tr>
@@ -485,11 +485,11 @@ export const AuditLogs = () => {
               </tbody>
             </table>
             {standardLogs.length > visibleLogsCount && (
-              <div className="p-3 text-center border-t border-slate-800/80">
+              <div className="p-3 text-center border-t border-slate-200 dark:border-slate-800/80">
                 <button
                   type="button"
                   onClick={() => setVisibleLogsCount(v => v + 60)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
                 >
                   {language === 'ar'
                     ? `عرض المزيد (${standardLogs.length - visibleLogsCount} سجل متبقٍ)`
