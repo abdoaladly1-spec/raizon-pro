@@ -430,30 +430,7 @@ const MainContent = () => {
     }
   }, [state.settings?.serverUrl, syncStatus.pending, syncStatus.lastError]);
 
-  // ساعة النظام الحية متزامنة بدقة 100% مع ساعة جهاز الكمبيوتر
-  const [systemClock, setSystemClock] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setSystemClock(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const systemClockFormatted = useMemo(() => {
-    const is24h = state?.settings?.timeFormat === '24h';
-    const hours = systemClock.getHours();
-    const minutes = systemClock.getMinutes();
-    const seconds = systemClock.getSeconds();
-    const mStr = minutes < 10 ? `0${minutes}` : `${minutes}`;
-    const sStr = seconds < 10 ? `0${seconds}` : `${seconds}`;
-
-    if (is24h) {
-      const hStr = hours < 10 ? `0${hours}` : `${hours}`;
-      return `${hStr}:${mStr}:${sStr}`;
-    }
-    const ampm = hours >= 12 ? (language === 'ar' ? 'م' : 'PM') : (language === 'ar' ? 'ص' : 'AM');
-    const h12 = hours % 12 || 12;
-    const hStr = h12 < 10 ? `0${h12}` : `${h12}`;
-    return `${hStr}:${mStr}:${sStr} ${ampm}`;
-  }, [systemClock, state?.settings?.timeFormat, language]);
+  // ملاحظة أداء: تم إزالة مؤقت systemClock غير المستخدم الذي كان يعيد رسم التطبيق بالكامل كل ثانية
 
   useEffect(() => onSyncStatus(setSyncStatus), []);
 
@@ -2693,42 +2670,51 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
     const [liveRemainingText, setLiveRemainingText] = useState('');
 
     useEffect(() => {
-        const updateLicenseStatus = async () => {
-            const bridge = window.procashier;
-            if (bridge?.getLicenseStatus) {
-                try {
-                    const st = await bridge.getLicenseStatus();
-                    setLicenseInfo(st);
-                    if (st.isPerpetual) {
-                        setLiveRemainingText('ترخيص دائم مدى الحياة');
-                    } else if (st.expiresAt) {
-                        const diff = Date.parse(st.expiresAt) - Date.now();
-                        if (diff <= 0) {
-                            setLiveRemainingText('انتهت صلاحية الترخيص - يرجى التجديد');
-                        } else {
-                            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-                            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-                            const minutes = Math.floor((diff / (1000 * 60)) % 60);
-                            const seconds = Math.floor((diff / 1000) % 60);
+        let timerId: ReturnType<typeof setInterval> | null = null;
+        let cancelled = false;
 
-                            if (days > 0) {
-                                setLiveRemainingText(`صالح لمدة: ${days} يوم و ${hours} ساعة`);
-                            } else if (hours > 0) {
-                                setLiveRemainingText(`صالح لمدة: ${hours} ساعة و ${minutes} دقيقة`);
-                            } else {
-                                setLiveRemainingText(`صالح لمدة: ${minutes} دقيقة و ${seconds} ثانية`);
-                            }
-                        }
-                    }
-                } catch (e) {
-                    console.error(e);
+        const formatRemaining = (expiresAt: string) => {
+            const diff = Date.parse(expiresAt) - Date.now();
+            if (diff <= 0) return { text: 'انتهت صلاحية الترخيص - يرجى التجديد', fast: false };
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const minutes = Math.floor((diff / (1000 * 60)) % 60);
+            const seconds = Math.floor((diff / 1000) % 60);
+            if (days > 0) return { text: `صالح لمدة: ${days} يوم و ${hours} ساعة`, fast: false };
+            if (hours > 0) return { text: `صالح لمدة: ${hours} ساعة و ${minutes} دقيقة`, fast: false };
+            return { text: `صالح لمدة: ${minutes} دقيقة و ${seconds} ثانية`, fast: true };
+        };
+
+        const initLicenseStatus = async () => {
+            const bridge = window.procashier;
+            if (!bridge?.getLicenseStatus) return;
+            try {
+                const st = await bridge.getLicenseStatus();
+                if (cancelled) return;
+                setLicenseInfo(st);
+                if (st.isPerpetual) {
+                    setLiveRemainingText('ترخيص دائم مدى الحياة');
+                } else if (st.expiresAt) {
+                    const exp = st.expiresAt;
+                    const first = formatRemaining(exp);
+                    setLiveRemainingText(first.text);
+                    // تحديث في الذاكرة فقط (بدون IPC) — كل 60 ثانية للأيام/الساعات وكل ثانية للدقائق الأخيرة
+                    timerId = setInterval(() => {
+                        if (document.hidden) return;
+                        const next = formatRemaining(exp);
+                        setLiveRemainingText(prev => (prev === next.text ? prev : next.text));
+                    }, first.fast ? 1000 : 60000);
                 }
+            } catch (e) {
+                console.error(e);
             }
         };
 
-        updateLicenseStatus();
-        const interval = setInterval(updateLicenseStatus, 1000);
-        return () => clearInterval(interval);
+        initLicenseStatus();
+        return () => {
+            cancelled = true;
+            if (timerId) clearInterval(timerId);
+        };
     }, []);
     const [busy, setBusy] = useState(false);
     const [isFocusedUser, setIsFocusedUser] = useState(false);

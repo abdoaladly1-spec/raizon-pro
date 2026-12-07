@@ -30,7 +30,7 @@ export const LoginMotionShowcase: React.FC<LoginMotionShowcaseProps> = ({ isDark
 
     const W = 400;
     const H = 265;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -630,10 +630,13 @@ export const LoginMotionShowcase: React.FC<LoginMotionShowcaseProps> = ({ isDark
     const LOOP_SEC = 8.6;
     const startTime = performance.now();
     let rafId = 0;
+    let lastFrame = 0;
 
     const render = (now: number) => {
       rafId = requestAnimationFrame(render);
       if (document.hidden) return;
+      if (now - lastFrame < 33) return; // 30fps ثابت لتخفيف استهلاك الأجهزة الضعيفة
+      lastFrame = now;
 
       const dark = isDarkRef.current;
       const t = ((now - startTime) / 1000) % LOOP_SEC;
