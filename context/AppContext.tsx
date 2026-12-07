@@ -2059,10 +2059,41 @@ export const AppProvider = ({ children }: any) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const lastPersistedStateRef = useRef<AppState | null>(null);
+
   const persistStateNow = (targetState: AppState) => {
+      // تخطّي الحفظ المكرر لنفس مرجع الحالة (يمنع إعادة التسلسل المزدوج)
+      if (lastPersistedStateRef.current === targetState) {
+          pendingPersistRef.current = false;
+          return;
+      }
+      lastPersistedStateRef.current = targetState;
+
+      // 1. حفظ القاعدة الكاملة في IndexedDB (سعة ضخمة وغير معطّل للواجهة)
+      if (idbTimerRef.current) window.clearTimeout(idbTimerRef.current);
+      idbTimerRef.current = window.setTimeout(() => {
+          idbSet('appState', targetState);
+      }, 350);
+
+      // 2. التحقق الاستباقي من حجم البيانات لتفادي تجميد localStorage أو QuotaExceededError
+      const isLargeDataset =
+          (targetState.invoices?.length || 0) > 400 ||
+          (targetState.customers?.length || 0) > 600 ||
+          (targetState.auditLogs?.length || 0) > 400 ||
+          (targetState.inventoryHistory?.length || 0) > 500;
+
+      const buildTrimmed = () => ({
+          ...targetState,
+          invoices: (targetState.invoices || []).slice(-300),
+          customers: (targetState.customers || []).slice(-500),
+          items: (targetState.items || []).slice(-500),
+          auditLogs: (targetState.auditLogs || []).slice(-200),
+          inventoryHistory: (targetState.inventoryHistory || []).slice(-300),
+      });
+
       let raw: string | null = null;
       try {
-          raw = JSON.stringify(targetState);
+          raw = JSON.stringify(isLargeDataset ? buildTrimmed() : targetState);
       } catch (e) {
           console.error('Failed to serialize state', e);
           return;
@@ -2072,18 +2103,9 @@ export const AppProvider = ({ children }: any) => {
       try {
           localStorage.setItem('appState', raw);
           lastPersistedRawRef.current = raw;
-      } catch (e) {
-          // تجاوز سعة localStorage (أكثر من 5 ميجابايت): نحفظ نسخة مختصرة في localStorage ونعتمد على IndexedDB للقاعدة الكاملة
+      } catch {
           try {
-              const trimmed = {
-                  ...targetState,
-                  invoices: (targetState.invoices || []).slice(-300),
-                  customers: (targetState.customers || []).slice(-500),
-                  items: (targetState.items || []).slice(-500),
-                  auditLogs: (targetState.auditLogs || []).slice(-200),
-                  inventoryHistory: (targetState.inventoryHistory || []).slice(-300),
-              };
-              const trimmedRaw = JSON.stringify(trimmed);
+              const trimmedRaw = JSON.stringify(buildTrimmed());
               localStorage.setItem('appState', trimmedRaw);
               lastPersistedRawRef.current = trimmedRaw;
               window.dispatchEvent(new CustomEvent('procashier:storage-trimmed'));
@@ -2094,29 +2116,35 @@ export const AppProvider = ({ children }: any) => {
 
       pendingPersistRef.current = false;
 
-      // فوراً إلى أي نافذة/تبويب آخر مفتوح
-      try {
-          syncChannelRef.current?.postMessage(raw);
-      } catch (e) {
-          console.error('Failed to broadcast state', e);
+      // مزامنة التبويبات الأخرى فقط إذا كان الحجم خفيفاً (< 1.5MB) لمنع التهنيج
+      if (raw.length < 1_500_000) {
+          try {
+              syncChannelRef.current?.postMessage(raw);
+          } catch (e) {
+              console.error('Failed to broadcast state', e);
+          }
       }
-
-      // نسخة في IndexedDB (سعة أكبر بكثير تصل لعشرات الجيجابايت) — كتابة مؤجّلة
-      if (idbTimerRef.current) window.clearTimeout(idbTimerRef.current);
-      idbTimerRef.current = window.setTimeout(() => {
-          idbSet('appState', targetState);
-      }, 800);
   };
 
   useEffect(() => {
+      if (lastPersistedStateRef.current === state) return;
       pendingPersistRef.current = true;
-      // تأجيل بسيط (250ms) لتفادي كتابة الحالة كاملة عند كل ضغطة مفتاح
+      let idleId: number | null = null;
+      // تأجيل ذكي (500ms) + تنفيذ في وقت الخمول لمنع أي تقطيع أثناء الكتابة أو التمرير
       const persistTimer = window.setTimeout(() => {
-          persistStateNow(state);
-      }, 250);
+          const ric = (window as any).requestIdleCallback;
+          if (typeof ric === 'function') {
+              idleId = ric(() => persistStateNow(state), { timeout: 1200 });
+          } else {
+              persistStateNow(state);
+          }
+      }, 500);
 
       return () => {
           window.clearTimeout(persistTimer);
+          if (idleId !== null && typeof (window as any).cancelIdleCallback === 'function') {
+              (window as any).cancelIdleCallback(idleId);
+          }
           if (idbTimerRef.current) window.clearTimeout(idbTimerRef.current);
       };
   }, [state]);

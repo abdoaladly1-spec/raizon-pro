@@ -606,6 +606,14 @@ button:hover:not(:disabled) {
   }
 }
 
+/* تسريع رسم الجداول الطويلة تلقائياً عبر المتصفح (Native Virtualization) */
+@media screen {
+  tbody tr {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 56px;
+  }
+}
+
 .animate-pulse-glow {
   animation: none;
 }

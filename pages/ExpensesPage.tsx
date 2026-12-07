@@ -76,6 +76,7 @@ export const ExpensesPage = () => {
     };
 
     const [expenseToDeleteTarget, setExpenseToDeleteTarget] = useState<Expense | null>(null);
+    const [visibleCount, setVisibleCount] = useState(60);
 
     const handleConfirmDelete = () => {
         if (!expenseToDeleteTarget) return;
@@ -680,7 +681,7 @@ export const ExpensesPage = () => {
                                     </td>
                                 </tr>
                             ) : (
-                                displayedExpenses.slice().reverse().map((expense) => {
+                                displayedExpenses.slice().reverse().slice(0, visibleCount).map((expense) => {
                                     const isCash = (expense.method || 'cash') === 'cash';
                                     const isCard = (expense.method || 'cash') === 'card';
                                     return (
@@ -737,6 +738,19 @@ export const ExpensesPage = () => {
                             )}
                         </tbody>
                     </table>
+                    {displayedExpenses.length > visibleCount && (
+                        <div className="p-3 text-center border-t border-slate-800/60">
+                            <button
+                                type="button"
+                                onClick={() => setVisibleCount(c => c + 60)}
+                                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                            >
+                                {language === 'ar'
+                                    ? `عرض المزيد (${displayedExpenses.length - visibleCount} مصروف متبقٍ)`
+                                    : `Load more (${displayedExpenses.length - visibleCount} remaining)`}
+                            </button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Mobile Cards View */}
@@ -746,7 +760,7 @@ export const ExpensesPage = () => {
                             {language === 'ar' ? 'لا توجد مصروفات مسجلة' : 'No expenses recorded'}
                         </div>
                     ) : (
-                        displayedExpenses.slice().reverse().map((expense) => {
+                        displayedExpenses.slice().reverse().slice(0, visibleCount).map((expense) => {
                             const isCash = (expense.method || 'cash') === 'cash';
                             return (
                                 <div key={expense.id} className="p-3 bg-slate-950/60 rounded-2xl border border-slate-800/80 space-y-2">

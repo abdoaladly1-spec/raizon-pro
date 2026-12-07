@@ -59,6 +59,7 @@ export const DebtsPage: React.FC = () => {
 
   // 2. Profile & Ledger Modal
   const [profileCustomer, setProfileCustomer] = useState<Customer | null>(null);
+  const [visibleDebtCount, setVisibleDebtCount] = useState(50);
 
   // 3. Add Debt Modal (تسجيل بيع آجل / مديونية)
   const [showAddDebtModal, setShowAddDebtModal] = useState(false);
@@ -1053,7 +1054,7 @@ export const DebtsPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60 text-slate-800 dark:text-slate-200">
-                  {filteredCustomers.map(c => {
+                  {filteredCustomers.slice(0, visibleDebtCount).map(c => {
                     const balance = c.balance || 0;
                     const limit = c.creditLimit || 0;
                     const status = getCustomerStatus(c);
@@ -1155,11 +1156,22 @@ export const DebtsPage: React.FC = () => {
                   })}
                 </tbody>
               </table>
+              {filteredCustomers.length > visibleDebtCount && (
+                <div className="p-3 text-center border-t border-slate-200 dark:border-slate-700/60">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleDebtCount(v => v + 50)}
+                    className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    عرض المزيد ({filteredCustomers.length - visibleDebtCount} عميل متبقٍ)
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Mobile Cards (شاشات الهواتف والتابلت الصغير) */}
             <div className="md:hidden divide-y divide-white/[0.04] p-3 space-y-3">
-              {filteredCustomers.map(c => {
+              {filteredCustomers.slice(0, visibleDebtCount).map(c => {
                 const balance = c.balance || 0;
                 const status = getCustomerStatus(c);
 

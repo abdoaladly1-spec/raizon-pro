@@ -13,6 +13,7 @@ export const AuditLogs = () => {
   const [activeTab, setActiveTab] = useState<'all' | 'suspicious'>('suspicious');
   const [query, setQuery] = useState('');
   const [action, setAction] = useState('all');
+  const [visibleLogsCount, setVisibleLogsCount] = useState(60);
 
   const actions = useMemo(() => {
     const set = new Set<string>((state.auditLogs || []).map(l => l.action));
@@ -332,7 +333,7 @@ export const AuditLogs = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80 font-medium">
-                {filteredSuspiciousLogs.map(item => (
+                {filteredSuspiciousLogs.slice(0, visibleLogsCount).map(item => (
                   <tr key={item.id} className="hover:bg-slate-800/50 transition-colors">
                     <td className="py-3 px-3 font-mono text-[11px] whitespace-nowrap">
                       <div className="flex flex-col gap-0.5">
@@ -374,6 +375,19 @@ export const AuditLogs = () => {
                 )}
               </tbody>
             </table>
+            {filteredSuspiciousLogs.length > visibleLogsCount && (
+              <div className="p-3 text-center border-t border-slate-800/80">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLogsCount(v => v + 60)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  {language === 'ar'
+                    ? `عرض المزيد (${filteredSuspiciousLogs.length - visibleLogsCount} سجل متبقٍ)`
+                    : `Load more (${filteredSuspiciousLogs.length - visibleLogsCount} remaining)`}
+                </button>
+              </div>
+            )}
           </div>
         </Card>
       )}
@@ -392,7 +406,7 @@ export const AuditLogs = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/80 font-medium">
-                {standardLogs.map(log => (
+                {standardLogs.slice(0, visibleLogsCount).map(log => (
                   <tr key={log.id} className="hover:bg-slate-800/50 transition-colors">
                     <td className="py-3 px-3 font-mono text-[11px] whitespace-nowrap">
                       <div className="flex flex-col gap-0.5">
@@ -421,6 +435,19 @@ export const AuditLogs = () => {
                 )}
               </tbody>
             </table>
+            {standardLogs.length > visibleLogsCount && (
+              <div className="p-3 text-center border-t border-slate-800/80">
+                <button
+                  type="button"
+                  onClick={() => setVisibleLogsCount(v => v + 60)}
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+                >
+                  {language === 'ar'
+                    ? `عرض المزيد (${standardLogs.length - visibleLogsCount} سجل متبقٍ)`
+                    : `Load more (${standardLogs.length - visibleLogsCount} remaining)`}
+                </button>
+              </div>
+            )}
           </div>
         </Card>
       )}
