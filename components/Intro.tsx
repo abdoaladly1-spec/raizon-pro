@@ -3,10 +3,10 @@ import { ArrowLeft } from './Icons';
 import { FLARE_ONE_LOGO_URI } from '../lib/logoData';
 
 const BOOT_STEPS = [
-  { label: 'فحص النظام ...', duration: 900 },
-  { label: 'ربط قاعدة البيانات ...', duration: 850 },
-  { label: 'تجهيز واجهة الكاشير ...', duration: 800 },
-  { label: 'جاهز للعمل ...', duration: 450 },
+  { label: 'فحص النظام ...', duration: 1600 },
+  { label: 'ربط قاعدة البيانات ...', duration: 1500 },
+  { label: 'تجهيز واجهة الكاشير ...', duration: 1400 },
+  { label: 'جاهز للعمل ...', duration: 900 },
 ];
 
 export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
