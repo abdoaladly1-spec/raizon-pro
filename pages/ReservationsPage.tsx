@@ -1417,40 +1417,94 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
     };
 
     const handleExportPDF = () => {
-        const printWindow = window.open('', '', 'width=800,height=600');
-        if (!printWindow) return;
-
-        const tableContent = document.getElementById('reservations-table')?.outerHTML;
-        if (!tableContent) {
-            addToast(t('table_not_found'), 'error');
-            printWindow.close();
+        const printWindow = window.open('', '', 'width=960,height=700');
+        if (!printWindow) {
+            addToast(rtl ? 'يرجى السماح بالنوافذ المنبثقة للطباعة' : 'Please allow popups to print', 'error');
             return;
         }
 
+        const esc = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const activeBranchName = state.locations.find(l => String(l.id) === String(activeLocationId))?.name || state.settings.shopName || 'Flare One';
+
+        const rowsHtml = sortedReservations.map((r, idx) => {
+            const { cleanCustomerName, cleanPhone } = extractCustomerInfo(r);
+            const barberName = getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name);
+            const statusText = r.status === 'confirmed'
+                ? (rtl ? 'مؤكد' : 'Confirmed')
+                : r.status === 'pending'
+                ? (rtl ? 'قيد الانتظار' : 'Pending')
+                : r.status === 'completed'
+                ? (rtl ? 'مكتمل' : 'Completed')
+                : r.status === 'cancelled'
+                ? (rtl ? 'ملغي' : 'Cancelled')
+                : String(r.status || '—');
+
+            return `
+                <tr>
+                    <td class="num">${idx + 1}</td>
+                    <td>${esc(cleanCustomerName || '—')}</td>
+                    <td dir="ltr" class="num">${esc(cleanPhone || '—')}</td>
+                    <td>${esc(barberName || '—')}</td>
+                    <td dir="ltr" class="num">${esc(formatAppointmentTime(r.time))}<br/><span class="sub">${esc(formatAppointmentDate(r.date))}</span></td>
+                    <td class="center">${esc(statusText)}</td>
+                    <td>${esc(r.notes || '—')}</td>
+                </tr>
+            `;
+        }).join('');
+
         const html = `
+            <!doctype html>
             <html dir="${rtl ? 'rtl' : 'ltr'}">
             <head>
-                <title>${t('reservations_list')}</title>
+                <meta charset="utf-8" />
+                <title>${esc(t('reservations_list'))}</title>
                 <style>
-                    @media print {
-                        @page { size: 80mm auto; margin: 0; }
-                        body { margin: 0; padding: 4px; width: 76mm; }
-                    }
+                    @page { size: A4; margin: 7mm; }
                     * { box-sizing: border-box; }
-                    body { font-family: 'Tahoma', 'Cairo', Arial, sans-serif; font-weight: 700; padding: 6px 4px; width: 76mm; margin: 0 auto; color: #000; font-size: 10px; }
-                    table { width: 100%; border-collapse: collapse; margin-top: 8px; border: 1px solid #000; font-size: 9.5px; }
-                    th, td { border: 1px solid #000; padding: 4px 2px; text-align: center; }
-                    th { background-color: #f0f0f0; font-weight: bold; }
-                    h2 { text-align: center; font-size: 13px; font-weight: bold; margin-bottom: 6px; }
-                    .status-confirmed { color: #16a34a; font-weight: bold; }
-                    .status-pending { color: #ca8a04; font-weight: bold; }
-                    .status-cancelled { color: #dc2626; font-weight: bold; }
-                    button { display: none !important; }
+                    body {
+                        font-family: 'Tahoma', 'Cairo', Arial, sans-serif;
+                        font-weight: 700;
+                        padding: 8px;
+                        margin: 0;
+                        color: #000000;
+                        background: #ffffff;
+                        font-size: 13px;
+                        -webkit-print-color-adjust: exact;
+                        print-color-adjust: exact;
+                    }
+                    .header { border-bottom: 2.5px solid #000000; padding-bottom: 10px; margin-bottom: 12px; }
+                    .header h2 { margin: 0; font-size: 20px; font-weight: 800; color: #000000; }
+                    .meta { font-size: 12px; color: #1e293b; margin-top: 4px; font-weight: 700; }
+                    table { width: 100%; border-collapse: collapse; border: 1.5px solid #000000; }
+                    th, td { border: 1px solid #334155; padding: 8px 9px; text-align: ${rtl ? 'right' : 'left'}; color: #000000; font-weight: 700; }
+                    th { background-color: #e2e8f0; font-size: 13px; font-weight: 800; border-bottom: 2px solid #000000; }
+                    tbody tr:nth-child(even) { background-color: #f8fafc; }
+                    .num { font-family: 'Tahoma', Arial, sans-serif; white-space: nowrap; }
+                    .center { text-align: center; }
+                    .sub { font-size: 11px; color: #334155; }
                 </style>
             </head>
             <body>
-                <h2>${t('reservations_list')}</h2>
-                ${tableContent}
+                <div class="header">
+                    <h2>${rtl ? 'تقرير الحجوزات والمواعيد' : 'Reservations Report'} — ${esc(activeBranchName)}</h2>
+                    <div class="meta">${rtl ? 'تاريخ الطباعة:' : 'Printed:'} ${new Date().toLocaleDateString(rtl ? 'ar-EG' : 'en-US')} — ${new Date().toLocaleTimeString(rtl ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true })} • ${rtl ? 'عدد الحجوزات:' : 'Count:'} ${sortedReservations.length}</div>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>${esc(t('customer_name'))}</th>
+                            <th>${rtl ? 'رقم الهاتف' : 'Phone'}</th>
+                            <th>${esc(t('barber'))}</th>
+                            <th>${rtl ? 'الموعد' : 'Appointment'}</th>
+                            <th class="center">${esc(t('status'))}</th>
+                            <th>${rtl ? 'ملاحظات' : 'Notes'}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml || `<tr><td colspan="7" class="center" style="padding:16px;">${rtl ? 'لا توجد حجوزات' : 'No reservations'}</td></tr>`}
+                    </tbody>
+                </table>
             </body>
             </html>
         `;
@@ -1458,8 +1512,10 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         printWindow.document.write(html);
         printWindow.document.close();
         printWindow.onload = () => {
-            try { printWindow.focus(); printWindow.print(); } catch { /* ignore */ }
-            setTimeout(() => { try { printWindow.close(); } catch { /* ignore */ } }, 500);
+            setTimeout(() => {
+                try { printWindow.focus(); printWindow.print(); } catch { /* ignore */ }
+                setTimeout(() => { try { printWindow.close(); } catch { /* ignore */ } }, 600);
+            }, 150);
         };
     };
 
