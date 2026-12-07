@@ -536,7 +536,26 @@ export const SettingsPage = () => {
     const [selectModeBackups, setSelectModeBackups] = useState(false);
     const [selectedBackupFiles, setSelectedBackupFiles] = useState<string[]>([]);
     const [confirmDeleteBackups, setConfirmDeleteBackups] = useState<string[] | null>(null);
+    const [deleteCountdown, setDeleteCountdown] = useState(0);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (!confirmDeleteBackups || confirmDeleteBackups.length === 0) {
+            setDeleteCountdown(0);
+            return;
+        }
+        setDeleteCountdown(5);
+        const timer = window.setInterval(() => {
+            setDeleteCountdown(prev => {
+                if (prev <= 1) {
+                    window.clearInterval(timer);
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => window.clearInterval(timer);
+    }, [confirmDeleteBackups]);
 
     const toggleBackupSelection = (filename: string) => {
         setSelectedBackupFiles(prev =>
@@ -2280,11 +2299,11 @@ export const SettingsPage = () => {
                                                     type="button"
                                                     onClick={() => setConfirmDeleteBackups([bf.filename])}
                                                     disabled={backupBusy}
-                                                    className="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] border border-rose-600 transition-all cursor-pointer inline-flex items-center gap-1 shadow-xs"
-                                                    title={language === 'ar' ? 'حذف النسخة' : 'Delete Backup'}
+                                                    className="p-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 transition-all cursor-pointer inline-flex items-center justify-center shadow-xs"
+                                                    title={language === 'ar' ? 'حذف النسخة نهائياً' : 'Delete Backup Permanently'}
+                                                    aria-label={language === 'ar' ? 'حذف النسخة نهائياً' : 'Delete Backup Permanently'}
                                                 >
-                                                    <Trash2 size={12} className="text-white" />
-                                                    <span>{language === 'ar' ? 'حذف' : 'Delete'}</span>
+                                                    <Trash2 size={14} className="text-white" />
                                                 </button>
                                             </div>
                                         </td>
@@ -2297,20 +2316,58 @@ export const SettingsPage = () => {
                 )}
             </Card>
 
-            <ConfirmModal
-                isOpen={!!confirmDeleteBackups && confirmDeleteBackups.length > 0}
-                title={language === 'ar' ? 'تأكيد حذف النسخ الاحتياطية' : 'Confirm Delete Backups'}
-                message={
-                    confirmDeleteBackups && confirmDeleteBackups.length === 1
-                        ? (language === 'ar' ? `هل أنت متأكد من حذف ملف النسخة الاحتياطية (${confirmDeleteBackups[0]}) نهائياً من مجلد Backup؟` : `Permanently delete ${confirmDeleteBackups[0]}?`)
-                        : (language === 'ar' ? `هل أنت متأكد من حذف (${confirmDeleteBackups?.length || 0}) نسخ احتياطية محددة نهائياً من مجلد Backup؟ لا يمكن التراجع عن هذه العملية.` : `Permanently delete ${confirmDeleteBackups?.length || 0} selected backup files?`)
-                }
-                confirmText={language === 'ar' ? 'نعم، حذف نهائي' : 'Delete Permanently'}
-                cancelText={t('cancel')}
-                variant="danger"
-                onConfirm={() => { if (confirmDeleteBackups) executeDeleteBackups(confirmDeleteBackups); }}
-                onCancel={() => setConfirmDeleteBackups(null)}
-            />
+            {!!confirmDeleteBackups && confirmDeleteBackups.length > 0 && (
+                <ModalShell
+                    title={language === 'ar' ? 'تحذير: حذف النسخ الاحتياطية نهائياً' : 'Warning: Permanent Backup Deletion'}
+                    onClose={() => setConfirmDeleteBackups(null)}
+                    maxWidth="max-w-md"
+                >
+                    <div className="space-y-4 text-right" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+                        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-500/40 flex items-start gap-3">
+                            <AlertTriangle size={22} className="text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+                            <div className="space-y-1.5 text-xs leading-relaxed">
+                                <p className="font-black text-rose-800 dark:text-rose-200">
+                                    {confirmDeleteBackups.length === 1
+                                        ? (language === 'ar'
+                                            ? `أنت على وشك حذف النسخة الاحتياطية (${confirmDeleteBackups[0]}) نهائياً من الجهاز.`
+                                            : `You are about to permanently delete (${confirmDeleteBackups[0]}).`)
+                                        : (language === 'ar'
+                                            ? `أنت على وشك حذف (${confirmDeleteBackups.length}) نسخ احتياطية محددة نهائياً من الجهاز.`
+                                            : `You are about to permanently delete (${confirmDeleteBackups.length}) selected backup files.`)}
+                                </p>
+                                <p className="text-rose-700 dark:text-rose-300 font-semibold">
+                                    {language === 'ar'
+                                        ? 'تنبيه هام: هذه العملية لا يمكن التراجع عنها، ولن تتمكن من استعادة البيانات من هذه الملفات بعد الحذف.'
+                                        : 'Important: This action cannot be undone and deleted backup files cannot be recovered.'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-700/70">
+                            <button
+                                type="button"
+                                onClick={() => setConfirmDeleteBackups(null)}
+                                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs cursor-pointer transition-colors"
+                            >
+                                {t('cancel')}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={deleteCountdown > 0 || backupBusy}
+                                onClick={() => executeDeleteBackups(confirmDeleteBackups)}
+                                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-all disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+                            >
+                                <Trash2 size={14} />
+                                <span>
+                                    {deleteCountdown > 0
+                                        ? (language === 'ar' ? `تأكيد الحذف بعد (${deleteCountdown} ث)` : `Confirm Delete (${deleteCountdown}s)`)
+                                        : (language === 'ar' ? 'نعم، حذف نهائي' : 'Yes, Delete Permanently')}
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </ModalShell>
+            )}
 
         </div>
     );
