@@ -3256,10 +3256,14 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                                 : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 shadow-sm'
                             }`}
                           >
-                            <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black ${
-                              isSelected ? 'bg-emerald-500 text-white' : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-700'
+                            <span className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 ${
+                              u.role === 'admin'
+                                ? 'bg-amber-400/20 text-amber-500 border border-amber-400/50'
+                                : isSelected
+                                ? 'bg-emerald-500 text-white'
+                                : isDark ? 'bg-slate-700 text-slate-300' : 'bg-slate-200 text-slate-700'
                             }`}>
-                              {(u.name || u.username).charAt(0).toUpperCase()}
+                              <User size={12} />
                             </span>
                             <span className="truncate max-w-[110px]">{u.name || u.username}</span>
                           </button>
@@ -3387,30 +3391,22 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                                         width:26, 
                                         height:26, 
                                         borderRadius:8, 
-                                        background: uStyle.isAdmin ? 'rgba(16,185,129,0.14)' : (isDark ? 'rgba(148,163,184,0.12)' : '#f1f5f9'),
+                                        background: uStyle.isAdmin ? 'rgba(234,179,8,0.16)' : (isDark ? 'rgba(148,163,184,0.12)' : '#f1f5f9'),
                                         display:'flex', 
                                         alignItems:'center', 
                                         justifyContent:'center', 
-                                        fontSize:11, 
-                                        fontWeight:800, 
                                         color: uStyle.isAdmin ? '#eab308' : (isDark ? '#cbd5e1' : '#475569'), 
                                         flexShrink:0,
-                                        border: uStyle.isAdmin ? '1px solid rgba(234,179,8,0.35)' : (isDark ? '1px solid rgba(148,163,184,0.2)' : '1px solid #e2e8f0'),
+                                        border: uStyle.isAdmin ? '1px solid rgba(234,179,8,0.45)' : (isDark ? '1px solid rgba(148,163,184,0.2)' : '1px solid #e2e8f0'),
                                       }}>
-                                        {(u.name||u.username).charAt(0).toUpperCase()}
+                                        <User size={14} />
                                       </div>
                                       <div>
                                         <div style={{ fontSize:11.5, fontWeight:700, color: isDark ? '#f1f5f9' : '#0f172a', display:'flex', alignItems:'center', gap:6 }}>
                                           <span>{u.name||u.username}</span>
-                                          {uStyle.isAdmin ? (
-                                            <span style={{ fontSize:9.5, fontWeight:700, padding:'1px 6px', borderRadius:6, background: 'rgba(234,179,8,0.14)', color: '#eab308', border: '1px solid rgba(234,179,8,0.3)' }}>
-                                              مدير النظام
-                                            </span>
-                                          ) : (
-                                            <span style={{ fontSize:9.5, fontWeight:700, padding:'1px 6px', borderRadius:6, background: isDark ? 'rgba(148,163,184,0.12)' : '#f1f5f9', color: isDark ? '#94a3b8' : '#475569', border: isDark ? '1px solid rgba(148,163,184,0.2)' : '1px solid #e2e8f0' }}>
-                                              {uStyle.label}
-                                            </span>
-                                          )}
+                                          <span style={{ fontSize:9.5, fontWeight:700, padding:'1px 6px', borderRadius:6, background: isDark ? 'rgba(148,163,184,0.12)' : '#f1f5f9', color: isDark ? '#cbd5e1' : '#475569', border: isDark ? '1px solid rgba(148,163,184,0.2)' : '1px solid #e2e8f0' }}>
+                                            {uStyle.isAdmin ? 'مدير النظام' : uStyle.label}
+                                          </span>
                                         </div>
                                         <div dir="ltr" style={{ fontSize:10, color: isDark ? '#64748b' : '#64748b', fontFamily:'monospace', textAlign:'right' }}>@{u.username}</div>
                                       </div>

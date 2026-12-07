@@ -1066,7 +1066,7 @@ export const DebtsPage: React.FC = () => {
                         <td className="py-3.5 px-4">
                           <div className="flex items-center gap-3">
                             <div className="w-10 h-10 rounded-xl bg-primary-500/10 border border-primary-500/20 text-primary-600 dark:text-primary-400 font-bold flex items-center justify-center text-xs shrink-0">
-                              {getInitials(c.name)}
+                              <User size={16} />
                             </div>
                             <div>
                               <div className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
@@ -1180,7 +1180,7 @@ export const DebtsPage: React.FC = () => {
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5">
                         <div className="w-10 h-10 rounded-xl bg-primary-500/20 border border-slate-300 dark:border-slate-600/80 text-white font-bold flex items-center justify-center text-xs shadow-sm">
-                          {getInitials(c.name)}
+                          <User size={16} />
                         </div>
                         <div>
                           <h4 className="font-bold text-sm text-slate-900 dark:text-white">{c.name}</h4>
@@ -1426,7 +1426,7 @@ export const DebtsPage: React.FC = () => {
             <div className="p-4 rounded-2xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div className="flex items-center gap-3.5">
                 <div className="w-12 h-12 rounded-xl bg-primary-600 text-white font-bold text-base flex items-center justify-center shrink-0">
-                  {getInitials(profileCustomer.name)}
+                  <User size={22} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -1761,7 +1761,7 @@ export const DebtsPage: React.FC = () => {
                         >
                           <div className="flex items-center gap-2">
                             <div className="w-7 h-7 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-300 font-bold text-xs">
-                              {getInitials(c.name)}
+                              <User size={16} />
                             </div>
                             <div>
                               <span className="font-bold block">{c.name}</span>

@@ -619,8 +619,12 @@ export const StaffPage = () => {
                                     <ArrowLeft size={18} className={isAr ? 'rotate-180' : ''} />
                                 </button>
 
-                                <div className="w-12 h-12 rounded-2xl bg-primary-500/15 border border-primary-500/30 text-primary-600 dark:text-primary-300 font-bold text-xl flex items-center justify-center shrink-0">
-                                    {selectedStaff.name.charAt(0).toUpperCase()}
+                                <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${
+                                    selectedStaff.role === 'Manager'
+                                        ? 'bg-amber-400/20 border-amber-400/50 text-amber-600 dark:text-amber-400'
+                                        : 'bg-primary-500/15 border-primary-500/30 text-primary-600 dark:text-primary-300'
+                                }`}>
+                                    <User size={24} />
                                 </div>
 
                                 <div>
@@ -1544,8 +1548,12 @@ export const StaffPage = () => {
                                             {/* رأس الكارت: الأفاتار، الاسم، المسمى، وأدوات الإدارة السريعة */}
                                             <div className="flex items-start justify-between gap-2.5">
                                                 <div className="flex items-center gap-3 min-w-0">
-                                                    <div className="w-12 h-12 rounded-2xl bg-primary-500/12 border border-primary-500/25 text-primary-600 dark:text-primary-400 font-black text-lg flex items-center justify-center shrink-0">
-                                                        {staff.name.charAt(0).toUpperCase()}
+                                                    <div className={`w-12 h-12 rounded-2xl border flex items-center justify-center shrink-0 ${
+                                                        staff.role === 'Manager'
+                                                            ? 'bg-amber-400/20 border-amber-400/50 text-amber-600 dark:text-amber-400'
+                                                            : 'bg-primary-500/12 border-primary-500/25 text-primary-600 dark:text-primary-400'
+                                                    }`}>
+                                                        <User size={22} />
                                                     </div>
 
                                                     <div className="min-w-0">
@@ -1806,8 +1814,12 @@ export const StaffPage = () => {
                                                     <td className="py-3.5 px-3 text-center font-mono text-slate-400 text-[11px]">{idx + 1}</td>
                                                     <td className="py-3.5 px-3">
                                                         <div className="flex items-center gap-2.5">
-                                                            <div className="w-8 h-8 rounded-xl bg-primary-500/10 border border-primary-500/20 text-primary-600 dark:text-primary-400 font-bold text-xs flex items-center justify-center shrink-0">
-                                                                {staff.name.charAt(0).toUpperCase()}
+                                                            <div className={`w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 ${
+                                                                staff.role === 'Manager'
+                                                                    ? 'bg-amber-400/20 border-amber-400/50 text-amber-600 dark:text-amber-400'
+                                                                    : 'bg-primary-500/10 border-primary-500/20 text-primary-600 dark:text-primary-400'
+                                                            }`}>
+                                                                <User size={15} />
                                                             </div>
                                                             <div className="min-w-0">
                                                                 <div className="font-bold text-slate-900 dark:text-slate-100 text-xs truncate">

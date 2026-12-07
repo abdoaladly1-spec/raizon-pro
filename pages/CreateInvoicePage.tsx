@@ -1655,8 +1655,8 @@ export const CreateInvoice = ({ onClose }: any) => {
                                 className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 hover:border-emerald-500 text-right transition-all group shrink-0 cursor-pointer shadow-2xs hover:shadow-xs active:scale-95"
                                 title={language === 'ar' ? `تحميل موعد ${cleanName}` : `Load ${cleanName}`}
                             >
-                                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-black text-xs shrink-0 group-hover:scale-105 transition-transform">
-                                    {cleanName.charAt(0)}
+                                <div className="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                                    <User size={16} />
                                 </div>
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2">
@@ -1850,8 +1850,8 @@ export const CreateInvoice = ({ onClose }: any) => {
                                      className="p-2.5 hover:bg-primary-50 dark:hover:bg-primary-950/40 cursor-pointer flex items-center justify-between text-xs transition-colors"
                                  >
                                      <div className="flex items-center gap-2.5">
-                                         <div className="w-7 h-7 rounded-lg bg-primary-500/10 text-primary-500 flex items-center justify-center font-bold text-xs shrink-0">
-                                             {cust.name.slice(0, 1)}
+                                         <div className="w-7 h-7 rounded-lg bg-primary-500/10 text-primary-500 flex items-center justify-center shrink-0">
+                                             <User size={14} />
                                          </div>
                                          <div>
                                              <span className="font-bold text-slate-800 dark:text-slate-100 block">{cust.name}</span>

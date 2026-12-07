@@ -5,7 +5,7 @@ import { exportToCSV } from '../lib/exportUtils';
 import { 
   Plus, Search, Settings, Trash2, Package, Truck, Phone, MessageSquare, 
   Info, ArrowLeft, ArrowRight, Check, X, Printer, Clock, DollarSign, 
-  CreditCard, AlertCircle, CheckCircle2, Layers, Calendar, ChevronRight, Download
+  CreditCard, AlertCircle, CheckCircle2, Layers, Calendar, ChevronRight, Download, User
 } from '../components/Icons';
 import { Card, Button, Input, ModalShell, EmptyState, ConfirmModal } from '../components/ui';
 import type { Supplier, Item, Location } from '../types';
@@ -1532,8 +1532,8 @@ export const SuppliersPage = () => {
                     className="flex items-center gap-3 cursor-pointer select-none"
                     title="اضغط لفتح كشف حساب المورد واستلام البضاعة"
                   >
-                    <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg font-black shrink-0 shadow-xs">
-                      {s.name.charAt(0).toUpperCase()}
+                    <div className="w-11 h-11 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+                      <User size={20} />
                     </div>
                     <div>
                       <h3 className="font-black text-slate-900 dark:text-white text-sm group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors flex items-center gap-1.5">

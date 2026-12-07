@@ -2,7 +2,7 @@
 import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { Customer, Invoice } from '../types';
-import { X, Eye, DollarSign, StatementIcon, WhatsAppIcon, Check } from './Icons';
+import { X, Eye, DollarSign, StatementIcon, WhatsAppIcon, Check, User } from './Icons';
 import { Button } from './ui';
 import { printCustomerStatementThermal } from '../lib/thermalPrinter';
 import { belongsToCustomer } from '../lib/customerMatch';
@@ -218,8 +218,8 @@ export const CustomerProfileModal: React.FC<CustomerProfileModalProps> = ({
                 {/* 1. الترويسة الرئيسية لملف العميل */}
                 <div className="flex justify-between items-start mb-5 pb-4 border-b border-slate-200 dark:border-slate-800">
                     <div className="flex gap-4 items-center">
-                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary-600 to-blue-600 text-white flex items-center justify-center text-2xl font-black shadow-md">
-                            {customer.name.charAt(0)}
+                        <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-primary-600 to-blue-600 text-white flex items-center justify-center shadow-md">
+                            <User size={28} />
                         </div>
                         <div>
                             <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">

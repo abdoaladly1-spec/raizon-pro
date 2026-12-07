@@ -589,12 +589,12 @@ export const AdminUsers = () => {
                                         <td className="py-3.5 px-4">
                                             <div className="flex items-center gap-3">
                                                 <div className="relative">
-                                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-xs border ${
-                                                        isMaster 
-                                                            ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' 
-                                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'
+                                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center border ${
+                                                        (isMaster || u.role === 'admin')
+                                                            ? 'bg-amber-400/20 text-amber-600 dark:text-amber-400 border-amber-400/50' 
+                                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                                                     }`}>
-                                                        {isMaster ? <Award size={16} /> : u.name.slice(0, 2).toUpperCase()}
+                                                        <User size={17} />
                                                     </div>
                                                     <span className={`absolute -bottom-0.5 -end-0.5 w-3 h-3 rounded-full border-2 border-white dark:border-slate-900 ${
                                                         u.active ? 'bg-emerald-500' : 'bg-rose-500'
@@ -607,7 +607,7 @@ export const AdminUsers = () => {
                                                             {u.name}
                                                         </span>
                                                         {isMaster && (
-                                                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 font-bold border border-yellow-500/30">
+                                                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border border-slate-300 dark:border-slate-700">
                                                                 {language === 'ar' ? 'صاحب الصالون' : 'Salon Owner'}
                                                             </span>
                                                         )}
@@ -625,13 +625,13 @@ export const AdminUsers = () => {
                                         {/* الرتبة */}
                                         <td className="py-3.5 px-4">
                                             {isMaster ? (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 font-bold text-[11px] border border-yellow-500/30">
-                                                    <Award size={13} className="text-yellow-500" />
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-[11px] border border-slate-200 dark:border-slate-700">
+                                                    <Award size={13} className="text-slate-500 dark:text-slate-400" />
                                                     <span>{language === 'ar' ? 'صاحب الصالون (تحكم كامل)' : 'Master Owner'}</span>
                                                 </span>
                                             ) : u.role === 'admin' ? (
-                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-yellow-500/10 text-yellow-700 dark:text-yellow-300 font-bold text-[11px] border border-yellow-500/25">
-                                                    <Shield size={13} className="text-yellow-500" />
+                                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-[11px] border border-slate-200 dark:border-slate-700">
+                                                    <Shield size={13} className="text-slate-500 dark:text-slate-400" />
                                                     <span>{language === 'ar' ? 'مدير نظام' : 'Administrator'}</span>
                                                 </span>
                                             ) : (

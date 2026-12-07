@@ -2135,8 +2135,8 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                                             className="w-full px-4 py-2.5 flex items-center justify-between text-right hover:bg-primary-50 dark:hover:bg-primary-950/40 transition-colors cursor-pointer"
                                                         >
                                                             <div className="flex items-center gap-2">
-                                                                <div className="w-7 h-7 rounded-full bg-primary-100 dark:bg-primary-900/60 text-primary-600 dark:text-primary-300 flex items-center justify-center font-bold text-xs">
-                                                                    {c.name.charAt(0)}
+                                                                <div className="w-7 h-7 rounded-full bg-primary-100 dark:bg-primary-900/60 text-primary-600 dark:text-primary-300 flex items-center justify-center shrink-0">
+                                                                    <User size={14} />
                                                                 </div>
                                                                 <div>
                                                                     <div className="font-bold text-xs text-slate-800 dark:text-slate-100">{c.name}</div>
@@ -2226,8 +2226,8 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                                                                 : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                                                         }`}
                                                     >
-                                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold ${isSelected ? 'bg-white text-primary-600' : 'bg-primary-100 dark:bg-primary-900 text-primary-700'}`}>
-                                                            {s.name.charAt(0)}
+                                                        <div className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${isSelected ? 'bg-white text-primary-600' : 'bg-primary-100 dark:bg-primary-900 text-primary-700'}`}>
+                                                            <User size={10} />
                                                         </div>
                                                         <span>{s.name}</span>
                                                     </button>

@@ -2,7 +2,7 @@
 import {
   Building, MapPin, Phone, ArrowLeft, Plus, Search,
   TrendingUp, Users, Wallet, FileText,
-  LogOut, Sun, Moon, X, Download
+  LogOut, Sun, Moon, X, Download, User
 } from './Icons';
 import { Button, ModalShell } from './ui';
 import { Location, Invoice } from '../types';
@@ -484,8 +484,8 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
           </button>
 
           <div className="flex items-center gap-2.5 ps-4 border-s border-[#e3e8ee] dark:border-[#1f2b3c] text-[13px]">
-            <span className="w-9 h-9 rounded-full bg-[#f7f9fb] dark:bg-[#162030] border border-[#d3dae3] dark:border-[#2b394d] grid place-items-center font-semibold text-[13px] text-[#0d8f62] dark:text-[#2fd39a]" aria-hidden="true">
-              {userInitial}
+            <span className="w-9 h-9 rounded-full bg-amber-400/20 border border-amber-400/50 grid place-items-center text-amber-600 dark:text-amber-400" aria-hidden="true">
+              <User size={18} />
             </span>
             <div className="hidden sm:block">
               <b className="block leading-tight">{userName}</b>
@@ -797,8 +797,8 @@ export const AdminBranchSelectionScreen: React.FC<AdminBranchSelectionScreenProp
                               </td>
                               <td className="px-4.5 py-3">
                                 <div className="flex items-center gap-2.5">
-                                  <span className="w-[34px] h-[34px] rounded-full bg-[#f7f9fb] dark:bg-[#162030] border border-[#d3dae3] dark:border-[#2b394d] grid place-items-center font-semibold text-[12px] text-[#0d8f62] dark:text-[#2fd39a]" aria-hidden="true">
-                                    {initials}
+                                  <span className="w-[34px] h-[34px] rounded-full bg-[#f7f9fb] dark:bg-[#162030] border border-[#d3dae3] dark:border-[#2b394d] grid place-items-center text-[#0d8f62] dark:text-[#2fd39a]" aria-hidden="true">
+                                    <User size={16} />
                                   </span>
                                   <div>
                                     <b className="block font-semibold leading-snug">{s.name}</b>
