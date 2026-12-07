@@ -1576,28 +1576,139 @@ export const SuppliersPage = () => {
         </div>
       )}
 
-      {/* نافذة إضافة أو تعديل مورد */}
+      {/* نافذة إضافة أو تعديل مورد — تصميم مدمج ومنظّم */}
       {showSupplierModal && (
         <ModalShell
           title={isEditingSupplier ? t('edit_supplier') : t('add_supplier')}
           onClose={() => setShowSupplierModal(false)}
-          maxWidth="max-w-md"
+          maxWidth="max-w-xl"
         >
-          <form onSubmit={handleSupplierSubmit} className="space-y-3">
-            <Input label={t('supplier_name')} value={supplierForm.name} onChange={(e: any) => setSupplierForm({ ...supplierForm, name: e.target.value })} required />
-            <Input label={t('contact')} value={supplierForm.contact} onChange={(e: any) => setSupplierForm({ ...supplierForm, contact: e.target.value })} />
-            <Input label={t('phone')} value={supplierForm.phone || ''} onChange={(e: any) => setSupplierForm({ ...supplierForm, phone: e.target.value })} />
-            <Input label={t('email')} value={supplierForm.email || ''} onChange={(e: any) => setSupplierForm({ ...supplierForm, email: e.target.value })} />
-            <Input label={t('address')} value={supplierForm.address || ''} onChange={(e: any) => setSupplierForm({ ...supplierForm, address: e.target.value })} />
-            <Input label={t('category')} value={supplierForm.category || ''} onChange={(e: any) => setSupplierForm({ ...supplierForm, category: e.target.value })} />
-            <Input label={t('payment_terms')} value={supplierForm.paymentTerms || ''} onChange={(e: any) => setSupplierForm({ ...supplierForm, paymentTerms: e.target.value })} />
-            <label className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-300">
-              <input type="checkbox" checked={supplierForm.isActive !== false} onChange={e => setSupplierForm({ ...supplierForm, isActive: e.target.checked })} />
-              {t('active')}
-            </label>
-            <div className="flex gap-2 pt-3">
-              <Button variant="success" className="flex-1 justify-center">{t('save')}</Button>
-              <Button variant="secondary" className="flex-1 justify-center" onClick={() => setShowSupplierModal(false)}>{t('cancel')}</Button>
+          <form onSubmit={handleSupplierSubmit} className="space-y-4">
+            {/* القسم 1: البيانات الأساسية */}
+            <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/70 space-y-3">
+              <div className="text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>{language === 'ar' ? 'البيانات الأساسية للمورد' : 'Basic Supplier Info'}</span>
+              </div>
+              <Input
+                label={`${t('supplier_name')} *`}
+                placeholder={language === 'ar' ? 'مثال: شركة النور لمستحضرات العناية' : 'e.g. Al-Noor Supplies'}
+                value={supplierForm.name}
+                onChange={(e: any) => setSupplierForm({ ...supplierForm, name: e.target.value })}
+                required
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label={t('contact')}
+                  placeholder={language === 'ar' ? 'اسم المسؤول أو المندوب' : 'Contact person'}
+                  value={supplierForm.contact}
+                  onChange={(e: any) => setSupplierForm({ ...supplierForm, contact: e.target.value })}
+                />
+                <Input
+                  label={t('phone')}
+                  placeholder="01xxxxxxxxx"
+                  dir="ltr"
+                  value={supplierForm.phone || ''}
+                  onChange={(e: any) => setSupplierForm({ ...supplierForm, phone: e.target.value })}
+                />
+              </div>
+            </div>
+
+            {/* القسم 2: التصنيف ومعلومات التواصل */}
+            <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/70 space-y-3">
+              <div className="text-[11px] font-extrabold text-sky-600 dark:text-sky-400 flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                <span>{language === 'ar' ? 'التصنيف ومعلومات التواصل' : 'Category & Contact Details'}</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <Input
+                  label={t('category')}
+                  placeholder={language === 'ar' ? 'مثال: مستحضرات، أدوات حلاقة، زيوت' : 'e.g. Cosmetics, Tools'}
+                  value={supplierForm.category || ''}
+                  onChange={(e: any) => setSupplierForm({ ...supplierForm, category: e.target.value })}
+                />
+                <Input
+                  label={t('email')}
+                  placeholder="supplier@company.com"
+                  dir="ltr"
+                  value={supplierForm.email || ''}
+                  onChange={(e: any) => setSupplierForm({ ...supplierForm, email: e.target.value })}
+                />
+              </div>
+              <Input
+                label={t('address')}
+                placeholder={language === 'ar' ? 'العنوان بالتفصيل أو المنطقة' : 'Full address or area'}
+                value={supplierForm.address || ''}
+                onChange={(e: any) => setSupplierForm({ ...supplierForm, address: e.target.value })}
+              />
+            </div>
+
+            {/* القسم 3: شروط الدفع وحالة التفعيل */}
+            <div className="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/70 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold text-slate-700 dark:text-slate-200">{t('payment_terms')}</span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {['دفع فوري', 'آجل 7 أيام', 'آجل 15 يوم', 'آجل 30 يوم'].map((term) => {
+                    const active = (supplierForm.paymentTerms || '').trim() === term;
+                    return (
+                      <button
+                        key={term}
+                        type="button"
+                        onClick={() => setSupplierForm({ ...supplierForm, paymentTerms: term })}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:border-emerald-500'
+                        }`}
+                      >
+                        {term}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <Input
+                placeholder={language === 'ar' ? 'أو اكتب شرط دفع مخصص...' : 'Or enter custom payment terms...'}
+                value={supplierForm.paymentTerms || ''}
+                onChange={(e: any) => setSupplierForm({ ...supplierForm, paymentTerms: e.target.value })}
+              />
+
+              {/* مفتاح حالة التفعيل */}
+              <div className="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-700/70">
+                <div>
+                  <div className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                    {language === 'ar' ? 'حالة المورد' : 'Supplier Status'}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    {supplierForm.isActive !== false
+                      ? (language === 'ar' ? 'مورد نشط ومتاح في أوامر الشراء' : 'Active and available for purchase orders')
+                      : (language === 'ar' ? 'مورد متوقف مؤقتاً' : 'Temporarily inactive')}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSupplierForm({ ...supplierForm, isActive: supplierForm.isActive === false })}
+                  className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors cursor-pointer ${
+                    supplierForm.isActive !== false ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-600'
+                  }`}
+                  aria-label={t('active')}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                      supplierForm.isActive !== false ? '-translate-x-6' : '-translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex gap-2.5 pt-1">
+              <Button type="submit" variant="success" className="flex-1 justify-center py-2.5 font-extrabold">
+                {isEditingSupplier ? (language === 'ar' ? 'حفظ التعديلات' : 'Save Changes') : (language === 'ar' ? 'حفظ وإضافة المورد' : 'Save Supplier')}
+              </Button>
+              <Button type="button" variant="secondary" className="flex-1 justify-center py-2.5 font-bold" onClick={() => setShowSupplierModal(false)}>
+                {t('cancel')}
+              </Button>
             </div>
           </form>
         </ModalShell>
