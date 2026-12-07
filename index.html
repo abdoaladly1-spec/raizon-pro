@@ -19,24 +19,18 @@
   </head>
   <body class="bg-slate-900 text-slate-100 overflow-y-auto overflow-x-hidden select-none">
     <div id="root">
-      <div style="min-height:100vh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 75% 20%, rgba(124,58,237,0.18), transparent 45%), radial-gradient(circle at 25% 80%, rgba(6,182,212,0.14), transparent 45%), #050712;color:#f8fafc;font-family:'Cairo',sans-serif;text-align:center;padding:24px;box-sizing:border-box;overflow:hidden;">
-        <div style="position:relative;width:120px;height:120px;display:flex;align-items:center;justify-content:center;margin-bottom:24px;">
-          <div style="position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(124,58,237,0.4);animation:flareone-spin 16s linear infinite;"></div>
-          <div style="position:absolute;inset:10px;border-radius:50%;border:2px solid rgba(6,182,212,0.2);border-top-color:#7C3AED;border-right-color:#10B981;animation:flareone-spin-rev 1.4s linear infinite;"></div>
-          <div style="position:relative;width:82px;height:82px;border-radius:22px;background:linear-gradient(180deg,#13182b,#0a0e1c);border:1px solid rgba(255,255,255,0.14);box-shadow:0 18px 44px rgba(0,0,0,0.75);display:flex;align-items:center;justify-content:center;">
-            <img src="/logo.png" alt="فلير وان - Flare One" style="width:56px;height:56px;object-fit:contain;">
-          </div>
+      <div style="min-height:100vh;width:100vw;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 12% 45%, rgba(124,58,237,0.16), transparent 40%), radial-gradient(circle at 88% 35%, rgba(2,132,199,0.16), transparent 40%), #03040a;color:#ffffff;font-family:'Cairo',sans-serif;text-align:center;padding:24px;box-sizing:border-box;overflow:hidden;">
+        <img src="/logo.png" alt="FLARE One" style="width:240px;max-height:190px;object-fit:contain;margin-bottom:8px;filter:drop-shadow(0 10px 28px rgba(124,58,237,0.35));">
+        <div style="display:flex;align-items:center;gap:14px;width:100%;max-width:440px;margin-bottom:32px;">
+          <div style="height:1px;flex:1;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.65));"></div>
+          <span style="font-size:11px;font-weight:600;letter-spacing:0.35em;color:rgba(255,255,255,0.9);white-space:nowrap;">POINT OF SALE SYSTEM</span>
+          <div style="height:1px;flex:1;background:linear-gradient(270deg,transparent,rgba(255,255,255,0.65));"></div>
         </div>
-        <h2 style="font-size:22px;font-weight:900;margin:0 0 6px 0;color:#ffffff;letter-spacing:-0.02em;">فلير وان <span style="background:linear-gradient(270deg,#22d3ee,#a78bfa,#34d399);-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:800;">Flare One</span></h2>
-        <p style="font-size:12px;color:#94a3b8;margin:0 0 18px 0;font-weight:600;">جاري تجهيز منظومة نقاط البيع والكاشير...</p>
-        <div style="width:200px;height:4px;border-radius:99px;background:rgba(30,41,59,0.9);overflow:hidden;">
-          <div style="width:45%;height:100%;border-radius:99px;background:linear-gradient(270deg,#34d399,#22d3ee,#7c3aed);animation:flareone-bar 1.3s ease-in-out infinite;"></div>
+        <p style="font-size:14px;color:rgba(255,255,255,0.92);margin:0 0 12px 0;font-weight:700;">فحص النظام ...</p>
+        <div style="width:100%;max-width:420px;height:14px;border-radius:99px;padding:2px;background:rgba(4,6,16,0.9);border:1px solid rgba(255,255,255,0.25);overflow:hidden;box-sizing:border-box;">
+          <div style="width:45%;height:100%;border-radius:99px;background:linear-gradient(90deg,#c026d3,#8b5cf6,#3b82f6,#22d3ee);box-shadow:0 0 14px rgba(34,211,238,0.8);animation:flareone-bar 1.2s ease-in-out infinite;"></div>
         </div>
-        <style>
-          @keyframes flareone-spin{to{transform:rotate(360deg)}}
-          @keyframes flareone-spin-rev{to{transform:rotate(-360deg)}}
-          @keyframes flareone-bar{0%{transform:translateX(120%)}100%{transform:translateX(-220%)}}
-        </style>
+        <style>@keyframes flareone-bar{0%{transform:translateX(-110%)}100%{transform:translateX(230%)}}</style>
       </div>
     </div>
     <script src="/boot.js"></script>
