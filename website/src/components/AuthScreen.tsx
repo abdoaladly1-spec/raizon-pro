@@ -492,7 +492,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
 
       <footer className="w-full border-t border-zinc-200/80 dark:border-white/[0.07]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-          <span>برمجة وتصميم: م / عبد الرحمن فتحي العادلي · 01026695879</span>
+          <span>برمجة وتصميم: م / عبد الرحمن فتحي العادلي</span>
           <span dir="ltr" className="font-numeric">
             Flare One POS © 2026
           </span>
@@ -533,13 +533,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
               </p>
               <div className="rounded-xl bg-[#FAFAFB] dark:bg-[#10131A] border border-zinc-200 dark:border-white/[0.08] p-3.5 flex items-center justify-between">
                 <span className="font-semibold text-zinc-900 dark:text-zinc-100">م / عبد الرحمن فتحي</span>
-                <a
-                  href="tel:01026695879"
-                  dir="ltr"
-                  className="font-numeric font-bold text-[#EA4E15] dark:text-[#FF5A1F] hover:underline"
-                >
-                  01026695879
-                </a>
+                <span className="text-xs font-bold text-[#EA4E15] dark:text-[#FF5A1F]">الدعم الفني</span>
               </div>
             </div>
 

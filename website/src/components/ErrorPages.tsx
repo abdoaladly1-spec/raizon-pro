@@ -93,14 +93,7 @@ export const ErrorPageView: React.FC<ErrorPageProps> = ({
 
           <div className="pt-5 border-t border-zinc-200 dark:border-white/[0.07] flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <span>محتاج مساعدة؟</span>
-            <a
-              href="tel:01026695879"
-              dir="ltr"
-              className="inline-flex items-center gap-1.5 font-numeric font-bold text-[#EA4E15] dark:text-[#FF5A1F] hover:underline"
-            >
-              <Phone className="w-3.5 h-3.5" />
-              <span>01026695879</span>
-            </a>
+            <span className="font-bold text-[#EA4E15] dark:text-[#FF5A1F]">تواصل مع إدارة المكان أو الدعم الفني</span>
           </div>
         </div>
       </main>

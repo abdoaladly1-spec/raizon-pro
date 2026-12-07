@@ -194,14 +194,6 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
         <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
           <span>برمجة وتصميم:</span>
           <span className="text-slate-100 font-bold">م / عبد الرحمن فتحي العادلي</span>
-          <span className="text-slate-600">•</span>
-          <a
-            href="tel:01026695879"
-            dir="ltr"
-            className="font-mono font-bold text-cyan-300/90 hover:text-cyan-200 transition-colors"
-          >
-            01026695879
-          </a>
         </div>
         <div className="text-[11px] text-slate-500">
           © 2026 Flare One — جميع الحقوق محفوظة

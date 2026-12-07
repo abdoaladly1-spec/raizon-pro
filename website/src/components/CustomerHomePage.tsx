@@ -973,7 +973,7 @@ export const CustomerHomePage: React.FC<CustomerHomePageProps> = ({
 
           <div className="flex flex-wrap items-center justify-center gap-3">
             <PWAInstallButton compact />
-            <span>برمجة وتصميم: م / عبد الرحمن فتحي العادلي <span className="text-zinc-400 dark:text-zinc-500 font-bold">•</span> 01026695879</span>
+            <span>برمجة وتصميم: م / عبد الرحمن فتحي العادلي</span>
             <span aria-hidden="true" className="text-zinc-400 dark:text-zinc-500 font-bold">•</span>
             <span
               dir="ltr"

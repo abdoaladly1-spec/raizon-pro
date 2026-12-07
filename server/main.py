@@ -723,7 +723,7 @@ def send_test_email(payload: Dict[str, Any] = Body(default={})):
         "id": "TEST",
         "local_id": "9999",
         "customer_name": "عميل تجريبي للإيميل",
-        "phone": "01026695879",
+        "phone": "01000000000",
         "date": datetime.now().strftime("%Y-%m-%d"),
         "time": datetime.now().strftime("%H:%M"),
         "created_by": "كاشير المحل",

@@ -1341,32 +1341,10 @@ const ActivationScreen = ({ onOpenPatcher }: { onOpenPatcher?: () => void }) => 
                         </div>
 
                         <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 space-y-1">
-                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold block">رقم الهاتف / واتساب:</span>
-                            <div className="font-mono text-xl font-black text-emerald-600 dark:text-emerald-400 tracking-wider" dir="ltr">
-                                01026695879
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-bold block">الدعم الفني والترخيص:</span>
+                            <div className="text-sm font-black text-emerald-600 dark:text-emerald-400">
+                                م / عبد الرحمن فتحي العادلي — Flare One POS
                             </div>
-                        </div>
-
-                        <div className="flex gap-2">
-                            <button
-                                type="button"
-                                onClick={() => {
-                                    navigator.clipboard.writeText('01026695879');
-                                    setCopiedPhone(true);
-                                    setTimeout(() => setCopiedPhone(false), 2000);
-                                }}
-                                className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                            >
-                                {copiedPhone ? <Check size={14} /> : <Copy size={14} />}
-                                <span>{copiedPhone ? 'تم النسخ!' : 'نسخ الرقم'}</span>
-                            </button>
-                            <a
-                                href="tel:01026695879"
-                                className="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95"
-                            >
-                                <Phone size={14} />
-                                <span>اتصال</span>
-                            </a>
                         </div>
 
                         <button
@@ -3169,15 +3147,10 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
               </div>
 
               {/* Bottom Developer Signature */}
-              <div className={`relative z-10 pt-4 border-t flex items-center justify-between text-[11px] ${
+              <div className={`relative z-10 pt-4 border-t flex items-center justify-center text-[11px] ${
                 isDark ? 'border-white/10 text-slate-400' : 'border-slate-200/80 text-slate-500'
               }`}>
                 <span className="font-semibold">برمجة وتصميم: م / عبد الرحمن فتحي العادلي</span>
-                <a href="tel:01026695879" dir="ltr" className={`font-mono font-bold transition-colors ${
-                  isDark ? 'text-slate-300 hover:text-emerald-400' : 'text-slate-700 hover:text-emerald-600'
-                }`}>
-                  01026695879
-                </a>
               </div>
             </div>
 
@@ -3500,10 +3473,6 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                 <div className="lg:hidden text-center mt-5 pt-3.5 border-t border-slate-200/70 dark:border-slate-800">
                   <p style={{ fontSize:11.5, color: isDark ? '#94a3b8' : '#64748b', margin:0, fontWeight:600, lineHeight:1.7 }}>
                     <span>برمجة وتصميم: م / عبد الرحمن فتحي العادلي</span>
-                    <span style={{ margin:'0 6px', opacity:0.5 }}>•</span>
-                    <a href="tel:01026695879" dir="ltr" style={{ color: isDark ? '#cbd5e1' : '#334155', textDecoration:'none', fontWeight:800, fontFamily:'monospace', display:'inline-block' }}>
-                      01026695879
-                    </a>
                   </p>
                 </div>
 
