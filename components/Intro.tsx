@@ -87,137 +87,40 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
       }`}
       dir="ltr"
     >
-      {/* خلفية الشبكة السداسية المضيئة والزوايا النيون المطابقة للتصميم */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 w-full h-full"
-        preserveAspectRatio="xMidYMid slice"
-        viewBox="0 0 1440 810"
-      >
-        <defs>
-          {/* نمط خلية النحل السداسية المتشابكة بدقة */}
-          <pattern id="flareHexLeft" width="120" height="104" patternUnits="userSpaceOnUse">
-            <path
-              d="M30,0 L90,0 L120,52 L90,104 L30,104 L0,52 Z M90,0 L120,52 M90,104 L120,52"
-              fill="none"
-              stroke="#c026d3"
-              strokeWidth="1.35"
-              strokeOpacity="0.62"
-            />
-          </pattern>
-          <pattern id="flareHexRight" width="120" height="104" patternUnits="userSpaceOnUse">
-            <path
-              d="M30,0 L90,0 L120,52 L90,104 L30,104 L0,52 Z M90,0 L120,52 M90,104 L120,52"
-              fill="none"
-              stroke="#38bdf8"
-              strokeWidth="1.35"
-              strokeOpacity="0.68"
-            />
-          </pattern>
-
-          <radialGradient id="ambientLeftGlow" cx="12%" cy="46%" r="34%">
-            <stop offset="0%" stopColor="#9333ea" stopOpacity="0.28" />
-            <stop offset="55%" stopColor="#7c3aed" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#7c3aed" stopOpacity="0" />
-          </radialGradient>
-
-          <radialGradient id="ambientRightGlow" cx="90%" cy="32%" r="34%">
-            <stop offset="0%" stopColor="#0ea5e9" stopOpacity="0.28" />
-            <stop offset="55%" stopColor="#2563eb" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#0284c7" stopOpacity="0" />
-          </radialGradient>
-
-          <radialGradient id="hexFadeLeft" cx="10%" cy="46%" r="34%">
-            <stop offset="0%" stopColor="white" stopOpacity="1" />
-            <stop offset="60%" stopColor="white" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-          <mask id="maskHexLeft">
-            <rect width="1440" height="810" fill="url(#hexFadeLeft)" />
-          </mask>
-
-          <radialGradient id="hexFadeRight" cx="92%" cy="32%" r="34%">
-            <stop offset="0%" stopColor="white" stopOpacity="1" />
-            <stop offset="60%" stopColor="white" stopOpacity="0.38" />
-            <stop offset="100%" stopColor="white" stopOpacity="0" />
-          </radialGradient>
-          <mask id="maskHexRight">
-            <rect width="1440" height="810" fill="url(#hexFadeRight)" />
-          </mask>
-
-          <linearGradient id="topLeftBeam" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.9" />
-            <stop offset="50%" stopColor="#a855f7" stopOpacity="0.95" />
-            <stop offset="100%" stopColor="#7c3aed" stopOpacity="0" />
-          </linearGradient>
-
-          <linearGradient id="bottomRightBeam" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.95" />
-            <stop offset="60%" stopColor="#2563eb" stopOpacity="0.85" />
-            <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0" />
-          </linearGradient>
-
-          <filter id="neonGlow" x="-30%" y="-30%" width="160%" height="160%">
-            <feGaussianBlur stdDeviation="5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-
-        {/* توهج ناعم متلاشي على الجانبين بدون أي حواف دائرية */}
-        <rect width="1440" height="810" fill="url(#ambientLeftGlow)" />
-        <rect width="1440" height="810" fill="url(#ambientRightGlow)" />
-
-        {/* الشبكة السداسية اليسرى (بنفسجي) */}
-        <rect width="1440" height="810" fill="url(#flareHexLeft)" mask="url(#maskHexLeft)" />
-        {/* الشبكة السداسية اليمنى (أزرق/سيان) */}
-        <rect width="1440" height="810" fill="url(#flareHexRight)" mask="url(#maskHexRight)" />
-
-        {/* الزاوية القطرية العلوية اليسرى */}
-        <polygon points="0,0 280,0 0,245" fill="#1e1b4b" opacity="0.45" />
-        <line x1="0" y1="245" x2="280" y2="0" stroke="url(#topLeftBeam)" strokeWidth="2.5" filter="url(#neonGlow)" />
-        <line x1="0" y1="150" x2="175" y2="0" stroke="#93c5fd" strokeWidth="1.5" strokeOpacity="0.7" filter="url(#neonGlow)" />
-
-        {/* الزاوية القطرية السفلية اليمنى */}
-        <polygon points="1440,360 1440,705 1170,705" fill="#0c1e3d" opacity="0.55" />
-        <line x1="1235" y1="705" x2="1440" y2="510" stroke="url(#bottomRightBeam)" strokeWidth="2.5" filter="url(#neonGlow)" />
-      </svg>
-
-      {/* الأرضية العاكسة السفلية مع خط الأفق النيون */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[13.5%] z-10 overflow-hidden">
-        {/* خط الأفق المضيء */}
+      {/* خلفية بسيطة وجميلة وهادئة بتدرج ليلي فاخر */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div
-          className="w-full h-[2px]"
+          className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, #c026d3 0%, #7c3aed 26%, rgba(56,189,248,0.45) 52%, #2563eb 78%, #38bdf8 100%)',
-            boxShadow: '0 0 18px rgba(124,58,237,0.7), 0 0 28px rgba(56,189,248,0.6)',
+              'radial-gradient(ellipse 70% 55% at 50% 38%, rgba(124, 58, 237, 0.16) 0%, rgba(14, 165, 233, 0.08) 45%, rgba(4, 6, 15, 0) 75%), linear-gradient(180deg, #060916 0%, #04060f 55%, #060918 100%)',
           }}
         />
-        {/* سطح الأرضية الداكن مع انعكاس الشريط */}
         <div
-          className="w-full h-full relative"
+          className="absolute -top-32 left-[18%] w-[460px] h-[460px] rounded-full blur-[130px] opacity-25"
+          style={{ background: 'radial-gradient(circle, #8b5cf6 0%, transparent 70%)' }}
+        />
+        <div
+          className="absolute -bottom-32 right-[18%] w-[440px] h-[440px] rounded-full blur-[130px] opacity-22"
+          style={{ background: 'radial-gradient(circle, #06b6d4 0%, transparent 70%)' }}
+        />
+      </div>
+
+      {/* إضاءة أرضية خفيفة وبسيطة في الأسفل */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] z-10 overflow-hidden">
+        <div
+          className="w-full h-[1px] opacity-60"
           style={{
             background:
-              'linear-gradient(180deg, rgba(14,18,40,0.88) 0%, rgba(3,4,10,0.98) 100%)',
+              'linear-gradient(90deg, transparent 0%, rgba(168,85,247,0.55) 30%, rgba(34,211,238,0.65) 70%, transparent 100%)',
           }}
-        >
-          {/* انعكاس ضوئي بنفسجي وأزرق مطابق لموضع الشريط */}
-          <div
-            className="absolute top-0 left-[22%] w-[26%] h-12 blur-2xl opacity-55"
-            style={{ background: 'radial-gradient(ellipse at top, #a855f7 0%, transparent 75%)' }}
-          />
-          <div
-            className="absolute top-0 left-[44%] w-[18%] h-14 blur-2xl opacity-65"
-            style={{ background: 'radial-gradient(ellipse at top, #06b6d4 0%, transparent 75%)' }}
-          />
-          <div
-            className="absolute top-0 right-[6%] w-[22%] h-12 blur-2xl opacity-55"
-            style={{ background: 'radial-gradient(ellipse at top, #2563eb 0%, transparent 75%)' }}
-          />
-        </div>
+        />
+        <div
+          className="w-full h-full"
+          style={{
+            background: 'linear-gradient(180deg, rgba(15,23,42,0.35) 0%, rgba(4,6,15,0.95) 100%)',
+          }}
+        />
       </div>
 
       {/* زر تخطي هادئ بأعلى اليمين */}
