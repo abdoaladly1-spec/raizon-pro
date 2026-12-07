@@ -106,21 +106,10 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
         />
       </div>
 
-      {/* إضاءة أرضية خفيفة وبسيطة في الأسفل */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[10%] z-10 overflow-hidden">
-        <div
-          className="w-full h-[1px] opacity-60"
-          style={{
-            background:
-              'linear-gradient(90deg, transparent 0%, rgba(168,85,247,0.55) 30%, rgba(34,211,238,0.65) 70%, transparent 100%)',
-          }}
-        />
-        <div
-          className="w-full h-full"
-          style={{
-            background: 'linear-gradient(180deg, rgba(15,23,42,0.35) 0%, rgba(4,6,15,0.95) 100%)',
-          }}
-        />
+      {/* شارة رقم الإصدار بأعلى اليسار */}
+      <div className="fixed top-5 left-6 z-30 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/[0.1] text-[11px] font-mono font-bold text-slate-300">
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+        <span>v1.0.2</span>
       </div>
 
       {/* زر تخطي هادئ بأعلى اليمين */}
@@ -203,6 +192,28 @@ export const Intro: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
           <span className="w-14 text-left font-sans text-lg sm:text-xl font-bold text-white tabular-nums tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.35)]">
             {progress}%
           </span>
+        </div>
+      </div>
+
+      {/* تذييل برمجة وتصميم في الأسفل */}
+      <div
+        dir="rtl"
+        className="fixed bottom-6 inset-x-0 z-20 flex flex-col items-center gap-1 text-center px-4"
+      >
+        <div className="inline-flex flex-wrap items-center justify-center gap-2 text-xs text-slate-400">
+          <span>برمجة وتصميم:</span>
+          <span className="text-slate-100 font-bold">م / عبد الرحمن فتحي العادلي</span>
+          <span className="text-slate-600">•</span>
+          <a
+            href="tel:01026695879"
+            dir="ltr"
+            className="font-mono font-bold text-cyan-300/90 hover:text-cyan-200 transition-colors"
+          >
+            01026695879
+          </a>
+        </div>
+        <div className="text-[11px] text-slate-500">
+          © 2026 Flare One — جميع الحقوق محفوظة
         </div>
       </div>
     </div>
