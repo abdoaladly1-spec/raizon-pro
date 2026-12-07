@@ -2909,27 +2909,29 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
             transition:border-color .15s ease, box-shadow .15s ease !important;
           }
           html.dark .rz-input {
-            border:1px solid #334155 !important;
+            border:1.5px solid #475569 !important;
             background:#0f172a !important;
             color:#f8fafc !important;
             caret-color:#10b981 !important;
+            box-shadow:0 2px 8px rgba(0,0,0,0.35) !important;
           }
           html.dark .rz-input::placeholder { color:#64748b !important; }
           html.dark .rz-input:focus {
             border-color:#10b981 !important;
-            box-shadow:0 0 0 3px rgba(16,185,129,0.18) !important;
+            box-shadow:0 0 0 3px rgba(16,185,129,0.22), 0 4px 12px rgba(0,0,0,0.4) !important;
             background:#0f172a !important;
           }
           html:not(.dark) .rz-input {
-            border:1.5px solid #cbd5e1 !important;
+            border:1.5px solid #94a3b8 !important;
             background:#ffffff !important;
             color:#0f172a !important;
             caret-color:#059669 !important;
+            box-shadow:0 2px 6px rgba(15,23,42,0.06) !important;
           }
-          html:not(.dark) .rz-input::placeholder { color:#94a3b8 !important; }
+          html:not(.dark) .rz-input::placeholder { color:#64748b !important; }
           html:not(.dark) .rz-input:focus {
             border-color:#059669 !important;
-            box-shadow:0 0 0 3px rgba(16,185,129,0.15) !important;
+            box-shadow:0 0 0 3px rgba(16,185,129,0.18), 0 3px 10px rgba(15,23,42,0.08) !important;
             background:#ffffff !important;
           }
           .rz-input:disabled { opacity:.5 !important; cursor:not-allowed !important; }
@@ -2988,8 +2990,8 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
             padding: 9,
             borderRadius: 12,
             background: isDark ? 'rgba(30,41,59,0.85)' : '#ffffff',
-            border: isDark ? '1px solid rgba(148,163,184,0.18)' : '1px solid #e2e8f0',
-            boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
+            border: isDark ? '1.5px solid rgba(148,163,184,0.32)' : '1.5px solid #cbd5e1',
+            boxShadow: isDark ? '0 6px 18px rgba(0,0,0,0.45)' : '0 4px 14px rgba(15,23,42,0.10)',
             transition: 'all .2s ease',
             color: isDark ? '#f8fafc' : '#0f172a'
           }}
@@ -3004,7 +3006,7 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
             <button
               type="button"
               onClick={() => setShowCloudMenu(!showCloudMenu)}
-              className="flex items-center gap-2.5 px-3 h-10 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/90 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700/80 shadow-xs text-slate-800 dark:text-slate-100 transition-colors cursor-pointer"
+              className="flex items-center gap-2.5 px-3 h-10 rounded-xl bg-white hover:bg-slate-50 dark:bg-slate-800/95 dark:hover:bg-slate-800 border-[1.5px] border-slate-300 dark:border-slate-600/80 shadow-md shadow-slate-900/10 dark:shadow-black/40 text-slate-800 dark:text-slate-100 transition-all cursor-pointer"
               title="بيانات الحساب السحابي والفرع المربوط"
             >
               <div className="relative flex items-center justify-center shrink-0">
@@ -3113,20 +3115,19 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
         {/* ═══ MAIN SPLIT-STAGE EXECUTIVE CARD ═══ */}
         <div className="w-full max-w-[960px] relative z-10 my-auto pt-12 sm:pt-8 pb-4">
           <div
-            className={`grid grid-cols-1 lg:grid-cols-12 rounded-[28px] overflow-hidden border transition-all ${
+            className={`grid grid-cols-1 lg:grid-cols-12 rounded-[28px] overflow-hidden border-[1.5px] transition-all ${
               isShaking ? 'rz-card-shake' : ''
             } ${
               isDark
-                ? 'border-slate-700/60 bg-slate-900/90 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.85)]'
-                : 'border-slate-200/90 bg-white shadow-[0_25px_70px_-20px_rgba(15,23,42,0.16)]'
+                ? 'border-slate-600/75 bg-slate-900/95 shadow-[0_32px_90px_-18px_rgba(0,0,0,0.92),0_0_0_1px_rgba(148,163,184,0.14)]'
+                : 'border-slate-300/95 bg-white shadow-[0_26px_70px_-15px_rgba(15,23,42,0.22),0_6px_20px_-4px_rgba(15,23,42,0.10)] ring-1 ring-slate-900/[0.05]'
             }`}
-            style={{ backdropFilter: 'blur(24px)' }}
           >
             {/* ── RIGHT PANEL: EXECUTIVE BRAND SHOWCASE (Adapts to Light & Dark Mode) ── */}
             <div className={`hidden lg:flex lg:col-span-6 relative flex-col justify-between p-9 overflow-hidden border-l transition-colors duration-300 ${
               isDark
-                ? 'bg-gradient-to-br from-[#090E1A] via-[#0F172A] to-[#06201B] text-white border-slate-800/80'
-                : 'bg-gradient-to-br from-slate-50 via-white to-emerald-50/80 text-slate-900 border-slate-200/80'
+                ? 'bg-gradient-to-br from-[#090E1A] via-[#0F172A] to-[#06201B] text-white border-slate-700/80'
+                : 'bg-gradient-to-br from-slate-50 via-white to-emerald-50/80 text-slate-900 border-slate-300/80'
             }`}>
               {/* Subtle ambient glows inside showcase */}
               <div className={`pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full blur-3xl ${isDark ? 'bg-purple-600/20' : 'bg-purple-500/12'}`} />
@@ -3136,16 +3137,16 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
               <div className="relative z-10 flex items-center justify-between gap-2">
                 <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full border text-[11px] font-bold ${
                   isDark
-                    ? 'bg-white/[0.05] border-white/10 text-slate-200'
-                    : 'bg-white/90 border-slate-200 text-slate-700 shadow-2xs'
+                    ? 'bg-white/[0.06] border-slate-600/70 text-slate-100 shadow-sm'
+                    : 'bg-white border-slate-300 text-slate-800 shadow-sm'
                 }`}>
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                   <span>نظام نقاط بيع سحابي ذكي</span>
                 </div>
                 <span className={`text-[11px] font-mono font-bold px-2.5 py-1 rounded-full border ${
                   isDark
-                    ? 'text-slate-400 bg-white/[0.04] border-white/10'
-                    : 'text-slate-500 bg-white/90 border-slate-200'
+                    ? 'text-slate-300 bg-white/[0.05] border-slate-600/70 shadow-sm'
+                    : 'text-slate-700 bg-white border-slate-300 shadow-sm'
                 }`} dir="ltr">
                   v{appVersion.replace(/^v/i, '')}
                 </span>
@@ -3155,8 +3156,8 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
               <div className="relative z-10 my-5 flex flex-col items-center">
                 {/* Compact Brand Header */}
                 <div className="flex items-center gap-3.5 mb-4 self-start">
-                  <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center p-2 shadow-sm shrink-0 ${
-                    isDark ? 'bg-white/[0.06] border-white/15' : 'bg-white border-slate-200'
+                  <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center p-2 shadow-md shrink-0 ${
+                    isDark ? 'bg-white/[0.08] border-slate-600/70' : 'bg-white border-slate-300'
                   }`}>
                     <img
                       src={RAIZON_LOGO_URI}
@@ -3261,10 +3262,12 @@ const LoginScreen = ({ onOpenPatcher, onUnlinkCloud }: { onOpenPatcher?: () => v
                             onClick={() => handleSelectRememberedUser(u)}
                             className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-emerald-500/15 border-emerald-500/45 text-emerald-400 shadow-xs'
+                                ? isDark
+                                  ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-300 shadow-sm shadow-emerald-950/40'
+                                  : 'bg-emerald-50 border-emerald-500 text-emerald-700 shadow-sm shadow-emerald-900/10'
                                 : isDark
-                                ? 'bg-slate-800/70 border-slate-700/70 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
-                                : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-emerald-400 hover:bg-emerald-50/40'
+                                ? 'bg-slate-800/85 border-slate-600/80 text-slate-200 hover:border-slate-500 hover:bg-slate-800 shadow-sm'
+                                : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 shadow-sm'
                             }`}
                           >
                             <span className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black ${
