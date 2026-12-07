@@ -278,111 +278,142 @@ export const printClosingReportThermal = (
   const diff = report.difference;
   const diffLabel = diff === 0 ? 'متطابق تماماً (لا عجز أو زيادة)' : diff < 0 ? `عجز بمقدار ${Math.abs(diff).toLocaleString('en-US')} ج.م` : `زيادة بمقدار ${diff.toLocaleString('en-US')} ج.م`;
 
+  const opening = Number(report.openingBalance || 0);
+  const cashIn = Number(report.cashSales || 0);
+  const dep = Number(report.deposits || 0);
+  const wd = Number(report.withdrawals || 0);
+  const exp = Number(report.totalExpenses || 0);
+  const expected = Number(report.expectedCash || 0);
+  // حساب أي خصومات نقدية إضافية (مثل أجور وسلف الموظفين من الدرج) لضمان اتزان المعادلة 100%
+  const otherCashDeductions = Math.round(((opening + cashIn + dep - wd - exp) - expected) * 100) / 100;
+  const walletAmt = Number(report.walletSales || 0);
+  const cardAmt = Number(report.cardSales || 0);
+  const creditAmt = Number(report.creditSales || 0);
+  const totalClosing = Number(
+    report.totalClosingAmount || (Number(report.actualCash || 0) + walletAmt + cardAmt + (report.includeDebts === false ? 0 : creditAmt))
+  );
+  const fmtAmt = (n: number, sign: '+' | '-' | '' = '') =>
+    `<span dir="ltr" style="font-family: Tahoma, Arial, sans-serif; font-weight: 800; white-space: nowrap;">${sign}${Math.abs(n).toLocaleString('en-US')}</span> <span style="font-size: 9px; font-weight: 700;">ج.م</span>`;
+
   const bodyHtml = `
-    <!-- بيانات الوردية -->
-    <table class="thermal-table">
+    <!-- 1. بيانات الوردية -->
+    <table class="thermal-table" style="border: 1.5px solid #000; margin-bottom: 6px;">
       <tr>
-        <th style="width: 30%;">التاريخ / الوقت</th>
-        <td dir="ltr" style="font-family: monospace; font-weight: bold;">${dateStr} | ${timeStr}</td>
+        <th style="width: 34%; background: #e5e7eb; border-color: #000; text-align: center;">التاريخ / الوقت</th>
+        <td dir="ltr" style="font-family: Tahoma, Arial, sans-serif; font-weight: 800; text-align: center; border-color: #000;">${dateStr} | ${timeStr}</td>
       </tr>
       <tr>
-        <th>الكاشير المسؤول</th>
-        <td>${cashier}</td>
+        <th style="background: #e5e7eb; border-color: #000; text-align: center;">الكاشير المسؤول</th>
+        <td style="font-weight: 800; text-align: center; border-color: #000;">${escapeHtml(cashier)}</td>
       </tr>
       <tr>
-        <th>حالة الجرد</th>
-        <td style="font-weight: 800;">${diffLabel}</td>
+        <th style="background: #e5e7eb; border-color: #000; text-align: center;">حالة الجرد</th>
+        <td style="font-weight: 900; text-align: center; border-color: #000;">${diffLabel}</td>
       </tr>
     </table>
 
-    <!-- تفاصيل حركة درج النقدية -->
-    <div class="thermal-box">
-      <div style="font-weight: 800; text-align: center; margin-bottom: 4px; font-size: 10px; background: #eee; padding: 2px;">حركة درج النقدية</div>
-      
-      <div class="thermal-row">
-        <span>الرصيد الافتتاحي (أمس):</span>
-        <span style="font-family: monospace; font-weight: bold;">${Number(report.openingBalance || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
+    <!-- 2. حركة درج النقدية (جدول منظم بعمودين منتظمين) -->
+    <table class="thermal-table" style="border: 1.5px solid #000; margin-bottom: 6px;">
+      <thead>
+        <tr>
+          <th colspan="2" style="background: #111827; color: #ffffff; border-color: #000; text-align: center; padding: 4px; font-size: 10.5px;">حركة درج النقدية (الكاش)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">الرصيد الافتتاحي (أمس)</td>
+          <td style="width: 40%; text-align: left; border-color: #000;">${fmtAmt(opening)}</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">(+) الإيرادات والتحصيلات النقدية</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(cashIn, '+')}</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">(+) إيداعات نقدية للدرج</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(dep, '+')}</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">(−) مسحوبات من الدرج</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(wd, '-')}</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">(−) المصروفات والمرتجعات</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(exp, '-')}</td>
+        </tr>
+        ${otherCashDeductions > 0.01 ? `
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">(−) أجور وسلف الموظفين (نقداً)</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(otherCashDeductions, '-')}</td>
+        </tr>` : ''}
+        <tr style="background: #e5e7eb;">
+          <td style="text-align: right; border-top: 1.5px solid #000; border-color: #000; font-weight: 900; font-size: 11px;">(=) رصيد الدرج المتوقع</td>
+          <td style="text-align: left; border-top: 1.5px solid #000; border-color: #000; font-size: 11.5px;">${fmtAmt(expected)}</td>
+        </tr>
+      </tbody>
+    </table>
 
-      <div class="thermal-row">
-        <span>إجمالي الإيرادات النقدية:</span>
-        <span style="font-family: monospace; font-weight: bold;">+${Number(report.cashSales || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
+    <!-- 3. الأرصدة غير النقدية والتقفيل الشامل -->
+    <table class="thermal-table" style="border: 1.5px solid #000; margin-bottom: 6px;">
+      <thead>
+        <tr>
+          <th colspan="2" style="background: #111827; color: #ffffff; border-color: #000; text-align: center; padding: 4px; font-size: 10.5px;">الأرصدة غير النقدية (خارج الدرج)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">المحافظ الإلكترونية</td>
+          <td style="width: 40%; text-align: left; border-color: #000;">${fmtAmt(walletAmt, '+')}</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">البطاقات البنكية (فيزا / إنستاباي)</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(cardAmt, '+')}</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">المديونيات ${report.includeDebts === false ? '(مستبعدة)' : '(المدة كاملة)'}</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(creditAmt, report.includeDebts === false ? '' : '+')}</td>
+        </tr>
+      </tbody>
+    </table>
 
-      <div class="thermal-row">
-        <span>إيداعات نقدية للدرج:</span>
-        <span style="font-family: monospace; font-weight: bold;">+${Number(report.deposits || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-
-      <div class="thermal-row">
-        <span>مسحوبات من الدرج:</span>
-        <span style="font-family: monospace; font-weight: bold;">-${Number(report.withdrawals || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-
-      <div class="thermal-row">
-        <span>المصروفات والمرتجعات:</span>
-        <span style="font-family: monospace; font-weight: bold;">-${Number(report.totalExpenses || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-
-      <div class="thermal-divider"></div>
-
-      <div class="thermal-row highlight">
-        <span>رصيد الدرج المتوقع:</span>
-        <span style="font-family: monospace; font-size: 11px;">${Number(report.expectedCash || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
+    <!-- 4. إجمالي التقفيل الشامل -->
+    <div class="thermal-total-banner" style="border: 2px solid #000; background: #f3f4f6; padding: 6px 8px; margin-bottom: 6px;">
+      <span style="font-size: 11px; font-weight: 900;">إجمالي التقفيل الشامل:</span>
+      <span style="font-size: 13px; font-weight: 900;">${fmtAmt(totalClosing)}</span>
     </div>
 
-    <!-- باقي وسائل الدفع والتقفيل الشامل -->
-    <div class="thermal-box">
-      <div style="font-weight: 800; text-align: center; margin-bottom: 4px; font-size: 10px; background: #eee; padding: 2px;">الأرصدة غير النقدية والتقفيل</div>
-      
-      <div class="thermal-row">
-        <span>رصيد المحافظ الإلكترونية:</span>
-        <span style="font-family: monospace; font-weight: bold;">+${Number(report.walletSales || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
+    <!-- 5. نتيجة الجرد الفعلي والترحيل -->
+    <table class="thermal-table" style="border: 1.5px solid #000; margin-bottom: 6px;">
+      <thead>
+        <tr>
+          <th colspan="2" style="background: #e5e7eb; color: #000; border-color: #000; text-align: center; padding: 4px; font-size: 10.5px;">نتيجة الجرد الفعلي للدرج</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 900;">الكاش الفعلي بالدرج (الجرد)</td>
+          <td style="width: 40%; text-align: left; border-color: #000; font-size: 11.5px;">${fmtAmt(Number(report.actualCash || 0))}</td>
+        </tr>
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 800;">فارق الجرد والمطابقة</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(diff, diff > 0 ? '+' : diff < 0 ? '-' : '')}</td>
+        </tr>
+        ${typeof report.retainedInDrawer === 'number' ? `
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">المتبقي بالدرج للوردية القادمة</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(report.retainedInDrawer)}</td>
+        </tr>` : ''}
+        ${typeof report.transferredToSafe === 'number' ? `
+        <tr>
+          <td style="text-align: right; border-color: #000; font-weight: 700;">المبلغ المورّد للخزينة / الإدارة</td>
+          <td style="text-align: left; border-color: #000;">${fmtAmt(report.transferredToSafe)}</td>
+        </tr>` : ''}
+      </tbody>
+    </table>
 
-      ${report.cardSales ? `
-      <div class="thermal-row">
-        <span>رصيد البطاقات (فيزا):</span>
-        <span style="font-family: monospace; font-weight: bold;">+${Number(report.cardSales || 0).toLocaleString('en-US')} ج.م</span>
-      </div>` : ''}
-
-      <div class="thermal-row">
-        <span>المديونيات (المدة كاملة):</span>
-        <span style="font-family: monospace; font-weight: bold;">${report.includeDebts === false ? '(مستبعدة) ' : '+'}${Number(report.creditSales || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-    </div>
-
-    <!-- إجمالي التقفيل الشامل -->
-    <div class="thermal-total-banner">
-      <span>إجمالي التقفيل الشامل:</span>
-      <span style="font-family: monospace; font-size: 13px;">${Number(report.totalClosingAmount || (report.actualCash + report.walletSales + (report.cardSales || 0) + (report.creditSales || 0))).toLocaleString('en-US')} ج.م</span>
-    </div>
-
-    <!-- الجرد الفعلي والفارق -->
-    <div class="thermal-box">
-      <div class="thermal-row bold">
-        <span>المبلغ الفعلي المستلم (الجرد):</span>
-        <span style="font-family: monospace; font-size: 11.5px;">${Number(report.actualCash || 0).toLocaleString('en-US')} ج.م</span>
-      </div>
-
-      <div class="thermal-row bold" style="border-top: 1px dashed #000; padding-top: 4px; margin-top: 4px;">
-        <span>فارق الجرد والمطابقة:</span>
-        <span style="font-family: monospace;">${diff > 0 ? '+' : ''}${diff.toLocaleString('en-US')} ج.م</span>
-      </div>
-
-      ${typeof report.retainedInDrawer === 'number' ? `
-      <div class="thermal-row" style="color: #000; margin-top: 4px;">
-        <span>المتبقي بالدرج للوردية القادمة:</span>
-        <span style="font-family: monospace; font-weight: bold;">${report.retainedInDrawer.toLocaleString('en-US')} ج.م</span>
-      </div>` : ''}
-
-      ${typeof report.transferredToSafe === 'number' ? `
-      <div class="thermal-row" style="color: #000;">
-        <span>المبلغ المورّد للخزينة/الإدارة:</span>
-        <span style="font-family: monospace; font-weight: bold;">${report.transferredToSafe.toLocaleString('en-US')} ج.م</span>
-      </div>` : ''}
-    </div>
+    ${report.notes ? `
+    <div style="border: 1px dashed #000; padding: 5px 6px; margin-bottom: 6px; font-size: 10px; text-align: right;">
+      <strong>ملاحظات الإقفال:</strong> ${escapeHtml(report.notes)}
+    </div>` : ''}
 
     <!-- التوقيعات -->
     <div class="thermal-signatures">
