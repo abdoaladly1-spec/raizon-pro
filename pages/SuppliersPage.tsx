@@ -1,10 +1,11 @@
 ﻿import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { printReportElement } from '../lib/printBridge';
+import { exportToCSV } from '../lib/exportUtils';
 import { 
   Plus, Search, Settings, Trash2, Package, Truck, Phone, MessageSquare, 
   Info, ArrowLeft, ArrowRight, Check, X, Printer, Clock, DollarSign, 
-  CreditCard, AlertCircle, CheckCircle2, Layers, Calendar, ChevronRight
+  CreditCard, AlertCircle, CheckCircle2, Layers, Calendar, ChevronRight, Download
 } from '../components/Icons';
 import { Card, Button, Input, ModalShell, EmptyState, ConfirmModal } from '../components/ui';
 import type { Supplier, Item, Location } from '../types';
@@ -1404,6 +1405,49 @@ export const SuppliersPage = () => {
               onChange={e => setSearch(e.target.value)}
             />
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (filteredSuppliers.length === 0) {
+                addToast('لا يوجد موردون لتصديرهم', 'info');
+                return;
+              }
+              const headers = ['م', 'اسم المورد', 'جهة الاتصال', 'رقم الهاتف', 'التصنيف / النشاط', 'شروط الدفع', 'إجمالي التوريدات (ج.م)', 'مستحق للمورد (له)', 'دفعات مقدمة على المورد (عليه)', 'الحالة'];
+              const rows = filteredSuppliers.map((s, idx) => {
+                const sTxs = transactions.filter(tx => tx.supplierId === s.id);
+                let sGoods = 0, sCredit = 0, sPaid = 0, sAdvGiven = 0, sAdvDed = 0;
+                for (const tx of sTxs) {
+                  if (tx.type === 'receive_goods') {
+                    sGoods += tx.totalAmount;
+                    if (tx.paymentStatus === 'credit') sCredit += tx.totalAmount;
+                    if (tx.paymentStatus === 'advance_deduction') sAdvDed += tx.totalAmount;
+                  } else if (tx.type === 'payment_to_supplier') {
+                    sPaid += tx.totalAmount;
+                  } else if (tx.type === 'advance_to_supplier') {
+                    sAdvGiven += tx.totalAmount;
+                  }
+                }
+                return [
+                  idx + 1,
+                  s.name,
+                  s.contact || '—',
+                  s.phone || '—',
+                  s.category || '—',
+                  s.paymentTerms || '—',
+                  sGoods,
+                  Math.max(0, sCredit - sPaid),
+                  Math.max(0, sAdvGiven - sAdvDed),
+                  s.isActive !== false ? 'نشط' : 'موقوف',
+                ];
+              });
+              exportToCSV(`دليل_الموردين_${new Date().toISOString().slice(0, 10)}`, headers, rows);
+              addToast('تم تصدير قائمة الموردين بصيغة Excel بنجاح', 'success');
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer"
+          >
+            <Download size={15} />
+            <span>تصدير Excel</span>
+          </button>
           <button
             type="button"
             onClick={() => {

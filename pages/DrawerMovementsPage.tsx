@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
-  Wallet, Plus, ArrowUp, ArrowDown, Search, Trash2, Calendar, Clock, X
+  Wallet, Plus, ArrowUp, ArrowDown, Search, Trash2, Calendar, Clock, X, Download
 } from '../components/Icons';
+import { exportToCSV } from '../lib/exportUtils';
 import { Card, ConfirmModal, ModalShell } from '../components/ui';
 import { belongsToBranch, calcBranchDrawerState } from '../lib/analytics';
 import { localIsoToday, toIsoDate } from '../lib/dates';
@@ -172,6 +173,33 @@ export const DrawerMovementsPage: React.FC = () => {
     );
   };
 
+  const handleExportExcel = () => {
+    if (filteredMovements.length === 0) {
+      addToast(isAr ? 'لا توجد حركات درج لتصديرها' : 'No drawer movements to export', 'info');
+      return;
+    }
+    const headers = isAr
+      ? ['م', 'النوع', 'القناة', 'التاريخ', 'اليوم', 'الوقت', 'المبلغ (ج.م)', 'السبب / البيان', 'المسؤول']
+      : ['#', 'Type', 'Channel', 'Date', 'Day', 'Time', 'Amount', 'Reason', 'User'];
+    const rows = filteredMovements.map((m, idx) => {
+      const ch = (m.channel || 'drawer') as 'drawer' | 'wallet' | 'instapay';
+      const amt = Number(m.amount) || 0;
+      return [
+        idx + 1,
+        m.type === 'deposit' ? (isAr ? 'إيداع' : 'Deposit') : (isAr ? 'سحب' : 'Withdrawal'),
+        CHANNEL_LABELS[ch] || ch,
+        m.date || (m.timestamp ? toIsoDate('', m.timestamp) : '—'),
+        getArabicDayName(m.date, m.timestamp) || '—',
+        m.timestamp ? new Date(m.timestamp).toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—',
+        m.type === 'deposit' ? amt : -amt,
+        m.reason || '—',
+        m.user || '—',
+      ];
+    });
+    exportToCSV(`حركات_الدرج_${todayStr}`, headers, rows);
+    addToast(isAr ? 'تم تصدير حركات الدرج بصيغة Excel بنجاح' : 'Drawer movements exported to Excel', 'success');
+  };
+
   return (
     <div className="space-y-5 animate-fade-in" dir="rtl">
       {/* Header */}
@@ -190,7 +218,15 @@ export const DrawerMovementsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Download size={15} />
+            <span>{isAr ? 'تصدير Excel' : 'Export Excel'}</span>
+          </button>
           <button
             type="button"
             onClick={() => handleOpenAdd('deposit')}

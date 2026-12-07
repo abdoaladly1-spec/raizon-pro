@@ -3,13 +3,14 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { printReportElement } from '../lib/printBridge';
+import { exportToCSV } from '../lib/exportUtils';
 import {
     Users, Plus, Trash2, Printer, DollarSign, Clock, Search, Award, X,
     User, ArrowLeft, Wallet, Banknote, Calendar, FileText, Package,
     Check, Phone, CheckCircle2, XCircle, AlertCircle, RefreshCw, Scissors,
     CreditCard, ArrowUpRight, ChevronRight, BarChart2, AlertTriangle,
     WhatsAppIcon, StatementIcon, CustomEditIcon, TimeIcon, PhotoIcon,
-    CustomTrashIcon, CustomPrinterIcon, Edit
+    CustomTrashIcon, CustomPrinterIcon, Edit, Download
 } from '../components/Icons';
 import { Staff, StaffPayment } from '../types';
 import { Card, Button, Input, ModalShell, ConfirmModal, EmptyState } from '../components/ui';
@@ -1250,6 +1251,54 @@ export const StaffPage = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const list = state.staff || [];
+                                    if (list.length === 0) {
+                                        addToast(isAr ? 'لا يوجد موظفون لتصديرهم' : 'No staff to export', 'info');
+                                        return;
+                                    }
+                                    const headers = isAr
+                                        ? ['م', 'اسم الموظف', 'الوظيفة', 'رقم الهاتف', 'إجمالي المبيعات', 'العمولات (+)', 'السلف (-)', 'الجزاءات (-)', 'الصافي المستحق (ج.م)', 'الحالة']
+                                        : ['#', 'Name', 'Role', 'Phone', 'Sales', 'Commissions', 'Advances', 'Penalties', 'Net Due', 'Status'];
+                                    const rows = list.map((st, idx) => {
+                                        const fin = staffFinancials.get(st.id);
+                                        return [
+                                            idx + 1,
+                                            st.name,
+                                            getRoleLabel(st.role),
+                                            st.phone || '—',
+                                            Number(fin?.invoicesTotal || 0),
+                                            Number(fin?.totalCommissions || 0),
+                                            Number(fin?.totalAdvances || 0),
+                                            Number(fin?.totalDeductions || 0),
+                                            Number(fin?.netDue || 0),
+                                            st.active !== false ? (isAr ? 'نشط' : 'Active') : (isAr ? 'غير نشط' : 'Inactive'),
+                                        ];
+                                    });
+                                    rows.push([
+                                        '',
+                                        isAr ? 'الإجمالي العام' : 'Total',
+                                        '',
+                                        '',
+                                        '',
+                                        Number(teamSummary.totalCommissions || 0),
+                                        Number(teamSummary.totalAdvances || 0),
+                                        '',
+                                        Number(teamSummary.totalNetDue || 0),
+                                        '',
+                                    ]);
+                                    exportToCSV(`كشف_رواتب_الموظفين_${new Date().toISOString().slice(0, 10)}`, headers, rows);
+                                    addToast(isAr ? 'تم تصدير كشف الموظفين والرواتب بصيغة Excel بنجاح' : 'Payroll exported to Excel', 'success');
+                                }}
+                                disabled={(state.staff || []).length === 0}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            >
+                                <Download size={15} />
+                                <span>{isAr ? 'تصدير Excel' : 'Export Excel'}</span>
+                            </button>
+
                             <button
                                 type="button"
                                 onClick={() => setShowPayrollReports(true)}
@@ -2612,9 +2661,44 @@ export const StaffPage = () => {
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-end gap-2 pt-2">
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
                             <Button variant="secondary" onClick={() => setShowPayrollReports(false)}>
                                 {isAr ? 'إلغاء' : 'Close'}
+                            </Button>
+                            <Button
+                                variant="secondary"
+                                onClick={() => {
+                                    const headers = isAr
+                                        ? ['م', 'الموظف', 'الوظيفة', 'المبيعات', 'العمولات (+)', 'السلف (-)', 'الصافي المستحق (ج.م)']
+                                        : ['#', 'Staff', 'Role', 'Sales', 'Commissions', 'Advances', 'Net Due'];
+                                    const rows = (state.staff || []).map((st, idx) => {
+                                        const fin = staffFinancials.get(st.id);
+                                        return [
+                                            idx + 1,
+                                            st.name,
+                                            getRoleLabel(st.role),
+                                            Number(fin?.invoicesTotal || 0),
+                                            Number(fin?.totalCommissions || 0),
+                                            Number(fin?.totalAdvances || 0),
+                                            Number(fin?.netDue || 0),
+                                        ];
+                                    });
+                                    rows.push([
+                                        '',
+                                        isAr ? 'الإجمالي العام للمنشأة' : 'Total',
+                                        '',
+                                        '',
+                                        Number(teamSummary.totalCommissions || 0),
+                                        Number(teamSummary.totalAdvances || 0),
+                                        Number(teamSummary.totalNetDue || 0),
+                                    ]);
+                                    exportToCSV(`مسير_الرواتب_${new Date().toISOString().slice(0, 10)}`, headers, rows);
+                                    addToast(isAr ? 'تم تصدير مسير الرواتب بصيغة Excel بنجاح' : 'Payroll sheet exported to Excel', 'success');
+                                }}
+                                className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700"
+                            >
+                                <Download size={15} />
+                                <span>{isAr ? 'تصدير Excel' : 'Export Excel'}</span>
                             </Button>
                             <Button
                                 variant="primary"

@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext';
 import { 
     Calendar, Users, Clock, Plus, Trash2, FileText, Search, 
     Filter, X, Scissors, User, Check, Info, AlertCircle, Phone, Tag,
-    ChevronRight, ArrowLeft, MessageSquare, Printer, RefreshCw, ClipboardPaste, Eye
+    ChevronRight, ArrowLeft, MessageSquare, Printer, RefreshCw, ClipboardPaste, Eye, Download
 } from '../components/Icons';
 import { Reservation, Staff, Item, Invoice } from '../types';
 import { Card, Button, ModalShell } from '../components/ui';
@@ -14,6 +14,7 @@ import { localIsoToday, toIsoDate, timeStringToMinutes, normalizeStaffName } fro
 import { pushBookingSettingsToSupabase, pullBookingSettingsFromSupabase, pushCustomerNotificationToSupabase } from '../lib/supabaseSync';
 import { InvoiceReceipt } from '../components/InvoiceReceipt';
 import { PrintActions } from '../components/PrintActions';
+import { exportToCSV } from '../lib/exportUtils';
 
 // أسماء الأشهر العربية
 const ARABIC_MONTHS = [
@@ -1416,6 +1417,41 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
         setCustomRejectReason('');
     };
 
+    const handleExportExcel = () => {
+        if (sortedReservations.length === 0) {
+            addToast(rtl ? 'لا توجد حجوزات لتصديرها' : 'No reservations to export', 'info');
+            return;
+        }
+        const headers = rtl
+            ? ['م', 'اسم العميل', 'رقم الهاتف', 'الحلاق', 'التاريخ', 'الوقت', 'الحالة', 'ملاحظات']
+            : ['#', 'Customer Name', 'Phone', 'Barber', 'Date', 'Time', 'Status', 'Notes'];
+        const rows = sortedReservations.map((r, idx) => {
+            const { cleanCustomerName, cleanPhone } = extractCustomerInfo(r);
+            const barberName = getStaffName(r.staffId, r.staffName || (r as any).staff_name || (r.payload as any)?.staff_name);
+            const statusText = r.status === 'confirmed'
+                ? (rtl ? 'مؤكد' : 'Confirmed')
+                : r.status === 'pending'
+                ? (rtl ? 'قيد الانتظار' : 'Pending')
+                : r.status === 'completed'
+                ? (rtl ? 'مكتمل' : 'Completed')
+                : r.status === 'cancelled'
+                ? (rtl ? 'ملغي' : 'Cancelled')
+                : String(r.status || '—');
+            return [
+                idx + 1,
+                cleanCustomerName || '—',
+                cleanPhone || '—',
+                barberName || '—',
+                formatAppointmentDate(r.date),
+                formatAppointmentTime(r.time),
+                statusText,
+                r.notes || '—',
+            ];
+        });
+        exportToCSV(`سجل_الحجوزات_${localIsoToday()}`, headers, rows);
+        addToast(rtl ? 'تم تصدير سجل الحجوزات بصيغة Excel بنجاح' : 'Reservations exported to Excel', 'success');
+    };
+
     const handleExportPDF = () => {
         const printWindow = window.open('', '', 'width=960,height=700');
         if (!printWindow) {
@@ -1600,6 +1636,11 @@ export const ReservationsPage = ({ onNavigate }: { onNavigate?: (tab: string) =>
                         {(activeFilters.startDate || activeFilters.endDate || activeFilters.staffId) && (
                             <span className="w-2 h-2 bg-red-500 rounded-full inline-block mr-1"></span>
                         )}
+                    </Button>
+
+                    <Button variant="secondary" onClick={handleExportExcel} className="px-3 py-2 text-xs font-bold hidden sm:flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70" title={rtl ? 'تصدير Excel' : 'Export Excel'}>
+                        <Download size={16} />
+                        <span>Excel</span>
                     </Button>
 
                     <Button variant="secondary" onClick={handleExportPDF} className="px-3 py-2 text-xs font-bold hidden sm:flex items-center gap-1.5" title={t('export_pdf')}>

@@ -1,6 +1,6 @@
 ﻿import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Search, Printer, X, Check, Info, AlertCircle, RefreshCw, Plus, ShoppingCart, Filter, Tag, FileText, Smartphone } from '../components/Icons';
+import { Search, Printer, X, Check, Info, AlertCircle, RefreshCw, Plus, ShoppingCart, Filter, Tag, FileText, Smartphone, Download } from '../components/Icons';
 import { Card, Button, ModalShell, EmptyState } from '../components/ui';
 import { Invoice, PaymentPart, ReturnRecord } from '../types';
 import { remainingRefundable, validateReturn, paidForMethod, refundedForMethod, buildReturnItems, type RemainingItem } from '../lib/returns';
@@ -10,6 +10,7 @@ import { ReturnReceipt, openReturnWhatsApp } from '../components/ReturnReceipt';
 import { printReceipt as printBridgeReceipt, saveReceiptPdf } from '../lib/printBridge';
 import { normalizePrintDesign } from '../lib/printDesign';
 import { AdminApprovalModal } from '../components/AdminApprovalModal';
+import { exportToCSV } from '../lib/exportUtils';
 
 const METHODS: PaymentPart['method'][] = ['cash', 'card', 'wallet', 'instapay'];
 
@@ -341,6 +342,41 @@ export const ReturnsPage = () => {
 
     const selectedCustPhone = invoice ? (customerPhones.get(invoice.customerId)?.phone || '') : '';
 
+    const handleExportExcel = () => {
+        if (logRows.length === 0) {
+            addToast(language === 'ar' ? 'لا توجد مرتجعات لتصديرها' : 'No returns to export', 'info');
+            return;
+        }
+        const headers = language === 'ar'
+            ? ['م', 'رقم المرتجع', 'رقم الفاتورة', 'التاريخ', 'العميل', 'عدد الأصناف', 'المبلغ المسترد (ج.م)', 'المسترد نقداً', 'الحالة', 'السبب']
+            : ['#', 'Return ID', 'Invoice #', 'Date', 'Customer', 'Items Qty', 'Refund Amount', 'Cash Refund', 'Status', 'Reason'];
+        const rows = logRows.map((r, idx) => {
+            const qty = (r.items || []).reduce((a, i) => a + (Number(i.quantity) || 0), 0);
+            const statusText = r.status === 'approved'
+                ? (language === 'ar' ? 'معتمد' : 'Approved')
+                : r.status === 'pending'
+                ? (language === 'ar' ? 'قيد المراجعة' : 'Pending')
+                : r.status === 'cancelled'
+                ? (language === 'ar' ? 'ملغي' : 'Cancelled')
+                : (r.status || '—');
+            return [
+                idx + 1,
+                r.id,
+                `#${r.invoiceId}`,
+                r.date || (r.timestamp ? new Date(r.timestamp).toLocaleDateString('en-GB') : '—'),
+                r.customerName || '—',
+                qty,
+                round2(r.refundAmount),
+                round2(r.cashRefund || 0),
+                statusText,
+                r.reason || '—',
+            ];
+        });
+        const todayStr = new Date().toISOString().slice(0, 10);
+        exportToCSV(`سجل_المرتجعات_${todayStr}`, headers, rows);
+        addToast(language === 'ar' ? 'تم تصدير سجل المرتجعات بصيغة Excel بنجاح' : 'Returns exported to Excel', 'success');
+    };
+
     return (
         <div className="space-y-5">
             {/* الهيدر الموحد + زر إضافة مرتجع */}
@@ -359,14 +395,24 @@ export const ReturnsPage = () => {
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={() => { resetAll(); setAddOpen(true); }}
-                    className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer shrink-0"
-                >
-                    <Plus size={18} />
-                    <span>{t('add_return')}</span>
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onClick={handleExportExcel}
+                        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
+                    >
+                        <Download size={16} />
+                        <span>{language === 'ar' ? 'تصدير Excel' : 'Export Excel'}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => { resetAll(); setAddOpen(true); }}
+                        className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white text-sm font-bold shadow-sm transition-colors cursor-pointer"
+                    >
+                        <Plus size={18} />
+                        <span>{t('add_return')}</span>
+                    </button>
+                </div>
             </div>
 
             {/* بطاقات الملخص المنظمة */}

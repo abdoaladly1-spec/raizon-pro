@@ -1,6 +1,6 @@
 ﻿import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { LogOut, Printer, Award, Clock, Wallet, Plus, Trash2, AlertCircle, AlertTriangle, ArrowUp, ArrowDown, Check, RefreshCw, FileText, History } from '../components/Icons';
+import { LogOut, Printer, Award, Clock, Wallet, Plus, Trash2, AlertCircle, AlertTriangle, ArrowUp, ArrowDown, Check, RefreshCw, FileText, History, Download } from '../components/Icons';
 import { ClosingReport } from '../types';
 import { cashOfInvoice, isCashExpense, paymentOf, round2 } from '../lib/payments';
 import { getDrawerOpeningBalance, isAfterClosing, countableInvoice, calcBranchDrawerState } from '../lib/analytics';
@@ -9,6 +9,7 @@ import { cashReturnsFor } from '../lib/returns';
 import { Card, ConfirmModal, ModalShell } from '../components/ui';
 import { printClosingReportThermal, printXReportThermal } from '../lib/thermalPrinter';
 import { printReportElement } from '../lib/printBridge';
+import { exportToCSV } from '../lib/exportUtils';
 import { DrawerMovementsPage } from './DrawerMovementsPage';
 
 interface ClosingPageProps {
@@ -1472,14 +1473,105 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             </div>
                         </div>
 
-                        {/* أزرار الطباعة والإغلاق */}
-                        <div className="flex items-center justify-end gap-2.5 pt-1">
+                        {/* أزرار الطباعة والتصدير والإغلاق */}
+                        <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
                             <button
                                 type="button"
                                 onClick={() => setShowStatementModal(false)}
                                 className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
                             >
                                 {language === 'ar' ? 'إغلاق' : 'Close'}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const headers = language === 'ar'
+                                        ? ['القسم', 'المرجع / الطرف', 'التفاصيل / الوسيلة', 'الوقت / النوع', 'المبلغ (ج.م)']
+                                        : ['Section', 'Reference / Party', 'Details / Method', 'Time / Type', 'Amount'];
+                                    const rows: (string | number)[][] = [];
+
+                                    todayInvoices.forEach(inv => {
+                                        const tm = (inv as any).time || (inv.timestamp ? new Date(inv.timestamp).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—');
+                                        rows.push([
+                                            language === 'ar' ? 'فاتورة مبيعات' : 'Sales Invoice',
+                                            `#${inv.id} — ${inv.customerName || '—'}`,
+                                            t(inv.paymentMethod || 'cash'),
+                                            tm,
+                                            Number(inv.total || 0),
+                                        ]);
+                                    });
+                                    todayCustomerPayments.forEach(cp => {
+                                        const cust = (state.customers || []).find(c => c.id === cp.customerId);
+                                        rows.push([
+                                            language === 'ar' ? 'تحصيل مديونية عميل' : 'Customer Debt Collection',
+                                            cust?.name || (cp as any).customerName || `#${cp.customerId}`,
+                                            cp.notes || t(cp.paymentMethod || 'cash'),
+                                            t(cp.paymentMethod || 'cash'),
+                                            Number(cp.amount || 0),
+                                        ]);
+                                    });
+                                    (drawerState.shiftStaffPayments || []).forEach(sp => {
+                                        const stName = (state.staff || []).find(s => s.id === sp.staffId)?.name || (sp as any).staffName || '—';
+                                        const typeLbl = sp.type === 'advance' ? 'سلفة' : sp.type === 'salary' ? 'راتب / أجر' : sp.type === 'commission' ? 'عمولة' : sp.type === 'bonus' ? 'مكافأة' : (sp.type || 'صرف موظف');
+                                        rows.push([
+                                            language === 'ar' ? 'أجور وسلف الموظفين' : 'Staff Payroll / Advance',
+                                            stName,
+                                            sp.notes || '—',
+                                            typeLbl,
+                                            -Number(sp.amount || 0),
+                                        ]);
+                                    });
+                                    (drawerState.shiftReturns || []).forEach(ret => {
+                                        rows.push([
+                                            language === 'ar' ? 'مرتجع فاتورة' : 'Return',
+                                            `#${ret.invoiceId} — ${ret.customerName || '—'}`,
+                                            ret.reason || '—',
+                                            language === 'ar' ? 'استرداد' : 'Refund',
+                                            -Number(ret.refundAmount ?? ret.total ?? 0),
+                                        ]);
+                                    });
+                                    todayExpenses.forEach(ex => {
+                                        rows.push([
+                                            language === 'ar' ? 'مصروف نقدي' : 'Cash Expense',
+                                            ex.title || '—',
+                                            ex.description || '—',
+                                            language === 'ar' ? 'مصروف' : 'Expense',
+                                            -Number(ex.amount || 0),
+                                        ]);
+                                    });
+                                    todayMovements.forEach(mv => {
+                                        const mvTime = mv.timestamp ? new Date(mv.timestamp).toLocaleTimeString(language === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—';
+                                        rows.push([
+                                            mv.type === 'deposit' ? (language === 'ar' ? 'إيداع بالدرج' : 'Drawer Deposit') : (language === 'ar' ? 'سحب من الدرج' : 'Drawer Withdrawal'),
+                                            mv.user || '—',
+                                            mv.reason || '—',
+                                            mvTime,
+                                            mv.type === 'deposit' ? Number(mv.amount || 0) : -Number(mv.amount || 0),
+                                        ]);
+                                    });
+
+                                    rows.push(['', '', '', '', '']);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? 'الرصيد الافتتاحي للدرج' : 'Opening Drawer Balance', '', '', baseOpeningBalance]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? '(+) مبيعات الكاش وتحصيلات العملاء نقداً' : '(+) Cash Sales & Collections', '', '', cashSales]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? '(+) إيداعات الدرج اليدوية' : '(+) Manual Deposits', '', '', deposits]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? '(−) المصروفات النقدية من الدرج' : '(-) Cash Expenses', '', '', -totalExpensesAmount]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? '(−) أجور ورواتب وسلف الموظفين (نقداً)' : '(-) Staff Cash Payouts', '', '', -staffCashPayouts]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? '(−) المرتجعات النقدية' : '(-) Cash Refunds', '', '', -cashRefunds]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? '(−) سحوبات الدرج اليدوية' : '(-) Manual Withdrawals', '', '', -withdrawals]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? '(=) صافي الكاش المتوقع في الدرج حالياً' : '(=) Expected Cash in Drawer', '', '', expectedCash]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? 'تحصيلات إنستاباي وفيزا (خارج الدرج)' : 'InstaPay & Visa', '', '', cardTotal]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? 'تحصيلات المحافظ الإلكترونية (خارج الدرج)' : 'E-Wallets', '', '', walletTotal]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? 'مبيعات آجلة جديدة بالوردية' : 'New Credit Sales', '', '', todayCreditSales]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? 'إجمالي مديونيات العملاء القائمة' : 'Total Outstanding Debts', '', '', totalAllCustomersDebt]);
+                                    rows.push([language === 'ar' ? 'الملخص النهائي' : 'Final Summary', language === 'ar' ? 'إجمالي مبيعات الوردية الكلي' : 'Total Shift Sales', '', '', totalSales]);
+
+                                    exportToCSV(`كشف_حساب_الوردية_${today}`, headers, rows);
+                                    addToast(language === 'ar' ? 'تم تصدير كشف حساب الوردية بصيغة Excel بنجاح' : 'Shift statement exported to Excel', 'success');
+                                }}
+                                className="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold flex items-center gap-2 shadow-sm transition-colors cursor-pointer"
+                            >
+                                <Download size={15} />
+                                <span>{language === 'ar' ? 'تصدير Excel' : 'Export Excel'}</span>
                             </button>
                             <button
                                 type="button"
