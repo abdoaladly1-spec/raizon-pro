@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import {
-  Wallet, Plus, ArrowUp, ArrowDown, Search, Trash2, Calendar, Clock, X, Download
+  Wallet, Plus, ArrowUp, ArrowDown, Search, Trash2, Calendar, Clock, X, Download, Printer
 } from '../components/Icons';
 import { exportToCSV } from '../lib/exportUtils';
+import { printTableReport } from '../lib/printBridge';
 import { Card, ConfirmModal, ModalShell } from '../components/ui';
 import { belongsToBranch, calcBranchDrawerState } from '../lib/analytics';
 import { localIsoToday, toIsoDate } from '../lib/dates';
@@ -200,6 +201,37 @@ export const DrawerMovementsPage: React.FC = () => {
     addToast(isAr ? 'تم تصدير حركات الدرج بصيغة Excel بنجاح' : 'Drawer movements exported to Excel', 'success');
   };
 
+  const handlePrintMovements = () => {
+    printTableReport({
+      title: isAr ? 'تقرير حركات الدرج (الإيداعات والسحوبات)' : 'Drawer Movements Report',
+      subtitle: currentBranchName,
+      shopName: state.settings.shopName || 'Flare One',
+      rtl: isAr,
+      headers: isAr
+        ? ['م', 'النوع', 'القناة', 'التاريخ', 'الوقت', 'المبلغ (ج.م)', 'السبب / البيان', 'المسؤول']
+        : ['#', 'Type', 'Channel', 'Date', 'Time', 'Amount', 'Reason', 'User'],
+      rows: filteredMovements.map((m, idx) => {
+        const ch = (m.channel || 'drawer') as 'drawer' | 'wallet' | 'instapay';
+        const amt = Number(m.amount) || 0;
+        return [
+          idx + 1,
+          m.type === 'deposit' ? (isAr ? 'إيداع' : 'Deposit') : (isAr ? 'سحب' : 'Withdrawal'),
+          CHANNEL_LABELS[ch] || ch,
+          m.date || (m.timestamp ? toIsoDate('', m.timestamp) : '—'),
+          m.timestamp ? new Date(m.timestamp).toLocaleTimeString(isAr ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : '—',
+          `${m.type === 'deposit' ? '+' : '-'}${amt.toLocaleString('en-US')}`,
+          m.reason || '—',
+          m.user || '—',
+        ];
+      }),
+      summary: [
+        { label: isAr ? 'إجمالي الإيداعات' : 'Total Deposits', value: `+${formatNumber(totals.deposits)} ج.م` },
+        { label: isAr ? 'إجمالي السحوبات' : 'Total Withdrawals', value: `-${formatNumber(totals.withdrawals)} ج.م` },
+        { label: isAr ? 'صافي الحركة' : 'Net', value: `${totals.net >= 0 ? '+' : ''}${formatNumber(totals.net)} ج.م` },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-5 animate-fade-in" dir="rtl">
       {/* Header */}
@@ -219,6 +251,14 @@ export const DrawerMovementsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handlePrintMovements}
+            className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Printer size={15} className="text-primary-600 dark:text-primary-400" />
+            <span>{isAr ? 'طباعة' : 'Print'}</span>
+          </button>
           <button
             type="button"
             onClick={handleExportExcel}

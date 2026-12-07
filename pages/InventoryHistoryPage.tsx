@@ -1,8 +1,9 @@
 ﻿import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
-import { Activity, TrendingUp, TrendingDown, Search, FileText, Calendar, Clock, User, X, Package } from '../components/Icons';
+import { Activity, TrendingUp, TrendingDown, Search, FileText, Calendar, Clock, User, X, Package, Printer } from '../components/Icons';
 import { Card, Button, SimpleBarChart } from '../components/ui';
 import { exportToCSV } from '../lib/exportUtils';
+import { printTableReport } from '../lib/printBridge';
 
 const TYPE_META: Record<string, { ar: string; en: string; badge: string }> = {
   purchase: {
@@ -166,6 +167,36 @@ export const InventoryHistoryPage = () => {
     addToast(isAr ? 'تم تصدير سجل الحركات إلى Excel بنجاح' : 'Movement history exported to Excel', 'success');
   };
 
+  const handlePrintHistory = () => {
+    printTableReport({
+      title: isAr ? 'سجل حركات المخزون' : 'Inventory Movement History',
+      shopName: state.settings.shopName || 'Flare One',
+      rtl: isAr,
+      headers: isAr
+        ? ['م', 'التاريخ والوقت', 'الصنف', 'نوع الحركة', 'الكمية', 'سعر الوحدة', 'الإجمالي', 'السبب / المرجع', 'بواسطة']
+        : ['#', 'Date & Time', 'Item', 'Type', 'Qty', 'Unit Price', 'Total', 'Reason / Ref', 'User'],
+      rows: filtered.map((h, idx) => {
+        const meta = TYPE_META[h.type];
+        return [
+          idx + 1,
+          new Date(h.timestamp).toLocaleString(isAr ? 'ar-EG' : 'en-US'),
+          getItemName(h.itemId),
+          meta ? (isAr ? meta.ar : meta.en) : h.type,
+          h.quantityChange > 0 ? `+${h.quantityChange}` : String(h.quantityChange),
+          h.unitPrice ?? 0,
+          h.totalValue ?? 0,
+          h.reason || h.invoiceId || h.purchaseOrderId || '—',
+          h.userId || '—',
+        ];
+      }),
+      summary: [
+        { label: isAr ? 'إجمالي الحركات' : 'Total Movements', value: String(summary.count) },
+        { label: isAr ? 'الوارد' : 'Inbound', value: `+${summary.inboundQty}` },
+        { label: isAr ? 'المنصرف' : 'Outbound', value: `-${summary.outboundQty}` },
+      ],
+    });
+  };
+
   return (
     <div className="space-y-5">
       {/* الترويسة الرئيسية */}
@@ -196,6 +227,10 @@ export const InventoryHistoryPage = () => {
               <span>{isAr ? 'مسح الفلاتر' : 'Clear Filters'}</span>
             </Button>
           )}
+          <Button variant="secondary" onClick={handlePrintHistory} className="text-xs py-2 px-3.5 flex items-center gap-1.5 font-bold">
+            <Printer size={14} className="text-primary-600 dark:text-primary-400" />
+            <span>{isAr ? 'طباعة' : 'Print'}</span>
+          </Button>
           <Button variant="secondary" onClick={handleExportExcel} className="text-xs py-2 px-3.5 flex items-center gap-1.5 font-bold">
             <FileText size={14} className="text-emerald-600 dark:text-emerald-400" />
             <span>{isAr ? 'تصدير Excel' : 'Export Excel'}</span>

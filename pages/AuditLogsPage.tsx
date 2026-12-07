@@ -1,10 +1,11 @@
 ﻿/* تم فصل هذا الملف من App.tsx (نظام ProCashier) */
 import React, { useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Search, FileText, AlertTriangle, XCircle, RefreshCw, Wallet, AlertCircle, User, Check, Download } from '../components/Icons';
+import { Search, FileText, AlertTriangle, XCircle, RefreshCw, Wallet, AlertCircle, User, Check, Download, Printer } from '../components/Icons';
 import { Card } from '../components/ui';
 import { translateAuditLogToAr, ACTION_CATEGORIES_AR, exportAuditLogsToCsv } from '../lib/auditLogAr';
 import { belongsToBranch } from '../lib/analytics';
+import { printTableReport } from '../lib/printBridge';
 
 export const AuditLogs = () => {
   const { state, t, language, formatDateTime, formatDate, formatTime, formatNumber } = useApp();
@@ -197,24 +198,72 @@ export const AuditLogs = () => {
           </p>
         </div>
 
-        {/* أزرار التبديل */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80">
+        {/* أزرار التبديل والطباعة */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setActiveTab('suspicious')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'suspicious' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'}`}
+            onClick={() => {
+              if (activeTab === 'suspicious') {
+                printTableReport({
+                  title: language === 'ar' ? 'تقرير العمليات الحساسة والمشبوهة' : 'Suspicious Operations Report',
+                  subtitle: activeBranchName,
+                  shopName: state.settings.shopName || 'Flare One',
+                  rtl: language === 'ar',
+                  headers: language === 'ar'
+                    ? ['م', 'التاريخ والوقت', 'نوع العملية', 'المستخدم', 'المبلغ', 'التفاصيل والسبب']
+                    : ['#', 'Date & Time', 'Action', 'User', 'Amount', 'Details'],
+                  rows: filteredSuspiciousLogs.map((item, idx) => [
+                    idx + 1,
+                    formatDateTime(item.timestamp),
+                    language === 'ar' ? item.titleAr : item.titleEn,
+                    item.user || '—',
+                    item.amount !== undefined ? `${formatNumber(item.amount)} ${t('egp')}` : '—',
+                    item.reason || '—',
+                  ]),
+                });
+              } else {
+                printTableReport({
+                  title: language === 'ar' ? 'سجل مراقبة العمليات والنظام' : 'System Audit Logs',
+                  subtitle: activeBranchName,
+                  shopName: state.settings.shopName || 'Flare One',
+                  rtl: language === 'ar',
+                  headers: language === 'ar'
+                    ? ['م', 'التاريخ والوقت', 'المستخدم', 'العملية', 'التفاصيل']
+                    : ['#', 'Date & Time', 'User', 'Action', 'Details'],
+                  rows: standardLogs.slice(0, 500).map((log, idx) => [
+                    idx + 1,
+                    formatDateTime(log.timestamp),
+                    log.user || '—',
+                    language === 'ar' ? log.actionAr : log.action,
+                    language === 'ar' ? log.detailsAr : (log.details || '—'),
+                  ]),
+                });
+              }
+            }}
+            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer inline-flex items-center gap-1.5"
           >
-            <AlertTriangle size={14} />
-            <span>{language === 'ar' ? 'العمليات الحساسة والمشبوهة' : 'Suspicious Logs'}</span>
+            <Printer size={14} className="text-primary-600 dark:text-primary-400" />
+            <span>{language === 'ar' ? 'طباعة' : 'Print'}</span>
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('all')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'all' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'}`}
-          >
-            <FileText size={14} />
-            <span>{language === 'ar' ? 'جميع سجلات النظام' : 'All System Logs'}</span>
-          </button>
+
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-xl border border-slate-200 dark:border-slate-700/80">
+            <button
+              type="button"
+              onClick={() => setActiveTab('suspicious')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'suspicious' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'}`}
+            >
+              <AlertTriangle size={14} />
+              <span>{language === 'ar' ? 'العمليات الحساسة والمشبوهة' : 'Suspicious Logs'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('all')}
+              className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-2 ${activeTab === 'all' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-400 hover:text-slate-200'}`}
+            >
+              <FileText size={14} />
+              <span>{language === 'ar' ? 'جميع سجلات النظام' : 'All System Logs'}</span>
+            </button>
+          </div>
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 ﻿import { printPurchaseOrderThermal } from '../lib/thermalPrinter';
+import { printTableReport } from '../lib/printBridge';
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { Plus, Search, Package, Check, X, Printer, Eye } from '../components/Icons';
@@ -125,6 +126,36 @@ export const PurchaseOrdersPage = () => {
             <option value="">{t('filter_all')}</option>
             {Object.keys(STATUS_LABELS).map(s => <option key={s} value={s}>{t(STATUS_LABELS[s])}</option>)}
           </select>
+          <button
+            type="button"
+            onClick={() => {
+              printTableReport({
+                title: 'تقرير أوامر الشراء والتوريد',
+                shopName: state.settings.shopName || 'Flare One',
+                rtl: true,
+                headers: ['م', 'رقم الأمر', 'المورد', 'عدد الأصناف', 'الإجمالي (ج.م)', 'تاريخ التسليم المتوقع', 'الحالة', 'ملاحظات'],
+                rows: filtered.map((po, idx) => [
+                  idx + 1,
+                  po.id,
+                  supplierName(po.supplierId),
+                  (po.items || []).length,
+                  Number(po.totalAmount || 0).toLocaleString('en-US'),
+                  po.expectedDelivery || '—',
+                  t(STATUS_LABELS[po.status] || po.status),
+                  po.notes || '—',
+                ]),
+                summary: [
+                  { label: 'إجمالي الأوامر', value: String(poStats.total) },
+                  { label: 'مستلمة بالمخزن', value: String(poStats.received) },
+                  { label: 'إجمالي المشتريات', value: `${poStats.totalSpent.toLocaleString('en-US')} ${t('egp')}` },
+                ],
+              });
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 font-bold text-xs shadow-xs transition-all cursor-pointer"
+          >
+            <Printer size={15} className="text-primary-600 dark:text-primary-400" />
+            <span>طباعة</span>
+          </button>
           <button
             type="button"
             onClick={openCreate}

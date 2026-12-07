@@ -9,6 +9,7 @@ import { isCashExpense, round2 } from '../lib/payments';
 import { calcBranchDrawerState, belongsToBranch, countableInvoice, calcPeriod } from '../lib/analytics';
 import { localIsoToday, toIsoDate } from '../lib/dates';
 import { exportToCSV } from '../lib/exportUtils';
+import { printTableReport } from '../lib/printBridge';
 import { CreateInvoice } from './CreateInvoicePage';
 import { AuditLogs } from './AuditLogsPage';
 import { AdminUsers } from './AdminUsersPage';
@@ -338,6 +339,41 @@ export const ExpensesPage = () => {
                 </div>
 
                 <div className="flex items-center gap-2.5 flex-wrap">
+                    <button
+                        type="button"
+                        onClick={() => {
+                            const totalDisplayed = round2(displayedExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0));
+                            printTableReport({
+                                title: language === 'ar' ? 'تقرير المصروفات' : 'Expenses Report',
+                                subtitle: selectedPeriodLabel,
+                                shopName: state.settings.shopName || 'Flare One',
+                                rtl: language === 'ar',
+                                headers: language === 'ar'
+                                    ? ['م', 'المصروف', 'التصنيف', 'التاريخ', 'طريقة الدفع', 'بواسطة', 'المبلغ (ج.م)']
+                                    : ['#', 'Expense', 'Category', 'Date', 'Method', 'Recorded By', 'Amount'],
+                                rows: displayedExpenses.map((e, idx) => [
+                                    idx + 1,
+                                    e.title,
+                                    e.category || '—',
+                                    e.date,
+                                    t(e.method || 'cash'),
+                                    e.recordedBy || '—',
+                                    Number(e.amount || 0).toLocaleString('en-US'),
+                                ]),
+                                summary: [
+                                    { label: language === 'ar' ? 'عدد المصروفات' : 'Count', value: String(displayedExpenses.length) },
+                                    { label: language === 'ar' ? 'إجمالي المصروفات' : 'Total', value: `${totalDisplayed.toLocaleString('en-US')} ${t('egp')}` },
+                                    { label: language === 'ar' ? 'مصروفات نقدية (الدرج)' : 'Cash Expenses', value: `${periodCashExpenses.toLocaleString('en-US')} ${t('egp')}` },
+                                ],
+                            });
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
+                        title={language === 'ar' ? 'طباعة تقرير المصروفات' : 'Print Expenses'}
+                    >
+                        <Printer size={15} className="text-primary-600 dark:text-primary-400" />
+                        <span>{language === 'ar' ? 'طباعة' : 'Print'}</span>
+                    </button>
+
                     <button
                         type="button"
                         onClick={() => {
