@@ -84,11 +84,11 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
     // الكاش المضاف للدرج من المبيعات والتحصيلات
     const cashSales = round2(drawerState.cashSales + customerPaymentsCash);
 
-    // رصيد المحافظ للوردية (مبيعات + تحصيلات إنستاباي ومحافظ إلكترونية)
-    const walletTotal = round2(paymentBreakdown.wallet + customerPaymentsWallet);
+    // رصيد المحافظ الإلكترونية (مستمر وتراكمي لا يتصفر بالتقفيل)
+    const walletTotal = drawerState.walletTotal;
 
-    // رصيد البطاقات البنكية للوردية (مبيعات + تحصيلات فيزا)
-    const cardTotal = drawerState.cardTotal;
+    // رصيد إنستاباي والبطاقات البنكية (مستمر وتراكمي لا يتصفر بالتقفيل)
+    const cardTotal = round2(drawerState.cardTotal + drawerState.instapayTotal);
 
     // إجمالي مديونيات العملاء للمدة الكاملة (جميع الأرصدة المدينة المستحقة على العملاء)
     const totalAllCustomersDebt = useMemo(() => {
@@ -226,7 +226,8 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
         : (Math.abs(diff) < 0.01 ? 'matched' : diff < 0 ? 'shortage' : 'surplus');
 
     // يظل رصيد الدرج كما هو ثابتاً للوردية القادمة طالما لم يتم إيداع أو سحب عليه
-    const retainedInDrawer = actualCashNum;
+    // رصيد الدرج يظل كما هو تماماً عند التقفيل (التقفيل لمعرفة العجز أو الزيادة والربح فقط)
+    const retainedInDrawer = expectedCash;
     const transferredToSafe = 0;
 
     const branchClosingReports = useMemo(() => {
@@ -333,7 +334,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
             withdrawals,
             deposits,
             staffCashPayouts,
-            retainedInDrawer: actualCashNum,
+            retainedInDrawer: expectedCash,
             transferredToSafe: 0,
             walletSales: walletTotal,
             cardSales: cardTotal,
@@ -359,10 +360,10 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
             } catch {}
         }
 
-        // تحديث إعدادات النظام ليظل رصيد الدرج ثابتاً كما هو للوردية القادمة طالما لم يتم سحبه
+        // الإبقاء على رصيد الدرج كما هو تماماً بدون تصفير أو تغيير (التقفيل لمعرفة العجز/الزيادة والربح فقط)
         updateSettings({
             ...state.settings,
-            cashDrawerOpening: actualCashNum,
+            cashDrawerOpening: expectedCash,
             manualOpeningDate: undefined
         });
 

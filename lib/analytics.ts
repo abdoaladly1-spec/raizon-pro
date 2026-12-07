@@ -801,9 +801,73 @@ export const calcBranchDrawerState = (params: {
             .reduce((s, sp) => s + Number(sp.amount || 0), 0)
     );
 
-    const cardTotal = round2(cardSales + customerPaymentsCard - cardExpenses - cardRefunds);
-    const instapayTotal = round2(instapaySales + customerPaymentsInstapay + instapayDeposits - instapayWithdrawals - instapayExpenses - instapayRefunds);
-    const walletTotal = round2(walletSales + customerPaymentsWallet + walletDeposits - walletWithdrawals - walletExpenses - walletRefunds);
+    // أرصدة المحافظ وإنستاباي والفيزا تراكمية ومستمرة لا تتصفر بالتقفيل (التقفيل لمعرفة العجز أو الربح فقط)
+    // وتنقص فقط عند تسجيل سحب أو مصروف أو مرتجع من نفس القناة
+    const allBranchInvoices = (params.invoices || []).filter(
+        inv => countableInvoice(inv) && belongsToBranch(inv, locId, branchName)
+    );
+    const allBranchCustomerPayments = (params.customerPayments || []).filter(
+        cp => belongsToBranch(cp, locId, branchName)
+    );
+    const allBranchMovements = (params.drawerMovements || []).filter(
+        m => belongsToBranch(m, locId, branchName)
+    );
+    const allBranchExpenses = (params.expenses || []).filter(
+        e => belongsToBranch(e, locId, branchName)
+    );
+    const allBranchReturns = (params.returns || []).filter(
+        r => r.status === 'approved' && belongsToBranch(r, locId, branchName)
+    );
+
+    const allPay = byPaymentMethod(allBranchInvoices);
+    let allCpCard = 0, allCpInstapay = 0, allCpWallet = 0;
+    allBranchCustomerPayments.forEach(cp => {
+        const amt = Number(cp.amount || 0);
+        if (cp.paymentMethod === 'card') allCpCard += amt;
+        else if (cp.paymentMethod === 'instapay') allCpInstapay += amt;
+        else if (cp.paymentMethod === 'wallet') allCpWallet += amt;
+    });
+    const allWalletDeposits = round2(
+        allBranchMovements.filter(m => m.type === 'deposit' && m.channel === 'wallet').reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const allWalletWithdrawals = round2(
+        allBranchMovements.filter(m => m.type === 'withdrawal' && m.channel === 'wallet').reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const allInstapayDeposits = round2(
+        allBranchMovements.filter(m => m.type === 'deposit' && m.channel === 'instapay').reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const allInstapayWithdrawals = round2(
+        allBranchMovements.filter(m => m.type === 'withdrawal' && m.channel === 'instapay').reduce((s, m) => s + Number(m.amount || 0), 0)
+    );
+    const allWalletExpenses = round2(
+        allBranchExpenses.filter(e => String((e as any).method || (e as any).paymentMethod || '').toLowerCase() === 'wallet').reduce((s, e) => s + Number(e.amount || 0), 0)
+    );
+    const allCardExpenses = round2(
+        allBranchExpenses.filter(e => ['card', 'visa', 'bank'].includes(String((e as any).method || (e as any).paymentMethod || '').toLowerCase())).reduce((s, e) => s + Number(e.amount || 0), 0)
+    );
+    const allInstapayExpenses = round2(
+        allBranchExpenses.filter(e => String((e as any).method || (e as any).paymentMethod || '').toLowerCase() === 'instapay').reduce((s, e) => s + Number(e.amount || 0), 0)
+    );
+    const sumAllReturnMethod = (methods: string[]) => round2(
+        allBranchReturns.reduce((acc, r) => {
+            if (Array.isArray(r.refundParts) && r.refundParts.length > 0) {
+                return acc + r.refundParts.filter(p => methods.includes(String(p.method || '').toLowerCase())).reduce((s, p) => s + Number(p.amount || 0), 0);
+            }
+            const rm = String((r as any).refundMethod || '').toLowerCase();
+            return acc + (methods.includes(rm) ? Number(r.refundAmount || 0) : 0);
+        }, 0)
+    );
+    const allWalletRefunds = sumAllReturnMethod(['wallet']);
+    const allCardRefunds = sumAllReturnMethod(['card', 'visa']);
+    const allInstapayRefunds = sumAllReturnMethod(['instapay']);
+
+    const cardTotal = round2(allPay.card + round2(allCpCard) - allCardExpenses - allCardRefunds);
+    const instapayTotal = round2(allPay.instapay + round2(allCpInstapay) + allInstapayDeposits - allInstapayWithdrawals - allInstapayExpenses - allInstapayRefunds);
+    const walletTotal = round2(allPay.wallet + round2(allCpWallet) + allWalletDeposits - allWalletWithdrawals - allWalletExpenses - allWalletRefunds);
+
+    // keep shift-level breakdown references clean
+    void walletDeposits; void walletWithdrawals; void instapayDeposits; void instapayWithdrawals;
+    void walletExpenses; void cardExpenses; void instapayExpenses; void walletRefunds; void cardRefunds; void instapayRefunds;
 
     const totalCashInflows = round2(openingBalance + cashSales + customerPaymentsCash + manualDeposits);
     const totalCashDeductions = round2(cashExpenses + withdrawals + cashRefunds + staffCashPayouts);
