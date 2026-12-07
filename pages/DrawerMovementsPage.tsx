@@ -91,6 +91,7 @@ export const DrawerMovementsPage: React.FC = () => {
 
   // Delete confirmation
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(60);
 
   const branchMovements = useMemo(() => {
     return (state.drawerMovements || [])
@@ -331,7 +332,7 @@ export const DrawerMovementsPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {filteredMovements.length > 0 ? (
-                filteredMovements.map(m => {
+                filteredMovements.slice(0, visibleCount).map(m => {
                   const isDeposit = m.type === 'deposit';
                   const dayName = getArabicDayName(m.date, m.timestamp);
                   const dateLabel = m.timestamp ? formatDate(new Date(m.timestamp)) : m.date;
@@ -412,6 +413,19 @@ export const DrawerMovementsPage: React.FC = () => {
               )}
             </tbody>
           </table>
+          {filteredMovements.length > visibleCount && (
+            <div className="p-3 text-center border-t border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setVisibleCount(v => v + 60)}
+                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors cursor-pointer"
+              >
+                {isAr
+                  ? `عرض المزيد (${filteredMovements.length - visibleCount} حركة متبقية)`
+                  : `Load more (${filteredMovements.length - visibleCount} remaining)`}
+              </button>
+            </div>
+          )}
         </div>
       </Card>
 

@@ -91,7 +91,7 @@ export const PurchaseOrdersPage = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center flex-wrap gap-4 bg-white dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 shadow-sm backdrop-blur-sm">
+      <div className="flex justify-between items-center flex-wrap gap-4 bg-white dark:bg-slate-800/95 p-4 rounded-2xl border border-slate-300 dark:border-slate-700/80 shadow-xs">
         <div>
           <h2 className="text-xl md:text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
             <span className="w-10 h-10 rounded-xl bg-primary-600 text-white flex items-center justify-center shadow-xs">
