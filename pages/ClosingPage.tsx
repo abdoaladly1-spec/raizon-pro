@@ -686,9 +686,9 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             </div>
                         </div>
 
-                        <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/25 border-[1.5px] border-emerald-400/70 dark:border-emerald-500/45 space-y-1.5 shadow-xs">
+                        <div className="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-400/60 dark:border-emerald-500/45 border-t-2 border-t-emerald-500 space-y-1.5 shadow-xs">
                             <span className="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300 block">
-                                {language === 'ar' ? 'كاش الدرج المتوقع ★' : 'Expected Cash ★'}
+                                {language === 'ar' ? 'كاش الدرج المتوقع' : 'Expected Cash'}
                             </span>
                             <div className="text-xl font-black text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
                                 {expectedCash.toLocaleString('en-US')} <span className="text-xs font-bold text-emerald-600/70 dark:text-emerald-400/70">{t('egp')}</span>
@@ -726,12 +726,12 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
 
                     {/* 2. بطاقة الجرد الفعلي + الأدوات التكميلية بارتفاع متطابق */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                        {/* عمود إدخال الكاش الفعلي الرئيسي */}
-                        <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-xs flex flex-col justify-between gap-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-                                <h3 className="font-bold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                                    <Wallet size={18} className="text-primary-500" />
-                                    <span>{language === 'ar' ? 'جرد التقفيل الشامل (الدرج + المحافظ + إنستاباي)' : 'Comprehensive Closing Reconciliation'}</span>
+                        {/* عمود إدخال الجرد الشامل الرئيسي */}
+                        <div className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-5 shadow-xs flex flex-col gap-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+                                <h3 className="font-extrabold text-base text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                                    <Wallet size={18} className="text-primary-500 shrink-0" />
+                                    <span>{language === 'ar' ? 'جرد التقفيل الشامل' : 'Comprehensive Closing'}</span>
                                 </h3>
 
                                 <button
@@ -741,6 +741,34 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                 >
                                     {language === 'ar' ? `مطابقة تلقائية (${round2(expectedTotalClosing).toLocaleString('en-US')} ج.م)` : 'Autofill Match'}
                                 </button>
+                            </div>
+
+                            {/* شريط توضيح مكونات التقفيل الشامل الثلاثة */}
+                            <div className="grid grid-cols-3 gap-2.5">
+                                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-center">
+                                    <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block">
+                                        {language === 'ar' ? 'الدرج (كاش)' : 'Drawer Cash'}
+                                    </span>
+                                    <span className="text-sm font-black font-mono text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                                        {expectedCash.toLocaleString('en-US')} <span className="text-[10px] font-bold opacity-75">{t('egp')}</span>
+                                    </span>
+                                </div>
+                                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-center">
+                                    <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block">
+                                        {language === 'ar' ? 'المحافظ' : 'Wallets'}
+                                    </span>
+                                    <span className="text-sm font-black font-mono text-amber-600 dark:text-amber-400 mt-0.5 block">
+                                        {walletTotal.toLocaleString('en-US')} <span className="text-[10px] font-bold opacity-75">{t('egp')}</span>
+                                    </span>
+                                </div>
+                                <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70 text-center">
+                                    <span className="text-[10.5px] font-bold text-slate-500 dark:text-slate-400 block">
+                                        {language === 'ar' ? 'إنستاباي وفيزا' : 'InstaPay & Visa'}
+                                    </span>
+                                    <span className="text-sm font-black font-mono text-sky-600 dark:text-sky-400 mt-0.5 block">
+                                        {cardTotal.toLocaleString('en-US')} <span className="text-[10px] font-bold opacity-75">{t('egp')}</span>
+                                    </span>
+                                </div>
                             </div>
 
                             {/* حقل إدخال المبلغ الفعلي الشامل */}
@@ -900,7 +928,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                             <button
                                 type="button"
                                 onClick={handleClose}
-                                className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md shadow-emerald-900/20 transition-colors cursor-pointer flex items-center justify-center gap-2"
+                                className="mt-auto w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-md shadow-emerald-900/20 transition-colors cursor-pointer flex items-center justify-center gap-2"
                             >
                                 <Check size={18} className="stroke-[2.5]" />
                                 <span>{language === 'ar' ? 'اعتماد الإقفال وطباعة تقرير الوردية' : 'Confirm Closing & Print Report'}</span>
@@ -987,21 +1015,24 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                     </div>
                                     <div className="flex items-center justify-between text-slate-700 dark:text-slate-200 font-semibold">
                                         <span>{language === 'ar' ? '(+) حساب المحافظ الإلكترونية' : '(+) E-Wallets'}</span>
-                                        <span className="font-mono font-bold text-amber-600 dark:text-amber-400" dir="ltr">
-                                            +{walletTotal.toLocaleString('en-US')} {t('egp')}
+                                        <span className="font-mono font-bold text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">
+                                            <span dir="ltr">+{walletTotal.toLocaleString('en-US')}</span>
+                                            <span>{t('egp')}</span>
                                         </span>
                                     </div>
                                     <div className="flex items-center justify-between text-slate-700 dark:text-slate-200 font-semibold">
                                         <span>{language === 'ar' ? '(+) حساب إنستاباي وفيزا' : '(+) InstaPay & Visa'}</span>
-                                        <span className="font-mono font-bold text-sky-600 dark:text-sky-400" dir="ltr">
-                                            +{cardTotal.toLocaleString('en-US')} {t('egp')}
+                                        <span className="font-mono font-bold text-sky-600 dark:text-sky-400 inline-flex items-center gap-1">
+                                            <span dir="ltr">+{cardTotal.toLocaleString('en-US')}</span>
+                                            <span>{t('egp')}</span>
                                         </span>
                                     </div>
                                     {effectiveCreditForClosing > 0 && (
                                         <div className="flex items-center justify-between text-slate-700 dark:text-slate-200 font-semibold">
                                             <span>{language === 'ar' ? '(+) المديونيات المحتسبة' : '(+) Included Debts'}</span>
-                                            <span className="font-mono font-bold text-violet-600 dark:text-violet-400" dir="ltr">
-                                                +{effectiveCreditForClosing.toLocaleString('en-US')} {t('egp')}
+                                            <span className="font-mono font-bold text-violet-600 dark:text-violet-400 inline-flex items-center gap-1">
+                                                <span dir="ltr">+{effectiveCreditForClosing.toLocaleString('en-US')}</span>
+                                                <span>{t('egp')}</span>
                                             </span>
                                         </div>
                                     )}
@@ -1016,8 +1047,9 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                             <span className="text-slate-700 dark:text-slate-300">
                                                 {language === 'ar' ? 'صافي ربح الوردية الفعلي (بعد التكلفة والمصروفات)' : 'Net Shift Profit'}
                                             </span>
-                                            <span className={`font-mono ${drawerState.shiftNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`} dir="ltr">
-                                                {drawerState.shiftNetProfit > 0 ? '+' : ''}{drawerState.shiftNetProfit.toLocaleString('en-US')} {t('egp')}
+                                            <span className={`font-mono inline-flex items-center gap-1 ${drawerState.shiftNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                                                <span dir="ltr">{drawerState.shiftNetProfit > 0 ? '+' : ''}{drawerState.shiftNetProfit.toLocaleString('en-US')}</span>
+                                                <span>{t('egp')}</span>
                                             </span>
                                         </div>
                                     )}
@@ -1125,7 +1157,7 @@ export const ClosingPage: React.FC<ClosingPageProps> = ({ onNavigate }) => {
                                 className="w-full py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                             >
                                 <Printer size={15} className="text-primary-500" />
-                                <span>{language === 'ar' ? 'طباعة تقرير جرد مؤقت (X-Report)' : 'Print Mid-Shift X-Report'}</span>
+                                <span>{language === 'ar' ? 'طباعة تقرير جرد مؤقت' : 'Print Mid-Shift Report'}</span>
                             </button>
                         </div>
                     </div>
