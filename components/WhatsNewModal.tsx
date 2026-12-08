@@ -1,4 +1,5 @@
 ﻿import React from 'react';
+import { createPortal } from 'react-dom';
 import { Sparkles, Check, X, ArrowRight, Shield } from './Icons';
 import { APP_VERSION_TAG } from '../lib/appVersion';
 
@@ -27,8 +28,8 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
     { title: 'تحسينات التصميم والخطوط العربية', desc: 'خط عربي حديث وواجهات داكنة فائقة التباين والوضوح والسرعة.' },
   ];
 
-  return (
-    <div className="fixed inset-0 z-[11000] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in font-sans select-none" dir="rtl">
+  const modalContent = (
+    <div className="fixed inset-0 z-[99999] w-screen h-screen flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fade-in font-sans select-none" dir="rtl">
       <div 
         className="relative w-full max-w-md rounded-2xl border border-slate-700/80 bg-[#0f1420] shadow-2xl overflow-hidden text-slate-100 animate-scale-in"
       >
@@ -88,4 +89,9 @@ export const WhatsNewModal: React.FC<WhatsNewModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };

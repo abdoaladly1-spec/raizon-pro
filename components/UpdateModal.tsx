@@ -1,4 +1,5 @@
 ﻿import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { RAIZON_LOGO_URI } from '../lib/logoData';
 import { Download, RefreshCw, X, CheckCircle, AlertTriangle, ArrowRight, Sparkles, Shield } from './Icons';
 
@@ -100,11 +101,27 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
     }
   }, [isOpen, autoUpdateEnabled]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !downloading && !installing) {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, downloading, installing, onClose]);
+
   if (!isOpen || !updateInfo) return null;
 
   const handleStartDownload = async () => {
     if (!updateInfo.downloadUrl) {
-      setError('رابط التحديث غير متوفر');
+      if (updateInfo.htmlUrl) {
+        window.open(updateInfo.htmlUrl, '_blank');
+        return;
+      }
+      setError('رابط التحديث غير متوفر حالياً');
       return;
     }
 
@@ -177,10 +194,15 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
     ? 'تحديث جديد جاهز للتثبيت' 
     : 'تحديث جديد متاح';
 
-  return (
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fade-in font-sans select-none">
+  const modalContent = (
+    <div
+      dir="rtl"
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-[99999] w-screen h-screen flex items-center justify-center bg-black/85 backdrop-blur-md p-4 animate-fade-in font-sans select-none overflow-y-auto"
+    >
       <div 
-        className="relative w-full max-w-2xl rounded-[18px] border-[1.5px] border-[#482278] shadow-[0_0_55px_rgba(88,28,135,0.6)] flex flex-col overflow-hidden text-slate-100"
+        className="relative w-full max-w-2xl max-h-[92vh] rounded-[18px] border-[1.5px] border-[#482278] shadow-[0_0_55px_rgba(88,28,135,0.6)] flex flex-col overflow-hidden text-slate-100 my-auto"
         style={{
           background: 'linear-gradient(180deg, #120921 0%, #090510 100%)'
         }}
@@ -430,4 +452,9 @@ export const UpdateModal: React.FC<UpdateModalProps> = ({
       </div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };
