@@ -1,6 +1,6 @@
 {
   "name": "procashier-system",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Flare One — نظام نقاط البيع والكاشير وإدارة الصالونات",
   "author": "Eng. Abdelrahman Fathy El-Adly",
   "main": "electron/main.js",
