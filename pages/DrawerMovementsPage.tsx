@@ -55,7 +55,9 @@ export const DrawerMovementsPage: React.FC = () => {
   );
 
   const [typeFilter, setTypeFilter] = useState<'all' | 'deposit' | 'withdrawal'>('all');
-  const [periodFilter, setPeriodFilter] = useState<'today' | 'month' | 'all'>('all');
+  const [periodFilter, setPeriodFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year' | 'custom'>('all');
+  const [customFrom, setCustomFrom] = useState(todayStr);
+  const [customTo, setCustomTo] = useState(todayStr);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Add movement modal state
@@ -113,18 +115,29 @@ export const DrawerMovementsPage: React.FC = () => {
 
   const filteredMovements = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const thisYearStr = todayStr.slice(0, 4);
+    const weekAgoDate = new Date();
+    weekAgoDate.setDate(weekAgoDate.getDate() - 6);
+    const weekStartIso = `${weekAgoDate.getFullYear()}-${String(weekAgoDate.getMonth() + 1).padStart(2, '0')}-${String(weekAgoDate.getDate()).padStart(2, '0')}`;
+
     return branchMovements.filter(m => {
       if (typeFilter !== 'all' && m.type !== typeFilter) return false;
       const iso = m.date ? toIsoDate(m.date, m.timestamp) : '';
       if (periodFilter === 'today' && iso !== todayStr) return false;
+      if (periodFilter === 'week' && (!iso || iso < weekStartIso || iso > todayStr)) return false;
       if (periodFilter === 'month' && !iso.startsWith(thisMonthStr)) return false;
+      if (periodFilter === 'year' && !iso.startsWith(thisYearStr)) return false;
+      if (periodFilter === 'custom') {
+        if (customFrom && (!iso || iso < customFrom)) return false;
+        if (customTo && (!iso || iso > customTo)) return false;
+      }
       if (q) {
         const hay = `${m.reason || ''} ${m.user || ''} ${m.amount || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [branchMovements, typeFilter, periodFilter, searchQuery, todayStr, thisMonthStr]);
+  }, [branchMovements, typeFilter, periodFilter, customFrom, customTo, searchQuery, todayStr, thisMonthStr]);
 
   const totals = useMemo(() => {
     let deposits = 0;
@@ -441,12 +454,15 @@ export const DrawerMovementsPage: React.FC = () => {
             ))}
           </div>
 
-          <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <div className="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
             {([
               ['all', isAr ? 'كل الأوقات' : 'All Time'],
               ['today', isAr ? 'اليوم' : 'Today'],
-              ['month', isAr ? 'هذا الشهر' : 'This Month']
-            ] as ['all' | 'today' | 'month', string][]).map(([key, label]) => (
+              ['week', isAr ? 'أسبوع' : 'Week'],
+              ['month', isAr ? 'هذا الشهر' : 'Month'],
+              ['year', isAr ? 'عام' : 'Year'],
+              ['custom', isAr ? 'مخصص' : 'Custom'],
+            ] as ['all' | 'today' | 'week' | 'month' | 'year' | 'custom', string][]).map(([key, label]) => (
               <button
                 key={key}
                 type="button"
@@ -461,6 +477,29 @@ export const DrawerMovementsPage: React.FC = () => {
               </button>
             ))}
           </div>
+
+          {periodFilter === 'custom' && (
+            <div className="inline-flex flex-wrap items-center gap-2 text-xs">
+              <label className="inline-flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
+                <span>{isAr ? 'من:' : 'From:'}</span>
+                <input
+                  type="date"
+                  value={customFrom}
+                  onChange={e => setCustomFrom(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-primary-500"
+                />
+              </label>
+              <label className="inline-flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
+                <span>{isAr ? 'إلى:' : 'To:'}</span>
+                <input
+                  type="date"
+                  value={customTo}
+                  onChange={e => setCustomTo(e.target.value)}
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white outline-none focus:border-primary-500"
+                />
+              </label>
+            </div>
+          )}
         </div>
 
         <div className="relative w-full sm:w-64">
