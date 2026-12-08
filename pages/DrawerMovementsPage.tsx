@@ -55,6 +55,7 @@ export const DrawerMovementsPage: React.FC = () => {
   );
 
   const [typeFilter, setTypeFilter] = useState<'all' | 'deposit' | 'withdrawal'>('all');
+  const [channelFilter, setChannelFilter] = useState<'all' | 'drawer' | 'wallet' | 'instapay'>('all');
   const [periodFilter, setPeriodFilter] = useState<'all' | 'today' | 'week' | 'month' | 'year' | 'custom'>('all');
   const [customFrom, setCustomFrom] = useState(todayStr);
   const [customTo, setCustomTo] = useState(todayStr);
@@ -122,6 +123,8 @@ export const DrawerMovementsPage: React.FC = () => {
 
     return branchMovements.filter(m => {
       if (typeFilter !== 'all' && m.type !== typeFilter) return false;
+      const ch = (m.channel || 'drawer') as 'drawer' | 'wallet' | 'instapay';
+      if (channelFilter !== 'all' && ch !== channelFilter) return false;
       const iso = m.date ? toIsoDate(m.date, m.timestamp) : '';
       if (periodFilter === 'today' && iso !== todayStr) return false;
       if (periodFilter === 'week' && (!iso || iso < weekStartIso || iso > todayStr)) return false;
@@ -137,7 +140,7 @@ export const DrawerMovementsPage: React.FC = () => {
       }
       return true;
     });
-  }, [branchMovements, typeFilter, periodFilter, customFrom, customTo, searchQuery, todayStr, thisMonthStr]);
+  }, [branchMovements, typeFilter, channelFilter, periodFilter, customFrom, customTo, searchQuery, todayStr, thisMonthStr]);
 
   const totals = useMemo(() => {
     let deposits = 0;
@@ -454,6 +457,28 @@ export const DrawerMovementsPage: React.FC = () => {
             ))}
           </div>
 
+          <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+            {([
+              ['all', isAr ? 'الكل' : 'All'],
+              ['drawer', isAr ? 'نقدي' : 'Cash'],
+              ['wallet', isAr ? 'محفظة' : 'Wallet'],
+              ['instapay', isAr ? 'إنستاباي' : 'InstaPay'],
+            ] as ['all' | 'drawer' | 'wallet' | 'instapay', string][]).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setChannelFilter(key)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                  channelFilter === key
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
           <div className="inline-flex flex-wrap p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
             {([
               ['all', isAr ? 'كل الأوقات' : 'All Time'],
@@ -534,7 +559,6 @@ export const DrawerMovementsPage: React.FC = () => {
                 <th className="py-3.5 px-4">{isAr ? 'المبلغ' : 'Amount'}</th>
                 <th className="py-3.5 px-4">{isAr ? 'السبب' : 'Reason'}</th>
                 <th className="py-3.5 px-4">{isAr ? 'المسؤول' : 'By'}</th>
-                <th className="py-3.5 px-4 text-center">{isAr ? 'إجراء' : 'Action'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -581,12 +605,12 @@ export const DrawerMovementsPage: React.FC = () => {
 
                       <td className="py-3 px-4">
                         <span
-                          className={`font-mono font-bold text-sm tabular-nums ${
+                          className={`font-mono font-bold text-sm tabular-nums inline-flex items-center gap-1 ${
                             isDeposit ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
                           }`}
-                          dir="ltr"
                         >
-                          {isDeposit ? '+' : '-'}{formatNumber(m.amount)} ج.م
+                          <span dir="ltr">{isDeposit ? '+' : '-'}{formatNumber(m.amount)}</span>
+                          <span className="text-xs font-bold">ج.م</span>
                         </span>
                       </td>
 
@@ -597,23 +621,12 @@ export const DrawerMovementsPage: React.FC = () => {
                       <td className="py-3 px-4 text-slate-500 dark:text-slate-400 font-semibold">
                         {m.user || '-'}
                       </td>
-
-                      <td className="py-3 px-4 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setDeleteId(m.id)}
-                          className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                          title={isAr ? 'حذف الحركة' : 'Delete'}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </td>
                     </tr>
                   );
                 })
               ) : (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-400 text-xs">
+                  <td colSpan={5} className="py-12 text-center text-slate-400 text-xs">
                     {isAr ? 'لا توجد حركات إيداع أو سحب مسجلة حالياً' : 'No drawer movements recorded'}
                   </td>
                 </tr>
